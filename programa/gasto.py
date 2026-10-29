@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .archivos import EXTENSIONES_IMAGEN, leer_json
 from .config import Config
-from .precios import coste_de
+from .precios import DESCUENTO_LOTES, coste_de
 
 _cache: dict[Path, tuple[float, dict]] = {}
 _cerrojo = threading.Lock()
@@ -55,7 +55,7 @@ def _dato(grupo: str, ruta: Path) -> dict | None:
         return None  # imagen que subiste tú: no ha pasado por Gemini
     fecha = str(meta.get("fecha") or "")[:10] or datetime.fromtimestamp(mtime).date().isoformat()
     dato = {"grupo": grupo, "usd": coste_de(meta), "fecha": fecha,
-            "tamano": (meta.get("formato_respuesta") or {}).get("image_size", "")}
+            "tamano": (meta.get("formato_respuesta") or {}).get("image_size", ""), "por_lotes": bool(meta.get("por_lotes"))}
     with _cerrojo:
         _cache[ruta] = (mtime, dato)
     return dato
@@ -103,7 +103,14 @@ def de_episodio(cfg: Config, nombre: str) -> float:
     return round(total, 4)
 
 
+def hay_por_lotes(cfg: Config) -> bool:
+    """Si ya ha llegado alguna imagen por lotes (en cualquier episodio)."""
+    return any((d := _dato(g, r)) and d["por_lotes"] for g, r in _registros(cfg))
+
+
 def media_por_imagen(cfg: Config, tamano: str, minimo: int = 3) -> float | None:
-    """Lo que ha costado de verdad, de media, una imagen de ese tamaño (si hay bastantes)."""
-    costes = [d["usd"] for g, r in _registros(cfg) if (d := _dato(g, r)) and d["tamano"] == tamano]
+    """Lo que ha costado de verdad, de media, una imagen de ese tamaño (si hay bastantes), a precio
+    normal: las que se hicieron por lotes cuentan como si no llevaran el descuento."""
+    costes = [d["usd"] / (DESCUENTO_LOTES if d["por_lotes"] else 1)
+              for g, r in _registros(cfg) if (d := _dato(g, r)) and d["tamano"] == tamano]
     return sum(costes) / len(costes) if len(costes) >= minimo else None

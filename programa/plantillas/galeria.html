@@ -660,6 +660,7 @@ function estadoEpisodio(e) {
   if (e.sin_estilo) return { tipo: "sin_estilo", texto: "Sin estilo", prog: 0 };
   const gen = e.generables || 0, apr = e.aprobadas || 0, con = gen - (e.sin_imagen || 0) - (e.espera || 0);
   if (e.en_marcha) return { tipo: "generando", texto: e.lote && !e.lote.terminado ? `Generando ${e.lote.hechas + e.lote.fallos}/${e.lote.total}` : "Generando…", prog: gen ? con / gen : 0 };
+  if (e.en_lote) return { tipo: "generando", texto: `En lote · ${e.en_lote}`, prog: gen ? con / gen : 0 };
   if (e.exportado && apr === gen && gen) return { tipo: "exportado", texto: "Exportado", prog: 1 };
   if (gen && apr === gen) return { tipo: "aprobado", texto: "Todo aprobado", prog: 1 };
   if (con === 0) return { tipo: "sin_empezar", texto: "Sin empezar", prog: 0 };
@@ -800,8 +801,10 @@ const etiquetaEstado = {
   aprobada: ["Aprobada", "e-aprobada"], pendiente: ["Por aprobar", "e-pendiente"], sin_imagen: ["Sin imagen", "e-sin"],
   espera: ["En espera", "e-sin"], no_se_genera: ["No se genera", "e-sin"], solo_texto: ["Solo texto", "e-sin"], repetir: ["Repetida", "e-sin"],
 };
+// Lo que se está haciendo con una escena: «En lote» (esperando a Google), «En cola» o el texto que se pase.
+const textoTrabajo = (t, haciendo = "Generando…") => t.estado === "lote" ? "En lote" : t.estado === "cola" ? "En cola" : haciendo;
 function estadoFila(f) {
-  if (f.trabajo) return f.trabajo.estado === "cola" ? ["En cola", "e-generando"] : ["Generando…", "e-generando"];
+  if (f.trabajo) return [textoTrabajo(f.trabajo), "e-generando"];
   if (f.error && f.estado !== "aprobada") return ["Falló", "e-error"];
   return etiquetaEstado[f.estado] || [f.estado, "e-sin"];
 }
@@ -868,7 +871,7 @@ function renderEp() {
     programar(async () => { await cargarEp(); renderEp(); }, 15000);
     return;
   }
-  const ocupados = d.filas.filter((f) => f.trabajo).length;
+  const ocupados = d.filas.filter((f) => f.trabajo && f.trabajo.estado !== "lote").length;
   let lote = "";
   if (d.lote && (!d.lote.terminado || d.lote.parada)) {
     const l = d.lote, hechas = l.hechas + l.fallos;
@@ -883,15 +886,64 @@ function renderEp() {
   }
   let cuerpo = paso === "prompts" ? htmlPrompts() : paso === "exportar" ? htmlExportar() : paso === "storyboard" ? htmlStoryboard() : paso === "redo" ? htmlRedo() : htmlRevision();
   const avisos = d.avisos.length ? `<details class="aviso" style="margin-bottom:16px"><summary>${plural(d.avisos.length, "aviso", "avisos")} del CSV</summary><ul>${d.avisos.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></details>` : "";
-  const cambio = poner(`${cabeceraEp(d)}${lote}${avisos}${cuerpo}`);
+  const cambio = poner(`${cabeceraEp(d)}${lote}${htmlLotes(d)}${avisos}${cuerpo}`);
   if (cambio) { enlazarCabeceraEp(); enlazarEp(); if (paso === "storyboard") enlazarStoryboard(); if (paso === "redo") enlazarRedo(); }
   if ($("#visor").open) actualizarVisor();
-  const activo = ocupados > 0 || (d.lote && !d.lote.terminado);
+  const activo = ocupados > 0 || (d.lote && !d.lote.terminado) || (d.lotes_google || []).some((l) => l.estado === "preparando");
   programar(async () => { await cargarEp(); renderEp(); }, activo ? 2000 : 15000);
+}
+/* lotes de Google (Batch API): mitad de precio, hasta 24 h */
+const ESTADO_GOOGLE = { PENDING: "en cola en Google", RUNNING: "Google lo está haciendo", SUCCEEDED: "terminado: recogiendo las imágenes…" };
+function htmlLotes(d) {
+  return (d.lotes_google || []).map((l) => {
+    const id = esc(l.id);
+    if (l.estado === "preparando") {
+      return `<div class="tarjeta lote"><span class="girando" style="margin:0"></span><b>Preparando un lote de ${plural(l.total, "imagen", "imágenes")}</b>
+        <span class="suave peq">${l.cancelando ? "Cancelando… " : ""}Subiendo las referencias a Google. Hasta que se cree el lote no cuesta nada.</span>
+        ${l.cancelando ? "" : `<button data-lote-cancelar="${id}">Cancelar</button>`}</div>`;
+    }
+    if (l.estado === "enviado") {
+      const c = l.cuenta && l.cuenta.total ? l.cuenta : null, hechas = c ? c.hechas + c.fallos : 0;
+      return `<div class="tarjeta lote"><span class="girando" style="margin:0"></span><b>Lote en Google: ${plural(l.total, "imagen", "imágenes")} a mitad de precio</b>
+        ${c ? `<div class="barra-prog azul"><i style="width:${Math.round(100 * hechas / c.total)}%"></i></div>` : ""}
+        <span class="suave peq">${l.cancelando ? "Cancelando… " : ""}${ESTADO_GOOGLE[l.estado_google] || "esperando a Google"}${c ? ` · ${hechas} de ${c.total}` : ""} · enviado ${hace(l.enviado)}${l.comprobado ? ` · comprobado ${hace(l.comprobado)}` : ""}. Llega en menos de 24 h (suele ser antes) y se recoge solo, aunque cierres el programa.</span>
+        <button data-lote-comprobar="${id}">Comprobar ahora</button>${l.cancelando ? "" : `<button data-lote-cancelar="${id}">Cancelar lote</button>`}</div>`;
+    }
+    const titulo = { terminado: "Lote recogido", fallido: "El lote ha fallado en Google", cancelado: "Lote cancelado",
+      caducado: "El lote ha caducado", error_envio: "No se ha podido enviar el lote" }[l.estado] || l.estado;
+    const detalle = l.estado === "error_envio"
+      ? `${esc(l.error || "")} No ha llegado a Google: no se ha cobrado nada.`
+      : `${plural(l.hechas, "imagen nueva", "imágenes nuevas")}${l.fallos ? `, ${l.fallos} ${l.estado === "cancelado" || l.estado === "caducado" ? "sin hacer" : "con error"} (${esc(l.con_error.join(", "))}${l.fallos > l.con_error.length ? "…" : ""}): puedes volver a mandarlas desde Prompts` : ""}.${l.error ? " " + esc(l.error) : ""}`;
+    return `<div class="aviso ${l.estado === "terminado" && !l.fallos ? "ok" : "error"} lote"><div><b>${titulo}.</b> ${detalle}</div>
+      ${l.hechas && EP.paso !== "revision" ? `<a href="#/ep/${encodeURIComponent(d.nombre)}/revision">Ir a Revisión</a>` : ""}<button data-lote-visto="${id}">Entendido</button></div>`;
+  }).join("");
+}
+async function aprobarPorLotes() {
+  const d = EP.d, n = d.por_generar.length, espera = d.en_espera.length, primera = !d.lotes_hechos;
+  const ok = await confirmar(`¿Mandar ${plural(n, "imagen", "imágenes")} por lotes?`,
+    `<p>Van a Google en un lote, con <b>${esc(d.modelo)}</b> a <b>${esc(d.tamano)}</b>, a <b>mitad de precio</b>: unos <b>${dinero(d.coste_por_lotes)}</b>.</p>
+     <p>Tardan <b>hasta 24 horas</b> (suele ser antes). El programa mira cada 5 minutos, gratis, y las recoge solo. Si lo cierras, sigue al abrirlo.</p>
+     ${espera ? `<p class="peq">${plural(espera, "escena espera", "escenas esperan")} a otras imágenes (su entorno, sus elementos o la escena de la que salen): cuando las apruebes, vuelve aquí y mándalas en otro lote.</p>` : ""}
+     ${n > 3 ? `<label class="fila-flex peq" style="gap:8px;margin-top:6px;flex-wrap:nowrap"><input type="checkbox" id="lote-prueba"${primera ? " checked" : ""}> Mandar solo 3, para probar${primera ? " (recomendado la primera vez)" : ""}</label>` : ""}`,
+    "Sí, mandar por lotes");
+  if (!ok) return;
+  const prueba = !!($("#lote-prueba") && $("#lote-prueba").checked);
+  try {
+    const r = await api(`/api/ep/${encodeURIComponent(EP.nombre)}/lotes`, prueba ? { cuantas: 3 } : {});
+    toast(`Lote de ${plural(r.enviadas, "imagen", "imágenes")}: se está enviando a Google.`);
+    await refrescarEp();
+  } catch (e) { toast(e.message, true); }
 }
 function enlazarEp() {
   const b = $("#b-parar"); if (b) b.onclick = async () => { const r = await api(`/api/ep/${encodeURIComponent(EP.nombre)}/parar`, {}); toast(`Parado: ${plural(r.quitados, "imagen quitada", "imágenes quitadas")} de la cola`); refrescarEp(); };
   const g = $("#b-generar"); if (g) g.onclick = aprobarGeneracion;
+  const gl = $("#b-lotes"); if (gl) gl.onclick = aprobarPorLotes;
+  $$("[data-lote-comprobar]").forEach((x) => (x.onclick = () => accion("lote-comprobar", {}, "Comprobando en Google…").catch(() => {})));
+  $$("[data-lote-visto]").forEach((x) => (x.onclick = () => accion("lote-visto", { lote: x.dataset.loteVisto }).catch(() => {})));
+  $$("[data-lote-cancelar]").forEach((x) => (x.onclick = async () => {
+    const si = await confirmar("¿Cancelar el lote?", "<p>Google deja de hacer las imágenes que falten. Las que ya estén hechas se recogen y se cobran, a mitad de precio.</p>", "Sí, cancelar");
+    if (si) accion("lote-cancelar", { lote: x.dataset.loteCancelar }, "Cancelando el lote…").catch(() => {});
+  }));
   const t = $("#b-ver-todos"); if (t) t.onclick = () => { EP.verTodos = !EP.verTodos; EP.abiertos.clear(); renderEp(); };
   $$("[data-ver-prompt]").forEach((x) => (x.onclick = () => { const id = x.dataset.verPrompt; EP.abiertos.has(id) ? EP.abiertos.delete(id) : EP.abiertos.add(id); renderEp(); }));
   $$("[data-filtro]").forEach((x) => (x.onclick = () => { EP.filtro = x.dataset.filtro; renderEp(); }));
@@ -913,6 +965,7 @@ async function accion(nombre, datos, mensaje) {
 function htmlPrompts() {
   const d = EP.d, r = d.resumen;
   const n = d.por_generar.length, espera = d.en_espera.length, total = n + espera;
+  const enLote = d.filas.filter((f) => f.trabajo && f.trabajo.estado === "lote").length;
   const sinClave = GLOBAL && !GLOBAL.clave.hay;
   let resumen;
   if (total > 0) {
@@ -920,13 +973,18 @@ function htmlPrompts() {
       <div><div class="suave">Por generar</div><div class="cifra">${plural(total, "imagen", "imágenes")}</div>
         <div style="margin-top:8px">Una imagen por escena con <b>${esc(d.modelo)}</b> a <b>${esc(d.tamano)}</b> · ${dineroImg(d.precio)} cada una</div>
         <div style="margin-top:4px">Coste aproximado: <b style="font-size:18px">${dinero(d.coste_por_generar)}</b> <span class="suave peq">${d.precio_real ? `(a ${dineroImg(d.precio_real)} por imagen, lo que te han costado de media, con las referencias y el razonamiento)` : "(más un poco por las imágenes de referencia y el razonamiento)"}</span></div>
+        ${n ? `<div style="margin-top:4px">Por lotes: <b style="font-size:18px">${dinero(d.coste_por_lotes)}</b> <span class="suave peq">(la mitad, ${n === total ? "para todas" : n === 1 ? "para la que está lista" : `para las ${n} que están listas`}; tarda hasta 24 h)</span></div>` : ""}
         ${espera ? `<div class="peq suave" style="margin-top:8px">Incluye ${plural(espera, "escena que espera", "escenas que esperan")} a otras imágenes (su entorno, sus elementos o la escena de la que salen): se ${espera === 1 ? "genera sola" : "generan solas"} cuando las apruebes.</div>` : ""}
-        ${r.generables - total > 0 ? `<div class="peq suave" style="margin-top:4px">${plural(r.generables - total, "escena ya tiene", "escenas ya tienen")} imagen: no se vuelven a generar.</div>` : ""}
+        ${enLote ? `<div class="peq suave" style="margin-top:4px">${plural(enLote, "escena está", "escenas están")} en un lote de Google: no se vuelven a mandar.</div>` : ""}
+        ${r.generables - total - enLote > 0 ? `<div class="peq suave" style="margin-top:4px">${plural(r.generables - total - enLote, "escena ya tiene", "escenas ya tienen")} imagen: no se vuelven a generar.</div>` : ""}
       </div>
       <div style="text-align:right">${sinClave ? `<div class="aviso error peq" style="margin-bottom:8px">Falta la clave: <a href="#/ajustes">Ajustes</a></div>` : ""}
         <button class="primario grande" id="b-generar" ${sinClave || n === 0 ? "disabled" : ""}>Aprobar y generar ${plural(total, "imagen", "imágenes")}</button>
+        <div style="margin-top:8px"><button class="grande" id="b-lotes" ${sinClave || n === 0 ? "disabled" : ""} title="La mitad de precio: las imágenes llegan en menos de 24 h">Por lotes, a mitad de precio</button></div>
         <div class="peq suave" style="margin-top:6px">Revisa los prompts de abajo antes de aprobar.</div></div>
     </div>`;
+  } else if (enLote) {
+    resumen = `<div class="aviso">${enLote === 1 ? "La escena que falta está" : `Las ${enLote} escenas que faltan están`} en un lote de Google: ${enLote === 1 ? "llega" : "llegan"} en menos de 24 h. Mientras tanto, puedes ir aprobando en <a href="#/ep/${encodeURIComponent(d.nombre)}/revision">Revisión</a>.</div>`;
   } else {
     resumen = `<div class="aviso ok">Todas las escenas tienen imagen. ${r.aprobadas < r.generables ? `Te quedan <b>${r.generables - r.aprobadas}</b> por aprobar en <a href="#/ep/${encodeURIComponent(d.nombre)}/revision">Revisión</a>.` : "Todo está aprobado."}</div>`;
   }
@@ -1054,7 +1112,7 @@ function celda(f) {
     return `<div class="celda compacta" title="No se genera"><div class="marco">${marco}</div>${pie}</div>`;
   }
   let marco;
-  if (f.trabajo && !f.actual) marco = `<div class="marco generando"><div class="marcador"><div class="girando"></div>${f.trabajo.estado === "cola" ? "En cola" : "Generando…"}</div></div>`;
+  if (f.trabajo && !f.actual) marco = `<div class="marco generando"><div class="marcador"><div class="girando"></div>${f.trabajo.estado === "lote" ? "En lote<br><span class=\"peq\">llega en menos de 24 h</span>" : textoTrabajo(f.trabajo)}</div></div>`;
   else if (f.actual) marco = `<div class="marco${f.es_elemento ? " cuadrada" : ""}"><img loading="lazy" src="${mini(EP.nombre, f.actual)}" alt="${esc(f.id)}"><span class="estado ${cl}">${et}</span>${f.prompt_cambiado ? '<span class="chip marca-cambio" title="El prompt ha cambiado desde que se generó esta imagen">prompt cambiado</span>' : ""}${f.trabajo ? '<div class="tapa" style="position:absolute;inset:0;background:rgba(28,32,40,.5);display:flex;align-items:center;justify-content:center"><div class="girando" style="border-color:rgba(255,255,255,.3);border-top-color:#fff"></div></div>' : ""}</div>`;
   else if (f.error) marco = `<div class="marco error"><div class="marcador" style="color:var(--rojo)"><b>Falló</b><br><span class="peq">${esc(f.error.error.slice(0, 90))}</span><br><button data-reintentar="${esc(f.id)}" style="margin-top:6px">Reintentar</button></div></div>`;
   else if (f.estado === "espera") marco = `<div class="marco"><div class="marcador">Se hace cuando apruebes<br><b class="mono">${esc(esperaTexto(f))}</b></div></div>`;
@@ -1094,9 +1152,9 @@ function ultimoCambio(f) {
 }
 function marcoSB(f) {
   if (f.actual) {
-    return `<img src="${img(EP.nombre, f.actual)}" alt="${esc(f.id)}">${f.trabajo ? `<div class="tapa"><div class="girando" style="border-color:rgba(255,255,255,.3);border-top-color:#fff"></div><b>${f.trabajo.estado === "cola" ? "En cola…" : "Rehaciendo…"}</b></div>` : ""}`;
+    return `<img src="${img(EP.nombre, f.actual)}" alt="${esc(f.id)}">${f.trabajo ? `<div class="tapa"><div class="girando" style="border-color:rgba(255,255,255,.3);border-top-color:#fff"></div><b>${textoTrabajo(f.trabajo, "Rehaciendo…")}</b></div>` : ""}`;
   }
-  if (f.trabajo) return `<div class="sb-vacio"><div class="girando" style="border-color:rgba(255,255,255,.3);border-top-color:#fff;margin:0 auto 10px"></div><b>${f.trabajo.estado === "cola" ? "En cola…" : "Generando…"}</b></div>`;
+  if (f.trabajo) return `<div class="sb-vacio"><div class="girando" style="border-color:rgba(255,255,255,.3);border-top-color:#fff;margin:0 auto 10px"></div><b>${textoTrabajo(f.trabajo)}</b>${f.trabajo.estado === "lote" ? "<br>llega en menos de 24 h" : ""}</div>`;
   if (f.error) return `<div class="sb-vacio"><b>Falló:</b> ${esc(f.error.error.slice(0, 200))}<br><button data-reintentar="${esc(f.id)}" style="margin-top:10px">Reintentar</button></div>`;
   if (f.estado === "espera") {
     const botones = (f.esperas || []).map((x) => {
@@ -1320,7 +1378,7 @@ function actualizarVisor() {
   if (lienzo.dataset.clave !== clave) {
     lienzo.dataset.clave = clave;
     lienzo.innerHTML = (viendo ? `<img src="${img(EP.nombre, viendo)}" alt="${esc(f.id)}">` : `<div class="sin">${f.estado === "espera" ? `Se hace cuando apruebes ${esc(esperaTexto(f))}` : f.error ? `<b>Falló:</b> ${esc(f.error.error)}` : "Todavía no hay imagen."}</div>`)
-      + (ocupado ? `<div class="tapa"><div class="girando"></div><b>${f.trabajo.estado === "cola" ? "En cola…" : f.trabajo.accion === "corregir" ? "Corrigiendo…" : "Generando…"}</b><span class="peq">Suele tardar entre 20 segundos y un minuto. Puedes pasar a otra escena.</span></div>` : "");
+      + (ocupado ? `<div class="tapa"><div class="girando"></div><b>${textoTrabajo(f.trabajo, f.trabajo.accion === "corregir" ? "Corrigiendo…" : "Generando…")}</b><span class="peq">${f.trabajo.estado === "lote" ? "Está en un lote de Google, a mitad de precio: llega en menos de 24 h." : "Suele tardar entre 20 segundos y un minuto."} Puedes pasar a otra escena.</span></div>` : "");
   }
   $("#v-cabecera").innerHTML = `<h3 class="id">${esc(f.id)}</h3><div class="chips" style="margin-bottom:8px"><span class="chip">${esc(f.seccion)}</span>${chipsFila(f)}</div>
     ${lineaGuion(f)}<div style="margin-top:8px">${esc(f.escena_en)}</div>${f.en_edicion ? `<div class="edicion" style="margin-top:6px">En edición: ${esc(f.en_edicion)}</div>` : ""}

@@ -1,4 +1,4 @@
-# Imágenes-Lucian (v0.7.0)
+# Imágenes-Lucian (v0.8.0)
 
 Una web en tu ordenador para hacer las ilustraciones de cada episodio: lee el CSV de escenas, te enseña los prompts y lo que va a costar, genera **una imagen por escena** cuando lo apruebas, te deja aprobar, corregir o regenerar cada una y exporta las aprobadas para el montaje. No publica nada.
 
@@ -24,7 +24,7 @@ A la izquierda está el menú (en el móvil, arriba):
 ## Un episodio
 
 1. **Añade el episodio.** Descarga el CSV del proyecto (`claude/escenas-ep02.csv`) y, en la web, pulsa «Añadir episodio». Elige el CSV y escribe el canal y, si quieres, el título del vídeo. En **Estilo** elige «Copiar el de ep01» (o el episodio que quieras) para que lleve sus referencias y sus bloques. También vale crear a mano la carpeta `episodios\ep02\` y meter el CSV dentro.
-2. **Prompts y coste.** La web enseña el prompt de cada escena, los bloques que lleva, las imágenes que adjunta y el coste total. Si está bien, pulsa **«Aprobar y generar»**. Se genera una imagen por escena; puedes pararlo cuando quieras y, si se corta, al volver a pulsar solo hace lo que falta.
+2. **Prompts y coste.** La web enseña el prompt de cada escena, los bloques que lleva, las imágenes que adjunta y el coste total. Si está bien, pulsa **«Aprobar y generar»**. Se genera una imagen por escena; puedes pararlo cuando quieras y, si se corta, al volver a pulsar solo hace lo que falta. Si no tienes prisa, pulsa **«Por lotes, a mitad de precio»** (ver «Por lotes» más abajo).
 3. **Revisión.** Cada imagen hay que aprobarla. Ábrela y elige:
    - **Aprobar** (o la tecla `A`): pasa sola a la siguiente pendiente.
    - **Corregir esta imagen:** escribe el cambio en inglés (o pulsa una de las correcciones habituales). Se hace sobre la misma imagen.
@@ -50,6 +50,19 @@ Al pulsar «Aprobar y generar» se hacen primero los entornos (vacíos) y los el
 **Guion.** Si en la carpeta del episodio está también `guion-ep02.csv` (lo crea el chat de Guiones; se sube con el mismo botón «Añadir episodio»), en «Revisión → Todo el guion» ves la historia entera plano a plano: las ilustraciones con su imagen y las fotos, motion y artículos con un hueco que dice qué son. Cada plano lleva la frase que suena, y al abrir una imagen ves su frase con la de antes y la de después, para comprobar que cuadra.
 
 Las escenas que son corrección de otra (en el ep. 1, E01-061: «same shot as E01-060») se generan solas cuando apruebas la escena de la que salen.
+
+### Por lotes (a mitad de precio)
+
+Google hace las mismas imágenes, con el mismo modelo y las mismas referencias, **a mitad de precio**, a cambio de esperar: tardan **hasta 24 horas**, aunque suele ser antes.
+
+- En **Prompts y coste** verás los dos precios. Pulsa **«Por lotes, a mitad de precio»** y confirma. **La primera vez, deja marcado «Mandar solo 3, para probar»**: así compruebas con poco gasto que todo va bien.
+- El programa sube tus referencias a Google (no cuesta nada) y manda las escenas en un lote. Después mira cada 5 minutos, gratis, cómo va, y **recoge las imágenes solo**. Si cierras la ventana negra, sigue al volver a abrir `imagenes.bat`. Con «Comprobar ahora» lo mira en el momento.
+- Mientras tanto, esas escenas salen **«En lote»**: no se pueden regenerar ni sustituir. Puedes ir aprobando las demás.
+- Solo van las escenas que ya se pueden hacer. Las que esperan a otra imagen (su entorno, sus elementos o la escena de la que salen) **no se generan solas** en este modo: cuando apruebes lo que necesitan, vuelve a Prompts y mándalas en otro lote.
+- Al terminar sale un aviso con las imágenes nuevas y las que han fallado. Las que fallan se pueden mandar en otro lote o pulsar «Reintentar» (al momento, a precio normal). Pulsa «Entendido» para quitar el aviso.
+- **«Cancelar lote»:** Google deja de hacer las que faltan. Las que ya estén hechas se recogen y se cobran, a mitad de precio.
+- Si el lote no llega a enviarse (sin conexión, la clave…), sale el motivo y no se cobra nada.
+- Corregir, regenerar, el Laboratorio e Imágenes siguen siendo al momento y a precio normal.
 
 ### Storyboard y redo list
 
@@ -82,7 +95,7 @@ programa-imagenes\
   episodios\
     ep01\                escenas-ep01.csv, episodio.json (canal y título),
                          bloques-prompt.toml y refs\ (su estilo), laboratorio\,
-                         imagenes\, estado.json, exportadas\
+                         imagenes\, estado.json, lotes-google.json (los lotes enviados), exportadas\
     biblioteca\          biblioteca.csv (hoja de expresiones, estados de Fernando, fondos, recortables)
   pruebas\               lo del Laboratorio común de antes de la 0.7 (las pruebas hechas desde una fila
                          de un episodio salen también en el Laboratorio de ese episodio)
@@ -99,6 +112,8 @@ Al abrir la 0.7 por primera vez, el programa **copia** el estilo de 21 Days In (
 - **429 que no se va:** límite de ritmo o cupo del día. Baja «Imágenes a la vez» a 1 o espera.
 - **«No encuentra el modelo» (404):** Google ha cambiado el nombre. Cámbialo en Ajustes (mira <https://ai.google.dev/gemini-api/docs/image-generation>).
 - **«Este episodio todavía no tiene estilo»:** ve a su pestaña Estilo y cópiale el de otro episodio.
+- **«No se ha podido enviar el lote»:** lee el motivo en el aviso. No ha llegado a Google, así que no se ha cobrado nada; vuelve a mandarlo cuando esté resuelto.
+- **Un lote que no termina:** Google lo cancela solo a las 48 horas, sin cobrar lo que no hizo. Esas escenas vuelven a quedar libres.
 - **Algo raro en las imágenes de Gus (marca de agua):** desactiva «Adjuntar la hoja de vistas» en Ajustes.
 - Los fallos de cada episodio quedan en `episodios\epNN\errores.log` (los de su Laboratorio, en `episodios\epNN\laboratorio\errores.log`).
 

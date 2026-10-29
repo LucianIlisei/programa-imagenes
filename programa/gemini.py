@@ -97,22 +97,28 @@ class ClienteREST:
         self.tiempo_max_s = tiempo_max_s
         self.interactions = _Interacciones(self)
 
-    def _pedir(self, metodo: str, ruta: str, cuerpo: dict | None = None) -> dict:
+    def _http(self, metodo: str, url: str, datos: bytes | None = None, cabeceras: dict | None = None,
+              destino: Path | None = None):
+        """Una petición HTTPS. Devuelve (cabeceras, cuerpo); con «destino», el cuerpo se va
+        escribiendo en ese archivo (las descargas de los lotes pueden ocupar cientos de MB)."""
+        import shutil
         import socket
         import urllib.error
         import urllib.request
 
         from . import VERSION
 
-        datos = None if cuerpo is None else json.dumps(cuerpo).encode("utf-8")
         peticion = urllib.request.Request(
-            self.base_url + ruta, data=datos, method=metodo,
-            headers={"x-goog-api-key": self.clave, "Content-Type": "application/json",
-                     "User-Agent": f"21daysin-imagenes/{VERSION}"},
+            url, data=datos, method=metodo,
+            headers={"x-goog-api-key": self.clave, "User-Agent": f"21daysin-imagenes/{VERSION}", **(cabeceras or {})},
         )
         try:
             with urllib.request.urlopen(peticion, timeout=self.tiempo_max_s) as respuesta:
-                texto = respuesta.read()
+                if destino is None:
+                    return respuesta.headers, respuesta.read()
+                with open(destino, "wb") as f:
+                    shutil.copyfileobj(respuesta, f, 1024 * 1024)
+                return respuesta.headers, b""
         except urllib.error.HTTPError as exc:
             try:
                 error = json.loads(exc.read() or b"{}").get("error") or {}
@@ -124,6 +130,10 @@ class ClienteREST:
             if isinstance(motivo, (TimeoutError, socket.timeout)) or isinstance(exc, (TimeoutError, socket.timeout)):
                 raise TimeoutError(f"La API de Gemini no ha respondido en {self.tiempo_max_s} s") from None
             raise ConnectionError(f"No hay conexión con la API de Gemini: {motivo}") from None
+
+    def _pedir(self, metodo: str, ruta: str, cuerpo: dict | None = None) -> dict:
+        datos = None if cuerpo is None else json.dumps(cuerpo).encode("utf-8")
+        _, texto = self._http(metodo, self.base_url + ruta, datos, {"Content-Type": "application/json"})
         try:
             return json.loads(texto)
         except ValueError:
@@ -143,6 +153,62 @@ class ClienteREST:
     def modelo(self, nombre: str) -> dict:
         """Consulta gratuita: comprueba la clave y que el modelo existe."""
         return self._pedir("GET", f"/models/{nombre}")
+
+    # -- Batch API y Files API (generar por lotes; ver programa/por_lotes.py) ------------
+    # Comprobado en https://ai.google.dev/gemini-api/docs/batch-api el 29/10/2026.
+    def _raiz(self) -> tuple[str, str]:
+        """(«https://generativelanguage.googleapis.com», «v1beta»): las subidas y descargas van por otra ruta."""
+        raiz, _, version = self.base_url.rpartition("/")
+        return raiz, version
+
+    def subir_archivo(self, datos: bytes, mime: str, nombre: str) -> dict:
+        """Sube un archivo a la Files API (gratis; Google lo borra a las 48 h). Devuelve su «file» (name, uri…)."""
+        raiz, version = self._raiz()
+        cabeceras, _ = self._http(
+            "POST", f"{raiz}/upload/{version}/files", json.dumps({"file": {"display_name": nombre}}).encode("utf-8"),
+            {"X-Goog-Upload-Protocol": "resumable", "X-Goog-Upload-Command": "start",
+             "X-Goog-Upload-Header-Content-Length": str(len(datos)), "X-Goog-Upload-Header-Content-Type": mime,
+             "Content-Type": "application/json"},
+        )
+        destino = cabeceras.get("X-Goog-Upload-URL")
+        if not destino:
+            raise ErrorImagen("La Files API no ha dicho dónde subir el archivo.")
+        _, cuerpo = self._http("POST", destino, datos, {"Content-Length": str(len(datos)), "X-Goog-Upload-Offset": "0",
+                                                        "X-Goog-Upload-Command": "upload, finalize"})
+        try:
+            return json.loads(cuerpo).get("file") or {}
+        except ValueError:
+            raise ErrorImagen("La Files API ha devuelto una respuesta que no se entiende.") from None
+
+    def archivo(self, nombre: str) -> dict:
+        """Datos de un archivo subido («files/abc»): su estado (PROCESSING, ACTIVE…)."""
+        return self._pedir("GET", f"/{nombre}")
+
+    def contar_tokens(self, modelo: str, peticion: dict) -> dict:
+        """Gratis. Sirve para que Google revise la forma de una petición antes de mandar el lote."""
+        return self._pedir("POST", f"/models/{modelo}:countTokens",
+                           {"generateContentRequest": {"model": f"models/{modelo}", **peticion}})
+
+    def crear_lote(self, modelo: str, archivo: str, nombre: str) -> dict:
+        """Crea el lote con las peticiones del archivo JSONL ya subido. Ojo: no es idempotente."""
+        return self._pedir("POST", f"/models/{modelo}:batchGenerateContent",
+                           {"batch": {"display_name": nombre, "input_config": {"file_name": archivo}}})
+
+    def leer_lote(self, nombre: str) -> dict:
+        """Gratis: cómo va un lote («batches/abc»)."""
+        return self._pedir("GET", f"/{nombre}")
+
+    def listar_lotes(self) -> dict:
+        return self._pedir("GET", "/batches?pageSize=50")
+
+    def cancelar_lote(self, nombre: str) -> dict:
+        return self._pedir("POST", f"/{nombre}:cancel", {})
+
+    def descargar(self, nombre: str, destino: Path) -> Path:
+        """Descarga un archivo de resultados («files/abc») a «destino»."""
+        raiz, version = self._raiz()
+        self._http("GET", f"{raiz}/download/{version}/{nombre}:download?alt=media", destino=destino)
+        return destino
 
 
 def comprobar_sdk() -> str:

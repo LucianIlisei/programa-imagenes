@@ -24,15 +24,22 @@ POR_MILLON = {
 }
 FECHA_PRECIOS_TOKENS = "26/10/2026"
 
+# La Batch API (generar por lotes) cobra la mitad de todo: entrada, razonamiento e imagen
+# (página de precios, 29/10/2026).
+DESCUENTO_LOTES = 0.5
+
 
 def coste_de(meta: dict) -> float:
     """Lo que costó una imagen según los tokens que devolvió Google (entrada con las
-    referencias, razonamiento e imagen de salida). Si no hay tokens, el precio de la imagen."""
+    referencias, razonamiento e imagen de salida). Si no hay tokens, el precio de la imagen
+    (que en una imagen por lotes ya se guarda a mitad de precio)."""
     uso = meta.get("uso") or {}
     tarifa = POR_MILLON.get(meta.get("modelo", ""))
     estimado = float(meta.get("coste_estimado_usd") or 0)
     if not tarifa or not isinstance(uso, dict) or not uso.get("total_output_tokens") and not uso.get("total_input_tokens"):
         return estimado
+    if meta.get("por_lotes"):
+        tarifa = {k: v * DESCUENTO_LOTES for k, v in tarifa.items()}
     def num(x):
         try:
             return float(x or 0)

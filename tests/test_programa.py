@@ -100,8 +100,10 @@ def entorno() -> tuple[Path, Config]:
     shutil.copy(RAIZ / "bloques-prompt.toml", tmp / "bloques-prompt.toml")
     (tmp / "episodios" / "ep01").mkdir(parents=True)
     shutil.copy(CSV_EP01, tmp / "episodios" / "ep01" / "escenas-ep01.csv")
+    # Solo el CSV: el estilo que la 0.7 le copió a la biblioteca de verdad no cuenta en las pruebas.
     shutil.copytree(RAIZ / "episodios" / "biblioteca", tmp / "episodios" / "biblioteca",
-                    ignore=shutil.ignore_patterns("imagenes", "exportadas", "estado.json", "*.log"))
+                    ignore=shutil.ignore_patterns("imagenes", "exportadas", "estado.json", "*.log", "refs", "laboratorio",
+                                                  "bloques-prompt.toml", "episodio.json", "lotes-google.json"))
     # cambio del día ya guardado: las pruebas no salen a internet a buscarlo
     from datetime import date
     (tmp / "cambio.json").write_text(json.dumps({"usd_por_eur": 1.12, "fecha": date.today().isoformat(), "fuente": "BCE"}), encoding="utf-8")

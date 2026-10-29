@@ -307,6 +307,22 @@ def _comunes(cfg: Config, tamano: str, aviso, dormir, formato: str | None = None
     )
 
 
+def entrada_edicion(cfg: Config, base: Path, instruccion: str) -> tuple[list[Path], str]:
+    """Editar adjuntando la imagen (sin la conversación): (imágenes que se adjuntan, texto)."""
+    meta_base = leer_json(registro_de(base))
+    b = bloques_de(cfg)
+    refs = [base]
+    if b.sale("gus", meta_base.get("escena_en", "")) or b.sale("gus", instruccion):
+        refs.append(cfg.gus_maestra)
+        if cfg.adjuntar_hoja_de_vistas and cfg.gus_hoja.exists():
+            refs.append(cfg.gus_hoja)
+    texto = (
+        "The first attached image is the image to edit; any other attached images are character "
+        f"references. {instruccion}"
+    )
+    return refs, texto
+
+
 def editar(cliente, cfg: Config, base: Path, instruccion: str, tamano: str, aviso=print, dormir=time.sleep):
     """Edita una imagen: primero en la misma conversación; si ya no existe, adjuntándola."""
     meta_base = leer_json(registro_de(base))
@@ -318,16 +334,7 @@ def editar(cliente, cfg: Config, base: Path, instruccion: str, tamano: str, avis
             return llamar(cliente, entrada=instruccion, previo=previo, **comunes), "varios_turnos", []
         except ErrorPeticion as exc:
             aviso(f"    la conversación de {base.name} ya no está disponible ({exc.codigo}); edito adjuntando la imagen")
-    b = bloques_de(cfg)
-    refs = [base]
-    if b.sale("gus", meta_base.get("escena_en", "")) or b.sale("gus", instruccion):
-        refs.append(cfg.gus_maestra)
-        if cfg.adjuntar_hoja_de_vistas and cfg.gus_hoja.exists():
-            refs.append(cfg.gus_hoja)
-    texto = (
-        "The first attached image is the image to edit; any other attached images are character "
-        f"references. {instruccion}"
-    )
+    refs, texto = entrada_edicion(cfg, base, instruccion)
     entrada = [parte_imagen(r) for r in refs] + [parte_texto(texto)]
     return llamar(cliente, entrada=entrada, **comunes), "imagen_adjunta", refs
 
@@ -338,25 +345,41 @@ def instruccion_derivada(fila: Fila) -> str:
     return f"{texto}. Keep everything else exactly the same."
 
 
-def generar_escena(
-    ep: Episodio, cfg: Config, cliente, id_: str, extra: str = "", aviso=print, dormir=time.sleep,
-    prompt: str | None = None,
-) -> Path:
-    """Genera una imagen nueva de la escena (v1, o v2, v3… si ya había) y la pone en uso.
-    Con «prompt» se envía ese texto tal cual en vez del montado con el CSV y los bloques
-    (en una escena que sale de otra, sustituye a la instrucción). Solo para esta versión:
-    no cambia el CSV. Las imágenes adjuntas son las mismas."""
+@dataclass
+class Peticion:
+    """Lo que se manda a Gemini para la imagen de una escena, ya montado (sin llamar todavía).
+    Lo usan generar_escena (ahora) y por_lotes (la Batch API, a mitad de precio)."""
+
+    fila: Fila
+    tamano: str
+    formato: str
+    meta: dict  # lo que se guarda en su .json; el número de versión se pone al guardar (con_nombre)
+    refs: list[Path]  # imágenes que se adjuntan
+    texto: str
+    base: Path | None = None  # escena que sale de otra: la imagen aprobada que se edita
+    instruccion: str = ""
+
+
+def con_nombre(meta: dict, stem: str) -> dict:
+    """El .json con el id, la versión y la corrección del nombre del archivo («E01-006_v2»)."""
+    info = analizar_nombre(stem) or (stem, 0, 0)
+    return {**meta, "id": info[0], "variante": info[1], "correccion": info[2]}
+
+
+def preparar_escena(ep: Episodio, cfg: Config, id_: str, extra: str = "", prompt: str | None = None) -> Peticion:
+    """Monta la petición de una imagen nueva de la escena. Con «prompt» se envía ese texto tal
+    cual en vez del montado con el CSV y los bloques (en una escena que sale de otra, sustituye a
+    la instrucción). Falla si la escena espera a otra imagen que aún no está aprobada."""
     prompt = (prompt or "").strip() or None
     fila = ep.fila(id_)
     if not fila.es_generable:
         raise ValueError(f"{fila.id} no se genera (modo {fila.modo}).")
     tamano = cfg.tamano
-    stem = f"{fila.id}_v{siguiente_variante(ep.imagenes, fila.id)}"
     dep = ep.dependencia(fila)
     formato = formato_de(cfg, fila.modo)
     if dep and ep.aprobada(dep) is not None:
         formato = (leer_json(registro_de(ep.aprobada(dep))).get("formato_respuesta") or {}).get("aspect_ratio") or formato
-    meta = _meta_base(cfg, ep.nombre, fila, stem, tamano, formato)
+    meta = _meta_base(cfg, ep.nombre, fila, f"{fila.id}_v1", tamano, formato)
     if dep:
         base = ep.aprobada(dep)
         if base is None:
@@ -364,35 +387,52 @@ def generar_escena(
         instruccion = prompt or instruccion_derivada(fila)
         if extra.strip() and not prompt:
             instruccion += " " + bloques_de(cfg).extra.format(extra=extra.strip().rstrip("."))
-        res, metodo, refs = editar(cliente, cfg, base, instruccion, tamano, aviso, dormir)
+        refs, texto = entrada_edicion(cfg, base, instruccion)
         meta.update(
             tipo="derivada", instruccion=instruccion, extra="" if prompt else extra.strip(), prompt_editado=bool(prompt),
             basada_en=f"{dep}: {base.name}",
-            metodo=metodo, previous_interaction_id=leer_json(registro_de(base)).get("interaction_id"),
+            metodo="imagen_adjunta", previous_interaction_id=leer_json(registro_de(base)).get("interaction_id"),
             referencias=[r.name for r in refs],
         )
+        return Peticion(fila, tamano, formato, meta, refs, texto, base, instruccion)
+    b = bloques_de(cfg)
+    entorno, _ = entorno_de(ep, cfg, fila, b)
+    if entorno is not None and entorno.del_episodio and entorno.imagen is None:
+        raise ValueError(f"{fila.id} pasa en el entorno {entorno.id}: aprueba antes {entorno.id}.")
+    elementos = elementos_de(ep, cfg, fila, b)
+    faltan = [e.id for e in elementos if e.imagen is None]
+    if faltan:
+        raise ValueError(f"{fila.id} usa {', '.join(faltan)}: apruébalo antes.")
+    m = montar(cfg, fila.modo, fila.escena_en, fila.fondo_hex, "" if prompt else extra, b, entorno, elementos)
+    texto = prompt or m.prompt
+    meta.update(
+        tipo="nueva", prompt=texto, extra="" if prompt else extra.strip(), prompt_editado=bool(prompt),
+        bloques=[] if prompt else m.bloques,
+        referencias=[r.name for r in m.refs], fecha_guia=b.fecha_guia,
+        entorno=(f"{entorno.id}: {entorno.imagen.name}" if entorno and entorno.imagen else None),
+        elementos=[f"{e.id}: {e.imagen.name}" for e in elementos if e.imagen],
+    )
+    return Peticion(fila, tamano, formato, meta, m.refs, texto)
+
+
+def generar_escena(
+    ep: Episodio, cfg: Config, cliente, id_: str, extra: str = "", aviso=print, dormir=time.sleep,
+    prompt: str | None = None,
+) -> Path:
+    """Genera una imagen nueva de la escena (v1, o v2, v3… si ya había) y la pone en uso.
+    «prompt»: ver preparar_escena. Solo para esta versión: no cambia el CSV. Las imágenes
+    adjuntas son las mismas. Una escena que sale de otra se edita en la misma conversación."""
+    pet = preparar_escena(ep, cfg, id_, extra, prompt)
+    stem = f"{pet.fila.id}_v{siguiente_variante(ep.imagenes, pet.fila.id)}"
+    meta = con_nombre(pet.meta, stem)
+    if pet.base is not None:
+        res, metodo, refs = editar(cliente, cfg, pet.base, pet.instruccion, pet.tamano, aviso, dormir)
+        meta.update(metodo=metodo, referencias=[r.name for r in refs])
     else:
-        b = bloques_de(cfg)
-        entorno, _ = entorno_de(ep, cfg, fila, b)
-        if entorno is not None and entorno.del_episodio and entorno.imagen is None:
-            raise ValueError(f"{fila.id} pasa en el entorno {entorno.id}: aprueba antes {entorno.id}.")
-        elementos = elementos_de(ep, cfg, fila, b)
-        faltan = [e.id for e in elementos if e.imagen is None]
-        if faltan:
-            raise ValueError(f"{fila.id} usa {', '.join(faltan)}: apruébalo antes.")
-        m = montar(cfg, fila.modo, fila.escena_en, fila.fondo_hex, "" if prompt else extra, b, entorno, elementos)
-        texto = prompt or m.prompt
-        entrada = [parte_imagen(r) for r in m.refs] + [parte_texto(texto)]
-        res = llamar(cliente, entrada=entrada, **_comunes(cfg, tamano, aviso, dormir, formato))
-        meta.update(
-            tipo="nueva", prompt=texto, extra="" if prompt else extra.strip(), prompt_editado=bool(prompt),
-            bloques=[] if prompt else m.bloques,
-            referencias=[r.name for r in m.refs], fecha_guia=b.fecha_guia,
-            entorno=(f"{entorno.id}: {entorno.imagen.name}" if entorno and entorno.imagen else None),
-            elementos=[f"{e.id}: {e.imagen.name}" for e in elementos if e.imagen],
-        )
+        entrada = [parte_imagen(r) for r in pet.refs] + [parte_texto(pet.texto)]
+        res = llamar(cliente, entrada=entrada, **_comunes(cfg, pet.tamano, aviso, dormir, pet.formato))
     ruta = guardar(ep.imagenes, stem, res, meta)
-    ep.usar(fila.id, ruta.name)
+    ep.usar(pet.fila.id, ruta.name)
     return ruta
 
 

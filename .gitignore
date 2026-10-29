@@ -9,6 +9,8 @@ episodios/*/exportadas/
 episodios/*/estado.json
 episodios/*/errores.log
 episodios/*/laboratorio/
+episodios/*/lotes-google.json
+episodios/*/.*-resultados.jsonl
 episodios/.estilo-por-episodio
 refs/**/.miniaturas/
 episodios/*/refs/**/.miniaturas/

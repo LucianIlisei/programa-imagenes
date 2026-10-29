@@ -50,9 +50,10 @@ from .generar import (
     montar_lab,
     plan,
     por_generar,
+    preparar_escena,
 )
-from . import gasto, moneda
-from .precios import FECHA_PRECIOS, POR_IMAGEN, precio_imagen
+from . import gasto, moneda, por_lotes
+from .precios import DESCUENTO_LOTES, FECHA_PRECIOS, POR_IMAGEN, precio_imagen
 from .prompts import ErrorBloques, comprobar_guia
 from .trabajos import Gestor
 
@@ -104,6 +105,8 @@ class App:
         self._cerrojo = threading.Lock()
         self._ultimos: dict[tuple[str, str], tuple[str, dict]] = {}
         self.gestor = Gestor(self.cfg.paralelo, aviso=aviso, registrar=self._registrar)
+        self._enviando: set[str] = set()  # lotes que se están subiendo a Google ahora mismo
+        self._cerrojo_lotes = threading.Lock()  # un solo «comprobar los lotes» a la vez
         self.migracion = migrar_v01(self.cfg) + migrar_errores_estudio(self.cfg) + migrar_estilo_por_episodio(self.cfg)
         self._abrir_url = None  # las pruebas lo cambian para no salir a internet
         moneda.actualizar_si_toca(self.cfg, aviso=self.aviso, abrir=self._abrir_url)
@@ -227,7 +230,7 @@ class App:
             if not info["error"]:
                 try:
                     ep = self.episodio(info["nombre"])
-                    d.update(escenas=len(ep.filas), avisos=ep.avisos)
+                    d.update(escenas=len(ep.filas), avisos=ep.avisos, en_lote=len(por_lotes.en_lote(ep)))
                     if d["sin_estilo"]:
                         d["gastado_usd"] = round(gasto.de_episodio(self.cfg, ep.nombre), 2)
                     else:
@@ -301,13 +304,21 @@ class App:
             return {**self._base_ep(ep), "sin_estilo": str(exc), "con_estilo": self._con_estilo(ep.nombre),
                     "escenas": len(ep.filas)}
         del_guion = {pl.id: pl for pl in ep.guion if pl.es_ilustracion}
+        lotes = por_lotes.leer(ep)
+        en_lote = por_lotes.en_lote(ep, lotes)
+        fallos_lote = por_lotes.fallos_sin_ver(ep, lotes)
         for f in filas:
             f["trabajo"] = cola["trabajos"].get(f["id"])
             f["error"] = cola["errores"].get(f["id"])
+            if f["trabajo"] is None and f["id"] in en_lote:  # esperando a Google: cuenta como ocupada
+                f["trabajo"] = {"accion": "lote", "estado": "lote", "desde": en_lote[f["id"]].get("creado"), "lote": True}
+            if f["error"] is None and f["estado"] == "sin_imagen" and f["id"] in fallos_lote:
+                error, fecha = fallos_lote[f["id"]]
+                f["error"] = {"error": f"Por lotes: {error}", "fecha": fecha, "fatal": False}
             pl = del_guion.get(f["id"])
             f["audio"], f["plano"] = (pl.audio, pl.plano) if pl else ("", None)
         listos, espera = por_generar(filas)
-        listos_libres = [i for i in listos if i not in cola["trabajos"]]
+        listos_libres = [i for i in listos if i not in cola["trabajos"] and i not in en_lote]
         precio = self.precio()
         # Lo que cuesta de verdad cada imagen (con las referencias y el razonamiento), si ya hay historial.
         precio_real = gasto.media_por_imagen(self.cfg, self.cfg.tamano)
@@ -323,6 +334,10 @@ class App:
             "en_espera": espera,
             "precio": precio,
             "coste_por_generar": _redondear((precio_real or precio) * (len(listos_libres) + len(espera))) if precio else None,
+            # Por lotes solo van las que están listas: las que esperan irán en otro lote.
+            "coste_por_lotes": _redondear((precio_real or precio) * len(listos_libres) * DESCUENTO_LOTES) if precio else None,
+            "lotes_google": por_lotes.para_la_web(ep, lotes),
+            "lotes_hechos": gasto.hay_por_lotes(self.cfg),  # la primera vez, la web propone probar con 3
             "precio_real": _redondear(precio_real) if precio_real else None,
             "modelo": self.cfg.modelo,
             "tamano": self.cfg.tamano,
@@ -354,6 +369,8 @@ class App:
         self.cliente()  # falla ya si no hay clave o SDK
         filas = plan(ep, self.cfg_de(ep))
         listos, espera = por_generar(filas)
+        en_lote = por_lotes.en_lote(ep)
+        listos = [i for i in listos if i not in en_lote]
         if ids:
             pedidos = {i.upper() for i in ids}
             listos = [i for i in listos if i in pedidos]
@@ -377,11 +394,123 @@ class App:
     def parar(self, nombre: str) -> dict:
         return {"ok": True, "quitados": self.gestor.parar(nombre_valido(nombre))}
 
+    # -- por lotes (Batch API: mitad de precio, hasta 24 h) ------------------
+    def generar_por_lotes(self, nombre: str, ids: list[str] | None = None, cuantas: int | None = None) -> dict:
+        """Manda a Google, en un lote, las escenas que se pueden generar ya. Las que esperan a otras
+        imágenes irán en otro lote cuando las apruebes. «cuantas»: solo las primeras (para probar)."""
+        ep = self.episodio(nombre)
+        if not ep.tiene_estilo:
+            raise ValueError(f"{ep.nombre} no tiene estilo: dale uno en su pestaña Estilo antes de generar.")
+        self.cliente()  # falla ya si no hay clave
+        cfg = self.cfg_de(ep)
+        listos, espera = por_generar(plan(ep, cfg))
+        ocupadas = set(por_lotes.en_lote(ep)) | set(self.gestor.de(ep.nombre)["trabajos"])
+        listos = [i for i in listos if i not in ocupadas]
+        if ids:
+            pedidos = {i.upper() for i in ids}
+            listos = [i for i in listos if i in pedidos]
+        if cuantas:
+            listos = listos[: max(1, int(cuantas))]
+        if not listos:
+            raise ValueError("No hay escenas listas para mandar: las que faltan esperan a que apruebes otras imágenes.")
+        registro = por_lotes.nuevo(ep, self.cfg, [preparar_escena(ep, cfg, i) for i in listos])
+        self._enviar_lote(ep.nombre, registro["id"])
+        precio = self.precio()
+        with ep.cambiar_estado() as e:
+            historial = e.setdefault("aprobaciones", [])
+            apunte = {
+                "fecha": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                "escenas": len(listos),
+                "en_espera": len(espera),
+                "coste_estimado_usd": _redondear(precio * len(listos) * DESCUENTO_LOTES) if precio else None,
+                "modelo": self.cfg.modelo,
+                "tamano": self.cfg.tamano,
+                "por_lotes": True,
+            }
+            historial.append(apunte)
+            e["generacion"] = {"aprobada": True, **apunte}
+        return {"ok": True, "enviadas": len(listos), "en_espera": espera, "lote": registro["id"]}
+
+    def _enviar_lote(self, nombre: str, id_lote: str) -> None:
+        """Sube las referencias y crea el lote en segundo plano (tarda lo que tarden en subir)."""
+        def hacer():
+            try:
+                por_lotes.enviar(self.episodio(nombre), self.cfg, self.cliente(), id_lote, aviso=self.aviso, dormir=self.dormir)
+            finally:
+                with self._cerrojo:
+                    self._enviando.discard(id_lote)
+
+        with self._cerrojo:
+            self._enviando.add(id_lote)
+        threading.Thread(target=hacer, daemon=True, name=f"lote-{id_lote}").start()
+
+    def comprobar_lotes(self, nombre: str | None = None) -> dict:
+        """Mira en Google (gratis) cómo van los lotes enviados y recoge los que han terminado."""
+        if not self._cerrojo_lotes.acquire(blocking=False):
+            return {"ok": True, "ocupado": True}
+        try:
+            nombres = [nombre_valido(nombre)] if nombre else [i["nombre"] for i in listar_episodios(self.cfg) if not i["error"]]
+            for n in nombres:
+                try:
+                    ep = self.episodio(n)
+                    lotes = por_lotes.pendientes(ep)
+                except (ErrorCSV, ValueError, FileNotFoundError):
+                    continue
+                for lote in lotes:
+                    try:
+                        if lote["estado"] == "enviado":
+                            por_lotes.comprobar(ep, self.cfg, self.cliente(), lote["id"], aviso=self.aviso)
+                        elif lote["id"] not in self._enviando:
+                            por_lotes.rescatar(ep, self.cliente(), lote["id"], aviso=self.aviso)
+                    except ErrorFatal as exc:  # sin clave: ya se mirará cuando la haya
+                        self.aviso(f"{n}: no puedo comprobar los lotes: {exc}")
+                        return {"ok": False, "error": str(exc)}
+                    except Exception as exc:  # noqa: BLE001 — se vuelve a intentar en la próxima vuelta
+                        self.aviso(f"{n}: no he podido comprobar el lote {lote['id']}: {exc}")
+        finally:
+            self._cerrojo_lotes.release()
+        return {"ok": True}
+
+    def comprobar_lotes_ya(self, nombre: str) -> dict:
+        """El botón «Comprobar ahora»: en segundo plano, porque recoger un lote puede tardar."""
+        nombre_valido(nombre)
+        threading.Thread(target=self.comprobar_lotes, args=(nombre,), daemon=True, name="lotes-ahora").start()
+        return {"ok": True}
+
+    def cancelar_lote(self, nombre: str, id_lote: str) -> dict:
+        ep = self.episodio(nombre)
+        enviado = por_lotes.buscar(ep, id_lote).get("estado") == "enviado"
+        por_lotes.cancelar(ep, self.cliente() if enviado else None, id_lote)
+        if enviado:  # Google tarda un poco en pararlo: se mira enseguida y en las próximas vueltas
+            self.comprobar_lotes_ya(ep.nombre)
+        return {"ok": True}
+
+    def lote_visto(self, nombre: str, id_lote: str) -> dict:
+        por_lotes.marcar_visto(self.episodio(nombre), id_lote)
+        return {"ok": True}
+
+    def vigilar_lotes(self, cada_s: float = 300) -> None:
+        """Cada pocos minutos (y nada más arrancar), mira los lotes enviados. Es gratis."""
+        def bucle():
+            while True:
+                try:
+                    self.comprobar_lotes()
+                except Exception:  # noqa: BLE001
+                    traceback.print_exc()
+                time.sleep(cada_s)
+
+        threading.Thread(target=bucle, daemon=True, name="vigilar-lotes").start()
+
+    def _en_lote(self, ep: Episodio, id_: str) -> None:
+        if id_ in por_lotes.en_lote(ep):
+            raise ValueError(f"{id_} está en un lote de Google (a mitad de precio): espera a que llegue o cancela el lote.")
+
     def una(self, nombre: str, id_: str, accion: str, params: dict) -> dict:
         ep = self.episodio(nombre)
         fila = ep.fila(id_)
         if not fila.es_generable:
             raise ValueError(f"{fila.id} no se genera.")
+        self._en_lote(ep, fila.id)
         if not ep.tiene_estilo:
             raise ValueError(f"{ep.nombre} no tiene estilo: dale uno en su pestaña Estilo.")
         if accion == "corregir" and not (params.get("instruccion") or "").strip():
@@ -407,6 +536,7 @@ class App:
         fila = ep.fila(id_)
         if self.gestor.ocupado(ep.nombre, fila.id):
             raise ValueError(f"{fila.id} se está generando: espera a que termine.")
+        self._en_lote(ep, fila.id)
         tenia = bool(ep.versiones(fila.id))
         ruta, aviso = subir_escena(ep, self.cfg_de(ep), fila.id, archivo, datos)
         if tenia:
@@ -426,10 +556,12 @@ class App:
         ep.aprobar(fila.id)
         self.gestor.olvidar_error(ep.nombre, fila.id)
         # Escenas que esperaban a esta (las «same shot as E01-060» y las que pasan en
-        # este entorno): si ya aprobaste generar el episodio, se encargan solas.
+        # este entorno): si ya aprobaste generar el episodio, se encargan solas. Si lo
+        # aprobaste por lotes, no: irán en el próximo lote, a mitad de precio.
         siguientes = []
         estado = ep.leer_estado()
-        if (estado.get("generacion") or {}).get("aprobada"):
+        generacion = estado.get("generacion") or {}
+        if generacion.get("aprobada") and not generacion.get("por_lotes"):
             for otra in ep.filas:
                 esperas = ep.esperas(otra)
                 if (otra.es_generable and fila.id in esperas and not ep.versiones(otra.id)
@@ -892,6 +1024,10 @@ def crear_manejador(app: App):
     acciones_ep = {
         "generar": lambda n, d: app.generar_todo(n, d.get("ids")),
         "parar": lambda n, d: app.parar(n),
+        "lotes": lambda n, d: app.generar_por_lotes(n, d.get("ids"), d.get("cuantas")),
+        "lote-comprobar": lambda n, d: app.comprobar_lotes_ya(n),
+        "lote-cancelar": lambda n, d: app.cancelar_lote(n, d["lote"]),
+        "lote-visto": lambda n, d: app.lote_visto(n, d["lote"]),
         "aprobar": lambda n, d: app.aprobar(n, d["id"]),
         "desaprobar": lambda n, d: app.desaprobar(n, d["id"]),
         "regenerar": lambda n, d: app.una(n, d["id"], "regenerar", {"extra": d.get("extra", "")}),
@@ -1082,8 +1218,10 @@ def _pedir_apagado(puerto: int) -> bool:
         return False
 
 
-def servir(cfg: Config | None = None, puerto: int | None = None, abrir: bool = True, cliente=None, **kwargs):
+def servir(cfg: Config | None = None, puerto: int | None = None, abrir: bool = True, cliente=None,
+           vigilar_cada_s: float | None = 300, **kwargs):
     """Arranca la web. Devuelve (servidor, url, app); si ya estaba abierta esta misma versión, (None, url, None).
+    Cada «vigilar_cada_s» segundos mira los lotes enviados a Google (None: no los mira solo).
 
     Si en el puerto hay una versión anterior del programa (de otra ventana), le pide que
     se cierre y ocupa su sitio; si es tan antigua que no sabe cerrarse, lanza VersionAnteriorAbierta.
@@ -1121,6 +1259,8 @@ def servir(cfg: Config | None = None, puerto: int | None = None, abrir: bool = T
             raise aviso_viejo
     servidor.daemon_threads = True
     url = f"http://127.0.0.1:{servidor.server_address[1]}/"
+    if vigilar_cada_s:
+        app.vigilar_lotes(vigilar_cada_s)
     if abrir:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     return servidor, url, app

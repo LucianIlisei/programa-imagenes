@@ -6,4 +6,4 @@ una imagen por escena para que el creador la apruebe, la corrija o la regenere.
 La página Imágenes (el Estudio) sirve para crear o editar imágenes sueltas con libertad.
 """
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
