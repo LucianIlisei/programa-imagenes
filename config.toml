@@ -1,0 +1,30 @@
+# Ajustes del programa de imágenes de 21 Days In.
+# Se cambian desde la página Ajustes de la web (o aquí, con el Bloc de notas).
+
+# Modelo de Gemini (comprobado el 21/10/2026 en https://ai.google.dev/gemini-api/docs/image-generation).
+# Alternativas: "gemini-3-pro-image" (escenas complejas, más caro) y
+# "gemini-3.1-flash-lite-image" (más barato, solo 1K).
+modelo = "gemini-nano-banana-2.1"
+
+# Resolución: "1K", "2K" o "4K" (con K mayúscula). Formato y tipo de archivo.
+tamano = "2K"
+formato = "16:9"
+mime = "image/jpeg"
+
+# Imágenes que se piden a la vez (1-6).
+paralelo = 2
+
+# Razonamiento del modelo: "" (por defecto), "minimal" (más rápido y barato) o "high".
+razonamiento = ""
+
+# La hoja de vistas de Gus tiene marca de agua de Higgsfield. Si aparece algo
+# parecido a una marca de agua en las imágenes, pon false.
+adjuntar_hoja_de_vistas = true
+
+# Cuántas escenas de refs/estilo se adjuntan en objetos, fondos y escenas sin Gus.
+max_referencias_estilo = 2
+
+# Segundos máximos por petición, reintentos ante errores y puerto de la web.
+tiempo_max_s = 300
+reintentos = 5
+puerto = 8765

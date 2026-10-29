@@ -1,0 +1,208 @@
+id,seccion,modo,fondo_hex,seg,escena_en,en_edicion,entorno,elementos
+E01-L01,entornos,entorno,#B8C7D3,,"the outside of Concordia station on flat Antarctic snow: two big round three-storey towers on short legs, joined by a covered walkway, with small square windows and a heavy door at the bottom of one tower, and a small white telescope dome on a short tower a little to the right; nothing else but flat snow to a flat, empty horizon, with no mountains",Exterior de la estación,,
+E01-L02,entornos,entorno,#D6E8F2,,"a long flat snow runway on the Antarctic plateau, marked by a line of small black flags on thin poles on each side and an orange windsock on a pole, with the station's two round towers very small in the far distance; flat snow to a flat, empty horizon, with no mountains",Pista de aterrizaje,,
+E01-L03,entornos,entorno,#1F2838,,"a small station bedroom: a single bed with a grey blanket on the left, a small desk with two drawers and a small desk lamp on the right, a small square window on the back wall and a light switch next to the door",Habitación de Gus en la base,,
+E01-L04,entornos,entorno,#1F2838,,"the station dining room: a long table with benches in the middle, a kitchen counter with a big cooking pot on the left, a wide window on the back wall and a small TV on a low cabinet on the right",Comedor de la base,,
+E01-L05,entornos,entorno,#B8C7D3,,"a small station gym: a treadmill on the left, a short indoor climbing wall with colorful holds on the right and a rubber floor mat",Gimnasio de la base,,
+E01-L06,entornos,entorno,#B8C7D3,,"the station's entrance boot room: a row of hooks with big puffy parkas on the left wall, a bench with snow boots under it, a small white radiator, and a heavy outer door with a small round window on the right",Vestíbulo de la entrada,,
+E01-L07,entornos,entorno,#B8C7D3,,"a small station clinic: an examination bed with a white sheet, a white cabinet with a red cross on its door and a small rolling stool",Enfermería de la base,,
+E01-O01,elementos,elemento,#F4EBCF,,"the golden chocolate bar alone, front view: a thick chocolate bar in a flat golden-yellow wrapper (#E8B923), one corner of the wrapper torn open showing brown chocolate",Chocolatina dorada,,
+E01-O02,elementos,elemento,#F4EBCF,,"Gus alone, standing, front view, wearing his polar outfit over his usual clothes: a huge puffy mustard-yellow expedition parka (#E3B23C) that reaches his knees, with his round cream ""21"" patch sewn on the chest, thick dark grey mittens and chunky dark grey snow boots; his orange beanie with the headlamp stays on his head",Gus con el traje polar,,
+E01-O03,elementos,elemento,#F4EBCF,,"the small plane alone, side view: a small propeller plane on skis, white with a red nose, a red tail and a red stripe along the side, two propellers, simple rounded shapes, no logos",Avioneta de esquís,,
+E01-O04,elementos,elemento,#F4EBCF,,"the doctor alone, standing, front view: a faceless dark grey human silhouette, about 1.7 m tall, wearing a white doctor's coat with a stethoscope around the neck",La médica (silueta),,
+E01-O05,elementos,elemento,#F4EBCF,,"the chef alone, standing, front view: a faceless dark grey human silhouette, about 1.7 m tall, wearing a white chef's jacket and a tall white chef's hat",El cocinero (silueta),,
+E01-O06,elementos,elemento,#F4EBCF,,"Gus alone, standing, front view, wearing a fluffy white bathrobe over his usual clothes, tied at the waist, with his orange beanie with the headlamp still on his head",Gus en albornoz,,
+E01-O07,elementos,elemento,#F4EBCF,,"Gus alone, standing, front view, wearing a homemade cardboard penguin costume over his usual clothes: a black-painted cardboard body with a white belly, two flat cardboard flippers and a yellow cardboard beak tied over his snout with string; his orange beanie with the headlamp stays on his head",Gus con el disfraz de pingüino,,
+E01-O08,elementos,elemento,#F4EBCF,,"Gus alone, standing, front view, wearing a white lab coat that is far too small for him over his usual clothes: the sleeves end at his elbows and the coat does not close over his belly; his orange beanie with the headlamp stays on his head",Gus con la bata pequeña,,
+E01-O09,elementos,elemento,#F4EBCF,,"Gus alone, standing, front view, wearing bright turquoise swim trunks (#3FB8AF) under his usual jacket and beanie, holding a red-and-white striped beach umbrella, with his backpack on",Gus en bañador con sombrilla,,
+E01-001,gancho,escena,#1F2838,2,"Gus shivering on his bed and hugging Fernando, wilting, tightly; Gus looks exhausted and miserable, with dark bags under his eyes",Contador DAY 14; solo viento,E01-L03,
+E01-002,gancho,primer_plano,#1F2838,2,"Gus's exhausted face with glassy eyes and dark bags under his eyes, trembling from the cold",,,
+E01-003,gancho,primer_plano,#D5E8C8,2,Gus facing the viewer with his deadpan worried face,Rótulo GUS,,
+E01-004,gancho,escena,#D5E8C8,3,Gus standing next to a tiny guinea pig that barely reaches his ankle; they look at each other awkwardly,Flecha rotulada COUSINS,,
+E01-005,gancho,escena,#D5E8C8,2,"Gus wearing a white lab coat that is far too small for him, holding a clipboard",Número 21 en el portapapeles,,E01-O08
+E01-006,gancho,primer_plano,#D5E8C8,2,close-up of a clipboard with a blank checklist on it,"Lista rotulada: CAVE, SUBMARINE, ANTARCTICA…",,
+E01-007,gancho,primer_plano,#D5E8C8,2,"Gus reading a clipboard, frightened, wearing his far too small white lab coat",,,E01-O08
+E01-008,gancho,primer_plano,#D5E8C8,2,"extreme close-up of Gus's face, eyes huge with tiny pupils, one drop of sweat on his forehead",,,
+E01-009,gancho,primer_plano,#D5E8C8,2,"same shot as E01-008, but Gus gulps nervously",,,
+E01-010,gancho,primer_plano,#D5E8C8,2,"Gus wearing his far too small white lab coat, nodding with a forced, awkward smile and a thumbs up",,,E01-O08
+E01-011,llegada,escena,#B8C7D3,2,"Gus stepping off the small plane on skis onto the snowy runway, wearing swim trunks, holding a beach umbrella and carrying his backpack",,E01-L02,E01-O03|E01-O09
+E01-012,llegada,primer_plano,#B8C7D3,2,"Gus in swim trunks with his backpack on, his beach umbrella blown inside out by the wind, his face frozen in shock",,,E01-O09
+E01-013,llegada,escena,#B8C7D3,3,"the small plane on skis flying away into the dark sky while Gus stands alone on the snowy runway in swim trunks, with his backpack and his umbrella",,E01-L02,E01-O03|E01-O09
+E01-014,llegada,primer_plano,#B8C7D3,2,"Gus in swim trunks with his backpack on, looking straight at the viewer, deadpan",,,E01-O09
+E01-015,llegada,solo_texto,#B8C7D3,2,,Rótulo BETTER NOT TO ASK sobre color plano,,
+E01-016,llegada,escena,#B8C7D3,2,a line of faceless silhouettes carrying bags climbing into the small plane on skis on the snowy runway,,E01-L02,E01-O03
+E01-017,llegada,escena,#B8C7D3,3,a group of about a dozen faceless silhouettes waving from the door of the station,,E01-L01,
+E01-018,llegada,escena,#B8C7D3,3,"same shot as E01-017, but each silhouette has a simple icon above its head: a test tube, a wrench, a medical cross and a chef's hat",,,
+E01-019,llegada,escena,#B8C7D3,2,a row of identical faceless silhouettes standing in exactly the same pose in the station dining room,,E01-L04,
+E01-020,llegada,escena,#B8C7D3,3,the doctor silhouette waving in the station clinic,,E01-L07,E01-O04
+E01-021,llegada,escena,#B8C7D3,3,"a second faceless silhouette in a white coat walking into the station clinic carrying a box of test tubes, while the doctor silhouette waves",,E01-L07,E01-O04
+E01-022,llegada,escena,#B8C7D3,2,"the doctor silhouette taking a blood sample from the arm of a faceless silhouette sitting on the examination bed, small test tubes on a tray, no blood visible",,E01-L07,E01-O04
+E01-023,llegada,escena,#B8C7D3,3,"Gus wearing his far too small white lab coat, shaking hands with the doctor silhouette like a colleague in the station clinic",,E01-L07,E01-O04|E01-O08
+E01-024,llegada,primer_plano,#B8C7D3,2,"Gus smiling proudly with a thumbs up, wearing his far too small white lab coat",,,E01-O08
+E01-025,llegada,escena,#B8C7D3,2,Gus putting the golden chocolate bar into the top drawer of the desk in his station bedroom,,E01-L03,E01-O01
+E01-026,llegada,primer_plano,#B8C7D3,2,close-up of Gus's paw turning a tiny key in the lock of a desk drawer; only his paw is visible,,,
+E01-027,llegada,primer_plano,#B8C7D3,3,"Gus's phone held in his paw, its screen showing a blank email",Email rotulado: PICK-UP ON DAY 21,,
+E01-028,llegada,objeto,#B8C7D3,3,"a paper plane ticket with empty text areas lying on the desk of Gus's station bedroom, next to his phone",Texto PICK-UP: DAY 21,E01-L03,
+E01-029,llegada,solo_texto,#B8C7D3,2,,Rótulo REMEMBER THAT sobre color plano,,
+E01-030,llegada,escena,#B8C7D3,2,"Gus standing in his station bedroom facing the viewer, a bit nervous, with Fernando, healthy, on the desk",Contador DAY 1,E01-L03,
+E01-031,llegada,primer_plano,#B8C7D3,2,"Gus with an unsure, wobbly smile",,,
+E01-032,d01-03,escena,#B8C7D3,2,"Gus dizzy, leaning against the wall of his station bedroom, eyes spinning, little cartoon stars spinning around his head",,E01-L03,
+E01-033,d01-03,primer_plano,#B8C7D3,2,"Gus with a headache, holding his beanie with both paws, eyes spinning, the same little cartoon stars spinning around his head",,,
+E01-034,d01-03,escena,#B8C7D3,2,"Gus sitting at the desk of his station bedroom next to a small humidifier puffing steam, with cracked lips and a bright red nose, miserable",,E01-L03,
+E01-035,d01-03,primer_plano,#B8C7D3,2,Gus with cracked lips and a bright red nose pressing his face into the steam of a small humidifier,,,
+E01-036,d01-03,primer_plano,#B8C7D3,2,"same shot as E01-035, but Gus coughs with one paw on his sore throat",,,
+E01-037,d01-03,objeto,#B8C7D3,2,an open diary with blank pages and a pen on the desk of Gus's station bedroom,Texto del diario,E01-L03,
+E01-038,d01-03,primer_plano,#B8C7D3,2,"Gus writing in his diary with a red nose, gloomy",,,
+E01-039,d01-03,escena,#B8C7D3,2,"Gus running on the treadmill in the station gym, panting, with a towel around his neck",,E01-L05,
+E01-040,d01-03,escena,#B8C7D3,2,"Gus lying flat on the floor of the station gym next to the treadmill, which keeps running",,E01-L05,
+E01-041,d01-03,primer_plano,#B8C7D3,3,"Gus holding his phone to his ear, hopeful",,,
+E01-042,d01-03,objeto,#B8C7D3,3,"an old landline telephone ringing on a small side table in Gus's empty living room at home, with simple motion lines",,salon,
+E01-043,d01-03,escena,#B8C7D3,3,"Gus holding his phone to his ear, nobody answering, slowly turning to look at Fernando, healthy, on the desk of his station bedroom",,E01-L03,
+E01-044,d01-03,escena,#B8C7D3,3,"Gus standing in the station's entrance boot room in front of a huge pile of polar clothes: parkas, boots and mittens",Rótulo DAY 3 — GO OUTSIDE,E01-L06,
+E01-045,d01-03,escena,#B8C7D3,2,Gus looking at the heavy outer door of the boot room with determination,,E01-L06,
+E01-046,d01-03,escena,#B8C7D3,2,Gus hopping on one leg in the boot room while pulling on a giant snow boot,,E01-L06,
+E01-047,d01-03,escena,#B8C7D3,2,"Gus fully dressed in his polar outfit, so bundled up that he looks like a ball, in the boot room",Reloj 20 MIN,E01-L06,E01-O02
+E01-048,d01-03,escena,#B8C7D3,2,"Gus in his polar outfit just outside the station door, frozen solid inside a block of ice",Cronómetro 00:30,E01-L01,E01-O02
+E01-049,d01-03,escena,#B8C7D3,2,"Gus in his polar outfit hopping back into the boot room, stiff and covered in frost",,E01-L06,E01-O02
+E01-050,d01-03,escena,#B8C7D3,2,"Gus, still in his polar outfit, thawing next to the small radiator of the boot room, shivering",,E01-L06,E01-O02
+E01-051,d01-03,primer_plano,#B8C7D3,2,"extreme close-up of Gus's snout covered in frost, with a tiny icicle hanging from it",,,
+E01-052,d01-03,objeto,#B8C7D3,2,a plate of steaming spaghetti on a small folding table outside the station,,E01-L01,
+E01-190,d01-03,escena,#B8C7D3,3,"a group of faceless dark grey silhouettes in parkas eating at a small folding table set up on the flat roof of one of the station's round towers, plates of steaming spaghetti in front of them, flat Antarctic snow below with a flat, empty horizon and no mountains",,E01-L01,
+E01-191,d01-03,primer_plano,#B8C7D3,3,"close-up of the dark grey gloved hand of a silhouette holding up a fork, with a twirl of spaghetti frozen solid and sticking straight out in mid-air",,,
+E01-053,d04-07,primer_plano,#B8C7D3,2,Gus staring suspiciously at a glass of water,,,
+E01-054,d04-07,fondo,#B8C7D3,2,"flat empty Antarctic snow stretching to a flat, empty horizon in every direction, with no mountains and nothing else",,,
+E01-055,d04-07,objeto,#B8C7D3,2,"a big snow-melting tank with steam rising from it, in a station workshop",,,
+E01-056,d04-07,escena,#B8C7D3,2,"the chef silhouette tossing a pinch of salt into the big cooking pot with a playful flourish, in the station dining room",,E01-L04,E01-O05
+E01-057,d04-07,primer_plano,#B8C7D3,3,close-up of a big cooking pot bubbling,,,
+E01-058,d04-07,escena,#B8C7D3,2,"Gus in a small station shower cubicle, looking at the water with a doubtful face",,,
+E01-059,d04-07,primer_plano,#B8C7D3,2,Gus looking at the water cupped in his paws with disgust,,,
+E01-060,d04-07,escena,#B8C7D3,2,"Gus tiptoeing carefully across the floor of the station dining room, looking down nervously",,E01-L04,
+E01-061,d04-07,escena,#B8C7D3,3,the chef silhouette opening the door of a huge walk-in freezer stacked with boxes of frozen food,,,E01-O05
+E01-062,d04-07,escena,#B8C7D3,2,"faceless silhouettes in fancy shirts sitting at the long table of the station dining room, with candles, for a special dinner",,E01-L04,
+E01-063,d04-07,escena,#B8C7D3,2,"the chef silhouette serving a fancy dish to Gus, who has a napkin tied around his neck, excited, at the long table of the station dining room",,E01-L04,E01-O05
+E01-064,d04-07,primer_plano,#B8C7D3,2,"Gus with his cheeks full of food, blissfully happy, a napkin tied around his neck",,,
+E01-065,d04-07,objeto,#B8C7D3,3,"three chunky generators side by side in the station's power room, rumbling, with simple motion lines",,,
+E01-066,d04-07,objeto,#B8C7D3,3,"a diesel barrel wearing a knitted scarf, next to a small heater in the station's power room",,,
+E01-067,d04-07,escena,#B8C7D3,3,faceless silhouettes in bathrobes running across the snow towards a steaming shipping container next to the station,,E01-L01,
+E01-068,d04-07,escena,#B8C7D3,2,"Gus in his fluffy white bathrobe standing at the open outer door of the boot room, hesitating",,E01-L06,E01-O06
+E01-069,d04-07,escena,#B8C7D3,2,"Gus in his fluffy white bathrobe frozen mid-run like a statue outside the station, halfway to a steaming shipping container",,E01-L01,E01-O06
+E01-070,d04-07,escena,#B8C7D3,2,"faceless silhouettes wearing only snow boots and towels running across flat Antarctic snow, with a flat, empty horizon and no mountains, towards a short striped pole topped with a silver ball",,,
+E01-071,d04-07,escena,#B8C7D3,2,"same shot as E01-070, but the silhouettes have reached the pole and walk in a circle around it",,,
+E01-072,d04-07,primer_plano,#B8C7D3,2,"Gus in his fluffy white bathrobe looking at the viewer, firmly shaking his head",,,E01-O06
+E01-073,d04-07,escena,#B8C7D3,3,Gus in his polar outfit stepping out of the station door holding a steaming thermos,Rótulo DAY 6 — THE TEA TRICK,E01-L01,E01-O02
+E01-074,d04-07,escena,#B8C7D3,2,Gus in his polar outfit throwing boiling tea from a thermos up into the air outside the station,,E01-L01,E01-O02
+E01-075,d04-07,escena,#B8C7D3,3,"a big cloud of ice crystals hanging in the air above Gus in his polar outfit, who looks up amazed, outside the station",,E01-L01,E01-O02
+E01-076,d04-07,primer_plano,#B8C7D3,2,"Gus in his polar outfit covered in frost, looking very proud of himself",,,E01-O02
+E01-077,d08-11,escena,#7D90A3,3,"Gus looking out of the small window of his station bedroom, which shows only pitch black",,E01-L03,
+E01-078,d08-11,primer_plano,#7D90A3,2,"Gus with his face pressed against a cold window pane, squinting into the dark",,,
+E01-079,d08-11,escena,#7D90A3,2,Gus taping an empty snack wrapper to the wall above the desk of his station bedroom,Rótulo DAY 8 — MAKE A CALENDAR,E01-L03,
+E01-080,d08-11,objeto,#7D90A3,3,"a short, neat row of empty snack wrappers taped to the wall above the desk of Gus's station bedroom",,E01-L03,
+E01-081,d08-11,objeto,#7D90A3,2,"the open lower drawer of the desk in Gus's station bedroom, half empty of snacks",Medidor de snacks bajando,E01-L03,
+E01-082,d08-11,escena,#7D90A3,2,"a faceless silhouette crouching in the dark next to the desk, eating snacks from its lower drawer, while Gus sleeps in his bed in the background",,E01-L03,
+E01-083,d08-11,primer_plano,#7D90A3,2,close-up of a faceless dark grey silhouette's hand pulling a snack out of a drawer,,,
+E01-084,d08-11,escena,#7D90A3,2,"a wall covered in far too many snack wrappers; Gus scratching his head under his beanie, confused, in his station bedroom",,E01-L03,
+E01-085,d08-11,escena,#7D90A3,2,Gus sitting at his desk in front of a light-therapy lamp that casts a flat pale-blue light triangle on him,,E01-L03,
+E01-086,d08-11,objeto,#7D90A3,2,"Fernando, wilting, on the desk of Gus's station bedroom, one frond falling off",Medidor de Fernando a amarillo,E01-L03,
+E01-087,d08-11,primer_plano,#7D90A3,2,close-up of a single green fern frond falling through the air,,,
+E01-088,d08-11,primer_plano,#7D90A3,2,"Gus holding a fallen fern frond in his paws, worried",,,
+E01-089,d08-11,escena,#7D90A3,3,"Gus in his polar outfit standing outside the station next to a small white telescope dome, looking up at the night sky",Rótulo DAY 10 — SEE THE STARS,E01-L01,E01-O02
+E01-090,d08-11,escena,#7D90A3,3,"a faceless silhouette in a parka standing next to a small white telescope dome outside the station, arms crossed, strict",,E01-L01,
+E01-091,d08-11,escena,#7D90A3,2,"Gus in his polar outfit with the headlamp on his beanie switched on, its flat yellow light triangle shining straight into the open telescope dome",,E01-L01,E01-O02
+E01-092,d08-11,escena,#7D90A3,2,"the astronomer silhouette in a parka waving its arms angrily at Gus, who looks embarrassed in his polar outfit, his headlamp still on, next to the telescope dome",,E01-L01,E01-O02
+E01-093,d08-11,escena,#1F2838,3,"three faceless silhouettes in old-fashioned long underwear standing in front of a cast-iron stove with a big blazing fire, inside the cabin of an old wooden ship",,,
+E01-094,d08-11,escena,#7D90A3,2,"Gus looking at the light-therapy lamp on his desk with respect, its flat pale-blue light triangle on his face",,E01-L03,
+E01-095,d08-11,escena,#1F2838,2,"a cartoon cat wearing a sailor's cap, sitting alone on the deck of an old wooden ship stuck in the ice",,,
+E01-096,d08-11,escena,#1F2838,2,"same shot as E01-095, but the cat is gone and only its small sailor's cap is left on the deck",,,
+E01-097,d08-11,escena,#7D90A3,2,"Gus sitting on his bed hugging Fernando, wilting, a little tighter",,E01-L03,
+E01-098,d08-11,escena,#1F2838,3,"Gus and Fernando, wilting, sitting in silence on the bed of the station bedroom, small in the frame",,E01-L03,
+E01-099,d08-11,primer_plano,#1F2838,2,"Gus looking at the viewer, uneasy",,,
+E01-100,d12-15,primer_plano,#1F2838,2,"Gus staring into the distance with glassy, unblinking eyes and dark bags under his eyes",,,
+E01-101,d12-15,primer_plano,#1F2838,2,"extreme close-up of Gus's glassy, unblinking eyes with dark bags under them",,,
+E01-102,d12-15,escena,#1F2838,2,"a faceless silhouette waving a hand in front of Gus's face in the station dining room; Gus stares into nothing, not reacting, with dark bags under his eyes",,E01-L04,
+E01-103,d12-15,escena,#1F2838,2,"Gus in his dark station bedroom feeling along the wall with both paws, lost, with dark bags under his eyes",,E01-L03,
+E01-104,d12-15,escena,#1F2838,2,"Gus with his paw on the light switch next to the door, the station bedroom suddenly lit, looking embarrassed, with dark bags under his eyes",,E01-L03,
+E01-105,d12-15,primer_plano,#1F2838,3,"Gus with dark bags under his eyes, shrugging",,,
+E01-106,d12-15,escena,#1F2838,2,two faceless silhouettes pulling a TV remote in opposite directions in front of the small TV of the station dining room,,E01-L04,
+E01-107,d12-15,escena,#1F2838,2,"a row of identical faceless silhouettes sitting at the long table of the station dining room, all in exactly the same pose",,E01-L04,
+E01-108,d12-15,escena,#1F2838,2,"a faceless silhouette chewing loudly with motion lines around its head, while Gus sits next to it at the long table, eyes narrowed, annoyed, with dark bags under his eyes",,E01-L04,
+E01-109,d12-15,escena,#1F2838,3,"Gus lying in his bed holding his belly with both paws, in pain, with dark bags under his eyes",Rótulo DAY 13,E01-L03,
+E01-110,d12-15,primer_plano,#1F2838,2,"Gus with wide panicked eyes and tiny pupils, holding his belly, with dark bags under his eyes",,,
+E01-111,d12-15,escena,#1F2838,2,"a faceless silhouette lying on an old metal operating table while another faceless silhouette holds up a round mirror above it, in a small old-fashioned clinic; nothing graphic, no blood",,,
+E01-112,d12-15,escena,#1F2838,2,"a third faceless silhouette holding out a tray of simple surgical instruments to the silhouette lying on the old metal operating table; nothing graphic, no blood",,,
+E01-113,d12-15,primer_plano,#1F2838,2,"Gus holding a small hand mirror, staring at it in pure terror, with dark bags under his eyes",,,
+E01-114,d12-15,escena,#1F2838,2,"the doctor silhouette pressing on Gus's belly as he lies on the examination bed of the station clinic, terrified",,E01-L07,E01-O04
+E01-115,d12-15,escena,#1F2838,2,"the doctor silhouette holding up a big pile of empty snack wrappers in front of Gus, who sits on the examination bed of the station clinic looking guilty",,E01-L07,E01-O04
+E01-116,d12-15,primer_plano,#1F2838,2,"Gus looking guilty, with a snack crumb on his snout and dark bags under his eyes",,,
+E01-117,d12-15,repetir:E01-001,#1F2838,2,,Misma imagen que la del gancho; contador DAY 14,,
+E01-118,d12-15,repetir:E01-002,#1F2838,2,,Misma imagen que la del gancho,,
+E01-119,d12-15,objeto,#1F2838,3,"Fernando, almost dead, on the desk of Gus's dark station bedroom: only two limp brown fronds and one small green one left",Medidor de Fernando en rojo,E01-L03,
+E01-120,d12-15,escena,#1F2838,2,"Gus, with dark bags under his eyes, unplugging the small desk lamp in his dark station bedroom",,E01-L03,
+E01-121,d12-15,escena,#1F2838,2,"Gus, with dark bags under his eyes, holding the small desk lamp in his paws, looking at Fernando, almost dead, on the desk",,E01-L03,
+E01-122,d12-15,escena,#1F2838,3,"Gus, with dark bags under his eyes, placing the small desk lamp over Fernando, almost dead, and staying in the dark himself; the lamp's flat yellow light triangle falls only on Fernando",,E01-L03,
+E01-123,d12-15,escena,#1F2838,3,Gus curled up in a ball under the grey blanket of his bed in the dark station bedroom,,E01-L03,
+E01-124,d12-15,primer_plano,#1F2838,2,only Gus's snout and the top of his beanie poking out from under a grey blanket,,,
+E01-125,d12-15,escena,#1F2838,2,"Gus, with dark bags under his eyes, happily stuffing things into his backpack on the bed of his station bedroom",,E01-L03,
+E01-126,d12-15,escena,#1F2838,2,"Gus standing by the door of his station bedroom with his backpack on, smiling, ready to leave, with dark bags under his eyes",Rótulo NOPE,E01-L03,
+E01-127,d16-20,objeto,#1F2838,2,"Fernando under the small desk lamp on the desk of Gus's station bedroom, still wilting but with one small fresh green frond growing",Medidor de Fernando a amarillo,E01-L03,
+E01-128,d16-20,primer_plano,#1F2838,2,close-up of a small fresh green frond unfurling from Fernando's pot,,,
+E01-129,d16-20,escena,#1F2838,2,"Gus stretching his arms up next to his bed, yawning, in his station bedroom",,E01-L03,
+E01-130,d16-20,escena,#1F2838,2,"Gus watering Fernando, wilting with one new green frond, with a tiny watering can, at the desk of his station bedroom",,E01-L03,
+E01-131,d16-20,escena,#1F2838,2,Gus having breakfast at the long table of the station dining room with faceless silhouettes,,E01-L04,
+E01-132,d16-20,escena,#1F2838,3,"Gus losing at table football against two faceless silhouettes who celebrate wildly, in a corner of the station",,,
+E01-133,d16-20,primer_plano,#1F2838,2,"Gus slumped over the edge of a table football table, defeated",,,
+E01-134,d16-20,escena,#1F2838,3,"Gus hanging from the first hold of the small indoor climbing wall in the station gym, just half a meter off the floor",,E01-L05,
+E01-135,d16-20,primer_plano,#1F2838,2,"Gus clinging to a climbing hold with all his strength, sweating, eyes squeezed shut",,,
+E01-136,d16-20,escena,#1F2838,2,"Gus jumping out of his bed in panic as a red alarm bell on the wall of his station bedroom rings, with simple motion lines",,E01-L03,
+E01-137,d16-20,escena,#1F2838,3,"a row of sleepy faceless silhouettes in pajamas lined up in the station dining room for a fire drill; Gus at the end of the row, half asleep, hugging Fernando, wilting with one new green frond",,E01-L04,
+E01-138,d16-20,primer_plano,#1F2838,3,"Gus half asleep, hugging Fernando, wilting with one new green frond, protectively",,,
+E01-139,d16-20,escena,#1F2838,2,"a faceless silhouette holding a film clapperboard and another holding a camera, both pointing at Gus in the station dining room",,E01-L04,
+E01-140,d16-20,escena,#1F2838,2,"Gus wearing a homemade cardboard penguin costume, posing dramatically for the camera in the station dining room",,E01-L04,E01-O07
+E01-141,d16-20,primer_plano,#1F2838,2,"Gus in his homemade cardboard penguin costume, very proud of himself",,,E01-O07
+E01-142,d16-20,fondo,#1F2838,2,"flat empty Antarctic snow stretching to a flat horizon under the night sky, with no mountains and not a single animal",,,
+E01-143,d16-20,escena,#1F2838,2,"Gus in his homemade cardboard penguin costume on his knees, one paw on his chest, overly dramatic, in the station dining room",,E01-L04,E01-O07
+E01-144,d16-20,escena,#1F2838,2,"Gus in his dark station bedroom turning towards the small window, which glows green, surprised",,E01-L03,
+E01-145,d16-20,escena,#1F2838,2,"Gus and Fernando, wilting with one new green frond, seen from behind at the small window of the station bedroom, looking out at a green aurora drawn as simple flat wavy bands in the night sky",,E01-L03,
+E01-146,d16-20,primer_plano,#1F2838,2,"Gus's face lit in flat green from the aurora, amazed",,,
+E01-147,d16-20,primer_plano,#1F2838,3,"same shot as E01-146, but Gus smiles softly for the first time in days",,,
+E01-148,d16-20,escena,#1F2838,3,"Gus in his polar outfit outside the station, holding a small shovel, determined",Rótulo DAY 18 — BUILD A SNOWMAN,E01-L01,E01-O02
+E01-149,d16-20,escena,#1F2838,2,"Gus, still in his polar outfit, back in his station bedroom, proudly showing Fernando, healthier, with a few new green fronds, a tiny lumpy snowman the size of a mug held in his mittens",,E01-L03,E01-O02
+E01-150,d16-20,primer_plano,#1F2838,2,"close-up of a tiny lumpy snowman the size of a mug, with two chocolate chips as eyes",,,
+E01-151,d16-20,escena,#1F2838,2,"Gus smiling calmly, sitting on his bed next to Fernando, healthier, with a few new green fronds, in his station bedroom",,E01-L03,
+E01-152,d16-20,escena,#1F2838,3,"same shot as E01-151, but Gus leans back against the wall, relaxed",,,
+E01-153,d16-20,escena,#1F2838,3,"same shot as E01-151, but Gus has his eyes closed, at peace",,,
+E01-154,d21,escena,#EBC9A0,3,"the station dining room decorated with paper tropical birds and fishing nets hanging from the ceiling, faceless silhouettes celebrating",,E01-L04,
+E01-155,d21,escena,#EBC9A0,2,"two faceless silhouettes in sparkly costumes performing a cabaret act on a small improvised stage in the decorated station dining room, others clapping",,E01-L04,
+E01-156,d21,escena,#EBC9A0,3,"Gus wearing a blank pageant sash and a paper crown, confused, while faceless silhouettes applaud in the decorated station dining room",Texto MISS CONCORDIA en la banda,E01-L04,
+E01-157,d21,primer_plano,#EBC9A0,2,"Gus wearing a paper crown and a blank pageant sash, bewildered",Texto MISS CONCORDIA en la banda,,
+E01-158,d21,escena,#EBC9A0,2,"Gus unlocking the top drawer of his desk and lifting out the golden chocolate bar, triumphant, in his station bedroom",,E01-L03,E01-O01
+E01-159,d21,primer_plano,#EBC9A0,3,close-up of Gus's paws unwrapping the golden chocolate bar,,,E01-O01
+E01-160,d21,primer_plano,#EBC9A0,2,"Gus biting the golden chocolate bar with his eyes closed, blissful",,,E01-O01
+E01-161,d21,escena,#1F2838,3,"Gus in his polar outfit with his backpack on, walking along the snowy runway in the dark",,E01-L02,E01-O02
+E01-162,d21,escena,#1F2838,2,"Gus in his polar outfit with his backpack on, standing at the edge of the snowy runway, looking up at the dark sky",,E01-L02,E01-O02
+E01-163,d21,escena,#1F2838,3,"wide shot of the huge empty snowy runway at night with a tiny Gus alone in the middle, in his polar outfit with his backpack on",,E01-L02,E01-O02
+E01-164,d21,primer_plano,#1F2838,2,"Gus in his polar outfit with his backpack on, looking at the viewer, deadpan, with frost on his eyebrows",,,E01-O02
+E01-165,d21,primer_plano,#1F2838,2,"same shot as E01-164, but Gus is in full panic, with tiny pupils",,,
+E01-166,d21,escena,#1F2838,3,Gus in his polar outfit looking at a long horizontal progress bar with an arrow pointing exactly at its middle,"Textos de la barra (WINTER, MIDWINTER)",,E01-O02
+E01-167,salto,escena,#1F2838,2,"Gus in his polar outfit sitting on his backpack on the snowy runway, waiting, bored",,E01-L02,E01-O02
+E01-168,salto,escena,#1F2838,2,"same shot as E01-167, but Gus is covered in a thin layer of frost and snow, still waiting",,,
+E01-169,salto,escena,#1F2838,2,"Gus smiling, surrounded by new faceless silhouettes and simple drawings of new places floating around him: a small house, a bus and a city skyline",,,
+E01-170,salto,escena,#1F2838,3,"same shot as E01-169, but Gus has a huge open-mouthed smile",,,
+E01-171,salto,primer_plano,#1F2838,2,"Gus in his polar outfit looking up at the stars with his arms crossed, firmly unimpressed",,,E01-O02
+E01-172,salto,fondo,#1F2838,3,"the night sky over flat Antarctic snow with a flat, empty horizon and no mountains, and a thin golden line appearing on the horizon, no characters",,,
+E01-173,salto,fondo,#F2C66D,2,"same shot as E01-172, but a small golden half-sun peeks over the horizon",,,
+E01-174,salto,escena,#F2C66D,3,"Gus, Fernando, healthy, and the faceless crew silhouettes pressed against the wide window of the station dining room, their faces lit in flat gold",,E01-L04,
+E01-175,salto,primer_plano,#F2C66D,2,"Gus with his eyes closed, his face lit in flat gold by the sun, smiling",,,
+E01-176,salto,escena,#D6E8F2,3,the small plane on skis landing on the snowy runway in pale daylight,,E01-L02,E01-O03
+E01-177,salto,escena,#D6E8F2,3,"Gus in his polar outfit with his backpack on, covering his ears while a faceless stranger silhouette talks excitedly next to the small plane on skis on the snowy runway",,E01-L02,E01-O02|E01-O03
+E01-178,salto,primer_plano,#D6E8F2,3,"Gus in his polar outfit with his backpack on, overwhelmed, eyes wide, covering his ears",,,E01-O02
+E01-179,salto,escena,#D6E8F2,2,a faceless stranger silhouette stepping off the small plane on skis onto the snowy runway and sneezing,,E01-L02,E01-O03
+E01-180,salto,escena,#D6E8F2,3,the winter crew silhouettes happily shaking hands with the sneezing stranger silhouette next to the small plane on skis on the snowy runway,,E01-L02,E01-O03
+E01-181,salto,primer_plano,#D6E8F2,2,"Gus in his polar outfit with his backpack on, a red nose and a tissue, sneezing hard",,,E01-O02
+E01-182,cierre,escena,#D6E8F2,2,"Gus in his polar outfit with his backpack on, climbing into the small plane on skis on the snowy runway, carrying Fernando, now bushy, with twice as many fronds, still small enough to hold in one arm, wrapped in a knitted scarf against the cold",,E01-L02,E01-O02|E01-O03
+E01-183,cierre,primer_plano,#D6E8F2,2,"Gus smiling at a small round plane window, next to Fernando, bushy, with twice as many fronds",,,
+E01-184,cierre,escena,#D5E8C8,2,"medium shot framed close on the couch: Gus on his couch at home under a blanket with snacks, Fernando, bushy, with twice as many fronds, in his small pot on the armrest beside him, and his backpack dropped on the rug",,salon,
+E01-185,cierre,primer_plano,#D5E8C8,2,Gus under a blanket happily munching snacks,,,
+E01-186,cierre,primer_plano,#D5E8C8,2,"same shot as E01-185, but Gus stops chewing and looks at the viewer, deadpan, cheeks full",,,
+E01-187,cierre,objeto,#D5E8C8,2,"Fernando, bushy, with twice as many fronds overflowing his small pot, on the armrest of the couch at home",,salon,
+E01-188,cierre,objeto,#D5E8C8,2,"Gus's phone vibrating on a couch cushion at home, with simple motion lines, its screen showing an empty message bubble",Texto 21 days aboard a nuclear submarine?,salon,
+E01-189,cierre,escena,#D5E8C8,2,"extreme close-up of Gus's paw hovering over the screen of his phone; only the paw and the phone are visible, filling the frame",Botón Reply; corte a negro,,

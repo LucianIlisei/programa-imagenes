@@ -1,0 +1,9 @@
+id,seccion,modo,fondo_hex,seg,escena_en,en_edicion
+BIB-001,personajes,hoja_expresiones,#F4EBCF,,Gus expression sheet: eight head-and-shoulders expressions in a 4x2 grid (fixed prompt from the Guía visual),Hoja de expresiones de Gus
+BIB-002,personajes,hoja_fernando,#F4EBCF,,"Fernando in four states side by side: healthy, wilting, almost dead, bushy with twice as many fronds (fixed prompt from the Guía visual, with his reference attached)",Estados de Fernando
+BIB-011,fondos,fondo,#B8C7D3,,a boxy research station standing on flat snow under an empty sky,"Concordia, exterior de día (propuesta)"
+BIB-012,fondos,fondo,#1F2838,,a boxy research station on flat snow under a dark night sky with a few stars,"Concordia, noche polar (propuesta)"
+BIB-013,fondos,fondo,#7D90A3,,"a simple station interior with a table, a chair and a small window",Interior de la estación (propuesta)
+BIB-014,fondos,fondo,#EBC9A0,,a dining hall with a long table and paper decorations hanging from the ceiling,Midwinter (propuesta)
+BIB-020,piezas,escena,#F4EBCF,,"Gus standing, full body, front view, arms at his sides, with his deadpan worried face",Recortable para motion (propuesta)
+BIB-022,piezas,objeto,#F4EBCF,,a shiny golden chocolate bar,Recortable (propuesta)

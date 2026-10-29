@@ -1,0 +1,80 @@
+id,seccion,modo,fondo_hex,seg,escena_en,en_edicion
+E01-001,gancho,escena,#1F2838,4,"Gus shivering and hugging Fernando, who is wilted; Gus looks exhausted and miserable",Contador DAY 14; solo viento
+E01-002,gancho,primer_plano,#D5E8C8,2,Gus facing the viewer with his deadpan worried face,Rótulo GUS
+E01-003,gancho,escena,#D5E8C8,5,"Gus wearing a lab coat that is far too small for him, holding a clipboard",Número 21 en el portapapeles
+E01-004,gancho,primer_plano,#D5E8C8,4,"extreme close-up of Gus's face, eyes huge with tiny pupils, one drop of sweat on his forehead",
+E01-005,gancho,primer_plano,#D5E8C8,2,"Gus nodding with a forced, awkward smile",
+E01-006,llegada,escena,#1F2838,4,"Gus stepping off a small propeller plane at night, wearing swim trunks and holding a beach umbrella",
+E01-007,llegada,escena,#1F2838,5,the plane flying away into the dark sky while Gus stands in the snow with his umbrella and looks straight at the viewer,
+E01-008,llegada,solo_texto,#1F2838,2,,Rótulo BETTER NOT TO ASK sobre color plano
+E01-009,llegada,escena,#B8C7D3,5,a row of faceless human silhouettes waving from the door of a boxy research station,
+E01-010,llegada,escena,#B8C7D3,6,"the same faceless silhouettes, each with a simple icon above the head: a test tube, a wrench, a medical cross and a chef's hat",
+E01-011,llegada,escena,#B8C7D3,4,"a single faceless silhouette wearing a white coat and a stethoscope, waving",
+E01-012,llegada,escena,#B8C7D3,5,Gus putting a shiny golden chocolate bar into a drawer and locking it with a small key,
+E01-013,llegada,objeto,#B8C7D3,6,a hand-drawn paper plane ticket with empty text areas,Texto PICK-UP: DAY 21
+E01-014,llegada,primer_plano,#B8C7D3,4,"Gus looking at the viewer, nervous",Contador DAY 1
+E01-015,d01-03,primer_plano,#B8C7D3,5,"Gus with a headache, holding his beanie with both hands, little cartoon stars spinning around his head",
+E01-016,d01-03,escena,#B8C7D3,6,"Gus with cracked lips and a red nose, next to a small humidifier puffing steam",
+E01-017,d01-03,objeto,#B8C7D3,5,"an open diary page, blank",Texto del diario
+E01-018,d01-03,escena,#B8C7D3,5,"Gus on a gym treadmill, panting, with a towel around his neck",
+E01-019,d01-03,escena,#B8C7D3,3,"Gus lying flat on the floor next to the treadmill, which keeps running",
+E01-020,d01-03,escena,#B8C7D3,4,"Gus standing in front of a huge pile of winter clothes: parkas, boots and gloves",Rótulo DAY 3 — GO OUTSIDE
+E01-021,d01-03,escena,#B8C7D3,4,"Gus just outside the station door, frozen solid like an ice block",Cronómetro 00:30
+E01-022,d01-03,escena,#B8C7D3,4,"Gus thawing next to a radiator, shivering",
+E01-023,d04-07,escena,#B8C7D3,5,Gus staring suspiciously at a glass of water; behind him only flat snow to the horizon,
+E01-024,d04-07,escena,#B8C7D3,6,a faceless chef silhouette tossing a pinch of salt into a cooking pot with a playful flourish,
+E01-025,d04-07,escena,#B8C7D3,3,"Gus in the shower, looking at the water with a doubtful face",
+E01-026,d04-07,objeto,#B8C7D3,3,"three chunky generators side by side, rumbling, with simple motion lines",
+E01-027,d04-07,objeto,#B8C7D3,5,"a diesel barrel wearing a knitted scarf, next to a small heater",
+E01-028,d04-07,escena,#B8C7D3,6,faceless silhouettes in bathrobes running across the snow towards a steaming shipping container,
+E01-029,d04-07,escena,#B8C7D3,2,"Gus in a bathrobe, frozen mid-run like a statue in the snow",
+E01-030,d04-07,escena,#B8C7D3,4,Gus stepping outside holding a steaming thermos,Rótulo DAY 6 — THE TEA TRICK
+E01-031,d04-07,escena,#B8C7D3,5,"Gus throwing boiling tea into the air, where it turns into a big cloud of ice crystals",
+E01-032,d04-07,primer_plano,#B8C7D3,2,"Gus covered in frost, looking proud of himself",
+E01-033,d08-11,escena,#7D90A3,4,Gus looking out of a station window that shows only pitch black,
+E01-034,d08-11,escena,#7D90A3,5,"Gus taping snack wrappers to a wall, one per day, like a calendar",Rótulo DAY 8 — MAKE A CALENDAR
+E01-035,d08-11,escena,#7D90A3,5,a half-empty snack drawer in the foreground while a faceless silhouette in the background chews,Medidor de snacks
+E01-036,d08-11,escena,#7D90A3,3,"a wall covered in far too many snack wrappers; Gus scratching his head, confused",
+E01-037,d08-11,escena,#7D90A3,3,Gus sitting in front of a lamp that casts a flat pale-blue light triangle,
+E01-038,d08-11,primer_plano,#7D90A3,5,"Fernando alone, losing his first frond, which is falling",Medidor de Fernando a amarillo
+E01-039,d08-11,escena,#1F2838,6,"a cartoon cat wearing a sailor's cap, sitting alone",
+E01-040,d08-11,escena,#7D90A3,3,Gus hugging Fernando a little tighter,
+E01-041,d08-11,escena,#1F2838,5,"Gus and Fernando sitting in silence, small in the frame",
+E01-042,d12-15,primer_plano,#1F2838,6,"Gus staring into the distance with glassy, unblinking eyes",
+E01-043,d12-15,escena,#1F2838,3,Gus feeling the wall in the dark and finding the light switch; the room lights up and he looks embarrassed,
+E01-044,d12-15,primer_plano,#1F2838,3,"Gus with dark bags under his eyes, shrugging",
+E01-045,d12-15,escena,#1F2838,6,faceless silhouettes arguing over a TV remote,
+E01-046,d12-15,repetir:E01-001,#1F2838,4,,Misma imagen que E01-001
+E01-047,d12-15,primer_plano,#1F2838,4,"Fernando alone with almost no fronds left, drooping",Medidor de Fernando en rojo
+E01-048,d12-15,escena,#1F2838,4,Gus unplugging his only lamp,
+E01-049,d12-15,escena,#1F2838,4,Gus placing the lamp over Fernando and staying in the dark himself; the lamp's flat yellow light falls only on Fernando,
+E01-050,d12-15,escena,#1F2838,6,Gus curled up in a ball under a blanket,
+E01-051,d12-15,escena,#1F2838,4,Gus happily packing his suitcase,Rótulo NOPE
+E01-052,d16-20,primer_plano,#1F2838,5,"Fernando alone, growing one small new frond",Medidor de Fernando a amarillo
+E01-053,d16-20,escena,#1F2838,4,"three-panel montage: Gus stretching, Gus watering Fernando, Gus having breakfast at a table with faceless silhouettes",
+E01-054,d16-20,escena,#1F2838,5,Gus losing at table football against two faceless silhouettes celebrating wildly,
+E01-055,d16-20,escena,#1F2838,5,"Gus hanging from the first hold of an indoor climbing wall, just half a meter off the floor",
+E01-056,d16-20,escena,#1F2838,4,"Gus and Fernando seen from behind, looking up at a green aurora drawn as simple flat wavy bands across the night sky",
+E01-057,d16-20,primer_plano,#1F2838,4,"Gus's face lit in flat green from the aurora, amazed",
+E01-058,d16-20,escena,#1F2838,4,Gus outside in the snow holding a small shovel,Rótulo DAY 18 — BUILD A SNOWMAN
+E01-059,d16-20,escena,#1F2838,3,Gus proudly standing next to a tiny lumpy pile of snow the size of a mug,
+E01-060,d16-20,escena,#1F2838,4,Gus smiling calmly next to Fernando,
+E01-061,d16-20,escena,#1F2838,3,"same shot as E01-060, but Gus has his eyes closed, at peace",Generar como corrección de E01-060
+E01-062,d21,escena,#EBC9A0,5,"a dining hall decorated with paper tropical birds and fishing nets hanging from the ceiling, faceless silhouettes celebrating",
+E01-063,d21,escena,#EBC9A0,5,"Gus wearing a blank pageant sash, confused, while faceless silhouettes applaud",Texto MISS CONCORDIA en la banda
+E01-064,d21,escena,#EBC9A0,5,Gus opening his drawer and lifting out the shiny golden chocolate bar,
+E01-065,d21,primer_plano,#EBC9A0,2,"Gus biting the golden chocolate bar with his eyes closed, blissful",
+E01-066,d21,escena,#1F2838,6,"Gus standing with his suitcase next to a snowy runway in the dark, looking up at the sky",
+E01-067,d21,escena,#1F2838,3,wide shot of a huge empty snowy runway at night with a tiny Gus alone in the middle,
+E01-068,d21,primer_plano,#1F2838,3,"Gus looking at the viewer, deadpan",
+E01-069,d21,escena,#1F2838,3,Gus looking at a long horizontal progress bar with an arrow pointing exactly at its middle,"Textos de la barra (WINTER, MIDWINTER)"
+E01-070,salto,escena,#1F2838,5,"Gus sitting on his suitcase on the runway, waiting, bored",Bucle en edición
+E01-071,salto,escena,#1F2838,5,Gus surrounded by new faceless silhouettes and simple drawings of new places,
+E01-072,salto,fondo,#1F2838,5,"the night sky over flat snow with a thin golden line appearing on the horizon, no characters",
+E01-073,salto,escena,#F2C66D,4,"Gus, Fernando and the faceless crew silhouettes with their faces lit in flat gold, looking at the horizon",
+E01-074,salto,escena,#D6E8F2,6,a faceless stranger silhouette stepping off a small plane and sneezing,
+E01-075,salto,primer_plano,#D6E8F2,3,"Gus with a red nose and a tissue, sneezing",
+E01-076,cierre,escena,#D6E8F2,4,"Gus boarding a small plane carrying Fernando, who is now huge and bushy",
+E01-077,cierre,escena,#D5E8C8,4,"Gus on his couch at home with a blanket and snacks, Fernando beside him",
+E01-078,cierre,objeto,#D5E8C8,3,"a smartphone vibrating on a couch cushion, its screen showing an empty message bubble",Texto 21 days aboard a nuclear submarine?
+E01-079,cierre,primer_plano,#D5E8C8,2,Gus's finger hovering over the phone screen,Botón Reply; corte a negro

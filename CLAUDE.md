@@ -1,0 +1,140 @@
+# Programa de imágenes — 21 Days In
+
+Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho). La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.6.1** (`programa/__init__.py`).
+
+## Cómo trabajar con el creador
+
+- **Responde siempre en español**, claro y corto, sin jerga. Los textos de la web, también en español. Los **prompts para Gemini van en inglés**.
+- Antes de un cambio grande, cuenta en 2–3 frases qué vas a hacer. Al acabar, di qué cambió, qué tiene que hacer él (F5 o reiniciar) y cómo lo has probado.
+- Si te pega algo de la ventana negra o un error, **primero explica qué es**, y arréglalo solo si te lo pide.
+- No muevas el ratón ni controles su ordenador sin preguntar.
+
+## Reglas que no se rompen
+
+1. **La clave de la API:** nunca leas, enseñes, copies ni subas `.env`. Tampoco `plantilla-clave.txt` con datos reales.
+2. **No gastes dinero:** no hagas llamadas reales a Gemini (generar, corregir, Laboratorio, Estudio o «Generar una imagen de prueba») salvo que el creador lo pida en ese momento. Para probar, usa las pruebas automáticas (cliente falso) o `herramientas/demo_sin_gastar.py`. «Comprobar la clave» es gratis.
+3. **Sus datos son trabajo real:** `episodios/*/imagenes`, `estado.json`, `exportadas/`, `refs/`, `pruebas/`, `estudio/`, `config.toml`, `ajuste-gasto.json` y `cambio.json`. No los borres, no los sobrescribas y no los «limpies» sin preguntar. Las versiones de las imágenes nunca se borran.
+4. **Prompts:** el texto de `bloques-prompt.toml` es una copia exacta de la sección «Prompt base para imágenes» de `docs-proyecto/03-guia-visual.md`. Antes de cambiar un prompt: enseña la propuesta y espera a que la apruebe. Al aplicarla:
+   - cambia a la vez `bloques-prompt.toml`, `docs-proyecto/03-guia-visual.md` y `tests/fixtures/03-guia-visual-prompt-base.md`, que tiene que coincidir con la Guía;
+   - pon una fecha nueva en `fecha_guia`;
+   - y dale de 3 a 5 pruebas para el Laboratorio, cada una con su tipo de imagen y su color de la paleta.
+5. **Windows del creador:** el Control inteligente de aplicaciones bloquea `pydantic_core`, así que **nada de SDK de Google** (`google-genai`) ni de dependencias compiladas nuevas. Hoy la única dependencia es **Pillow**. La web va con `ThreadingHTTPServer` de la biblioteca estándar y la conexión con Gemini es HTTPS a mano (`programa/gemini.py`). Python 3.12 o posterior (él tiene el 3.15). Las rutas son de Windows: usa `pathlib`.
+6. Antes de dar algo por terminado, **pasa las pruebas** (ver abajo) y añade pruebas para lo nuevo.
+
+## Arrancar y probar
+
+- Abrir el programa: doble clic en `imagenes.bat` (instala `.venv` la primera vez y abre http://127.0.0.1:8765). La ventana negra tiene que quedarse abierta.
+- **Cambios en `galeria.html`:** basta con F5 en el navegador, porque la página se lee en cada petición.
+- **Cambios en Python:** hay que cerrar la ventana negra y abrir otra vez `imagenes.bat`. Una versión nueva cierra sola la anterior.
+- Pruebas (sin gastar; hoy son 78): `.venv\Scripts\python -m unittest discover -s tests -q`
+- JavaScript: si hay Node, saca los `<script>` de `galeria.html` a un archivo y pásale `node --check`.
+- Probar la web a mano sin gastar: `.venv\Scripts\python herramientas\demo_sin_gastar.py`. Trabaja sobre una copia de los datos en `%TEMP%`, usa el puerto 8799 y un Gemini falso.
+- Si algo falla al arrancar: `diagnostico.bat`, que escribe `diagnostico.txt`.
+
+## Mapa del código
+
+```
+imagenes.py            arranque (web) y orden «comprobar-guia»
+bloques-prompt.toml    bloques, plantillas por modo, palabras que activan cada bloque, elementos fijos,
+                       correcciones habituales y paleta del Laboratorio (copia de la Guía visual)
+programa/
+  galeria.py           servidor web: clase App (toda la lógica de las páginas) y rutas
+                       (GET en do_GET; POST en los diccionarios rutas_post y acciones_ep,
+                       este último para /api/ep/<nombre>/<acción>).
+                       Seguridad: solo peticiones locales con la cabecera X-21DaysIn
+  plantillas/galeria.html   TODA la interfaz: una sola página en JS sin librerías (ver «Interfaz»)
+  generar.py           monta los prompts (montar), genera, corrige y sube escenas; plan() da el estado
+                       de cada fila para la web; Laboratorio (contexto_lab, generar_prueba)
+  prompts.py           lee bloques-prompt.toml (Bloques) y construye el texto del prompt
+  escenas.py           lee el CSV de escenas (leer_escenas → Fila) y sus avisos
+  guion.py             lee guion-epNN.csv (plano a plano, solo para leer la historia al revisar)
+  episodios.py         carpeta de un episodio, estado.json (actual, aprobada, redo), esperas
+  trabajos.py          cola y hilos de generación en segundo plano (Gestor)
+  gemini.py            HTTPS a la Interactions API, reintentos y errores (ErrorFatal, ErrorPeticion)
+  estudio.py           página Estudio (sin reglas del canal); leer_subida() valida imágenes subidas
+  exportar.py          exportación para el montaje y lista-montaje.csv
+  gasto.py, precios.py, moneda.py   lo gastado (tokens × tarifa), precios y euros (BCE + ajuste con saldo)
+  config.py, archivos.py, fondo.py  ajustes, utilidades de archivos, quitar fondo
+tests/                 test_programa.py (cliente falso ClienteFalso, entorno() con carpeta temporal);
+                       fixtures/ con CSV de ejemplo y la sección de prompts de la Guía
+herramientas/demo_sin_gastar.py   web con Gemini falso
+docs-proyecto/         copias de los documentos del proyecto de claude.ai (ver más abajo)
+```
+
+## Interfaz (`programa/plantillas/galeria.html`)
+
+- Una página con rutas por `#`:
+  - `#/` episodios;
+  - `#/ep/<nombre>/<paso>`, con los pasos `prompts`, `revision`, `storyboard`, `redo` y `exportar`;
+  - `#/lab`, `#/estudio`, `#/estilo` y `#/ajustes`.
+- `pintar()` elige la vista. `poner(html)` solo cambia el DOM si el HTML es distinto, porque las vistas se repintan con un sondeo (`programar()`, cada 2–15 s). Por eso, lo que el creador escribe va en diálogos (`<dialog>`) o en elementos que no se repintan.
+- `api(ruta, cuerpo)` hace las peticiones. `accion(nombre, datos, mensaje)` llama a las acciones de un episodio y refresca.
+- Visor de imágenes: `#visor`, con `abrirVisor(id)` y `actualizarVisor()`. Diálogo común de Editar, Regenerar y Editar el prompt: `#d-accion`, con `abrirAccion()`.
+- **Colores, siempre con las variables del tema** (`--fondo`, `--papel`, `--tinta`, `--suave`, `--linea`, `--salvia-osc`, `--ambar`, `--hueco`, `--campo`, `--sobre-tinta`, `--sobre-salvia`…), nunca con hex sueltos:
+  - El modo oscuro redefine esas variables en `@media (prefers-color-scheme: dark)` y en `:root[data-tema="oscuro"]`.
+  - El botón `#tema` cambia entre Automático, Oscuro y Claro, y se guarda en `localStorage`.
+  - Comprueba siempre los dos modos.
+- Estilo de la web: crema cálido y verde salvia, bordes suaves, nada recargado. Tiene que funcionar también en el móvil.
+
+## Datos y formatos
+
+- **CSV de escenas** (`episodios/epNN/escenas-epNN.csv`): `id,seccion,modo,fondo_hex,seg,escena_en,en_edicion,entorno,elementos`. El contrato completo está en `docs-proyecto/02-guia-de-guiones.md` y `docs-proyecto/06-programa-de-imagenes.md`.
+  - Modos que se generan: `escena`, `primer_plano`, `objeto`, `fondo`, `entorno` (ids `E01-L01`) y `elemento` (ids `E01-O01`; la O es una letra).
+  - No se generan `solo_texto` ni `repetir:<id>`.
+  - «same shot as E01-008, but…» se genera como edición de esa imagen aprobada.
+  - Si cambia el formato del CSV, se cambia a la vez en la 02 y en la 06.
+- **Guion** (`guion-epNN.csv`, opcional): `plano,id,tipo,imagen,audio,seg`. Nunca va al prompt.
+- **Imágenes:** `episodios/epNN/imagenes/E01-006_v1.jpg`, más su `.json`. `_v2` es una regenerada y `_v1_c1` una corrección.
+  - `tipo` en el `.json`: `nueva`, `derivada`, `correccion`, `subida` o `prueba`.
+  - Otros campos: `prompt`, `prompt_editado`, `instruccion`, `referencias`, `uso` (tokens), `coste_estimado_usd`, `interaction_id` y `origen` (`laboratorio:…`, `subida:…`).
+- **`estado.json`**, por escena: `actual` (la versión en uso), `aprobada` y `redo` (está en la Redo list hasta que se aprueba).
+- Referencias en `refs/`: `gus-master`, `gus-turnaround`, `fernando`, `estilo/`, `elementos/` (mochila, salón, móvil) y `anteriores/`.
+- API de Gemini: modelo `gemini-nano-banana-2.1`.
+  - Admite 14 imágenes por petición: hasta 4 de personajes y 10 de objetos.
+  - Imágenes en JPEG.
+  - Correcciones con `previous_interaction_id`.
+  - Detalles y precios en la ficha 06.
+
+## Versiones y documentación
+
+En cada cambio que llegue al creador:
+
+1. Sube `VERSION` en `programa/__init__.py`: el último número para arreglos y cosas pequeñas, el del medio para secciones nuevas.
+2. Pon al día `LEEME.md` (instrucciones para el creador).
+3. Pon al día `docs-proyecto/06-programa-de-imagenes.md`: cabecera, estado, la tabla «Qué hace» si cambia una página, «Pendiente» y una fila en «Historial de versiones».
+
+## Los documentos del proyecto (`docs-proyecto/`)
+
+El canal se organiza en un proyecto de claude.ai con varios chats (Guiones, Voz, Programa de imágenes…), que se reparten estos documentos. Aquí hay una **copia del 29/10/2026**:
+
+| Archivo | Para qué | Quién manda |
+|---|---|---|
+| `01-biblia-del-canal.md` | Qué es el canal, el tono, Gus y Fernando | El proyecto (solo leer) |
+| `02-guia-de-guiones.md` | Cómo se escriben los guiones y **el contrato del CSV de escenas** | El chat de Guiones (solo leer) |
+| `03-guia-visual.md` | Estilo, paleta, personajes, **prompts** y miniaturas | Se cambia aquí solo con un cambio de prompts aprobado |
+| `04-registro-de-videos.md` | Estado de cada episodio | El proyecto (solo leer) |
+| `06-programa-de-imagenes.md` | **Ficha técnica de este programa** | **Este programa: tenla siempre al día** |
+| `escenas-ep01.csv`, `guion-ep01.csv` | Los del ep. 1 del 28/10/2026, tal como están en el proyecto | El chat de Guiones |
+
+- Claude Code no puede escribir en el proyecto de claude.ai. Cuando cambies la `06` (o la `03`), recuérdale al creador que la suba al proyecto y sustituya `claude/06-programa-de-imagenes.md` (o `claude/03-guia-visual.md`).
+- Si el creador te trae una versión nueva de un documento o de un CSV, sustituye la copia de aquí.
+
+## Pendiente (29/10/2026)
+
+- **CSV del ep. 1:** los de `episodios/ep01/` son del 22 y el 23/10. Los nuevos, del 28/10, están en `docs-proyecto/`: traen E01-190 y E01-191 y las frases de «una frase, un momento».
+  - Antes de copiarlos, pregúntale al creador.
+  - Al copiarlos, vuelve a poner tres correcciones del 22/10 que la versión del proyecto ha perdido (otra vez):
+    - «with dark bags under his eyes» al final de E01-114 y E01-115;
+    - E01-127 debe decir «Fernando, wilting with one new green frond, under the small desk lamp on the desk of Gus's station bedroom».
+  - Avísale de que se lo diga al chat de Guiones.
+  - Tras copiarlos, algunas escenas aprobadas saldrán con «prompt cambiado» (E01-032–036, 071, 096…). Es normal.
+  - E01-190 y E01-191 ya se hicieron en el Estudio: hay que subirlas con «Subir imagen» y aprobarlas antes de volver a exportar.
+- **Sección de Miniaturas** (pedida el 27/10/2026, sin empezar): una página para crear las miniaturas de los vídeos. Las reglas están en `docs-proyecto/03-guia-visual.md`, apartado «Miniaturas: estilo y composición»:
+  - Gus grande a la derecha con cara exagerada.
+  - Fondo plano y saturado con un objeto que sugiere el lugar.
+  - Hueco a la izquierda para un máximo de cuatro palabras, que se rotulan en edición.
+  - Composición fija y prompt base.
+  - Ojo: las fotos de la ESA no valen para la miniatura.
+  - Pregúntale qué quiere exactamente antes de construirla.
+- El resto, en la ficha 06, apartado «Pendiente».
+- No hay git todavía. Propónle, una vez, hacer `git init` y un primer commit, para poder volver atrás. `.gitignore` ya deja fuera `.env`, `.venv`, imágenes, pruebas, estudio y archivos de estado.
