@@ -1,8 +1,9 @@
 """Estudio: crear y editar imágenes con libertad, como en Higgsfield.
 
-Aquí no se aplican las reglas del canal (salvo que se pida el bloque de estilo):
-el prompt se envía tal cual, con las imágenes que adjuntes. Sirve para hacer
-referencias, piezas sueltas o arreglar una imagen.
+Es común a toda la web y no se aplican las reglas de ningún episodio (salvo que se pida
+el bloque STYLE de uno): el prompt se envía tal cual, con las imágenes que adjuntes. Sirve
+para hacer referencias, piezas sueltas o arreglar una imagen. Las referencias se guardan
+en el episodio que elijas (`cfg` de guardar_como y destinos es el de ese episodio).
 
     estudio/
       entradas/            imágenes que subes (o pegas) para adjuntar
@@ -103,13 +104,14 @@ def leer_subida(datos_b64: str) -> tuple[bytes, str]:
 
 
 def texto_a_enviar(cfg: Config, prompt: str, editar: bool, mantener: bool, estilo_canal: bool,
-                   hay_adjuntos: bool, siguiendo: bool) -> str:
+                   hay_adjuntos: bool, siguiendo: bool, ruta_estilo: Path | None = None) -> str:
+    """`ruta_estilo`: los bloques del episodio cuyo STYLE se añade (si `estilo_canal`)."""
     partes = []
     if editar and hay_adjuntos and not siguiendo:
         partes.append(TEXTO_EDITAR)
     partes.append(" ".join((prompt or "").split()))
     if estilo_canal:
-        partes.append(cargar(cfg.ruta_bloques).bloques["style"])
+        partes.append(cargar(ruta_estilo or cfg.ruta_bloques).bloques["style"])
     if mantener and (editar or siguiendo):
         partes.append(TEXTO_MANTENER)
     return "\n\n".join(p for p in partes if p)
@@ -125,9 +127,11 @@ def formato_respuesta(cfg: Config, formato: str, tamano: str) -> dict:
 def generar(
     cfg: Config, cliente, *, prompt: str, adjuntos: list[tuple[str, Path]], formato: str = "16:9",
     tamano: str = "1K", editar: bool = False, mantener: bool = True, estilo_canal: bool = False,
-    siguiendo: Path | None = None, aviso=print, dormir=time.sleep,
+    siguiendo: Path | None = None, aviso=print, dormir=time.sleep, ruta_estilo: Path | None = None,
+    estilo_de: str = "",
 ) -> Path:
-    """Una imagen libre. `adjuntos` = [(grupo, ruta)]; `siguiendo` = resultado anterior para seguir editándolo."""
+    """Una imagen libre. `adjuntos` = [(grupo, ruta)]; `siguiendo` = resultado anterior para seguir editándolo.
+    `ruta_estilo` y `estilo_de`: los bloques y el nombre del episodio cuyo STYLE se añade."""
     if not (prompt or "").strip():
         raise ValueError("Escribe qué quieres (mejor en inglés).")
     if formato not in FORMATOS and formato != "auto":
@@ -136,7 +140,7 @@ def generar(
         raise ValueError("Resolución no válida.")
     if len(adjuntos) > MAX_ADJUNTOS:
         raise ValueError(f"Como mucho {MAX_ADJUNTOS} imágenes adjuntas.")
-    texto = texto_a_enviar(cfg, prompt, editar, mantener, estilo_canal, bool(adjuntos), siguiendo is not None)
+    texto = texto_a_enviar(cfg, prompt, editar, mantener, estilo_canal, bool(adjuntos), siguiendo is not None, ruta_estilo)
     comunes = dict(modelo=cfg.modelo, formato_respuesta=formato_respuesta(cfg, formato, tamano),
                    razonamiento=cfg.razonamiento, intentos=cfg.reintentos, dormir=dormir, aviso=aviso)
     metodo = "nueva"
@@ -171,6 +175,7 @@ def generar(
         "tipo": "estudio", "fecha": ahora(), "prompt": prompt.strip(), "texto_enviado": texto,
         "adjuntos": [{"grupo": g, "archivo": r.name} for g, r in enviados],
         "formato": formato, "tamano": tamano, "editar": editar, "mantener": mantener, "estilo_canal": estilo_canal,
+        "estilo_de": estilo_de if estilo_canal else "",
         "siguiendo": siguiendo.name if siguiendo else None, "metodo": metodo,
         "modelo": cfg.modelo, "formato_respuesta": comunes["formato_respuesta"],
         "coste_estimado_usd": precio_imagen(cfg.modelo, tamano),
@@ -203,7 +208,8 @@ def listar(cfg: Config, limite: int = 60) -> tuple[list[dict], list[dict]]:
 
 
 def guardar_como(cfg: Config, origen: Path, destino: str) -> Path:
-    """Copia una imagen como referencia del programa. La anterior se guarda en refs/anteriores/."""
+    """Copia una imagen como referencia de un episodio (`cfg` es el de ese episodio).
+    La anterior se guarda en su refs/anteriores/."""
     datos = origen.read_bytes()
     mime = mime_de_bytes(datos)
     if mime is None:

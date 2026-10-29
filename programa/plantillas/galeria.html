@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>21 Days In · Imágenes</title>
+<title>Imágenes-Lucian</title>
 <script>
   // Tema antes de pintar nada, para que no se vea un destello claro al abrir en oscuro.
   try { const t = localStorage.getItem("tema"); if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; } catch (e) {}
@@ -76,26 +76,38 @@
   button.grande { padding: 11px 20px; font-size: 16px; }
   button.peligro { color: var(--rojo); }
   button.enlace { border: 0; background: none; padding: 0; color: var(--salvia-osc); text-decoration: underline; }
-  input[type=text], input[type=password], select, textarea { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--linea-fuerte); background: var(--campo); color: var(--tinta); }
+  input[type=text], input[type=password], input[type=search], select, textarea { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--linea-fuerte); background: var(--campo); color: var(--tinta); }
   textarea { width: 100%; min-height: 76px; resize: vertical; }
   input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--salvia); outline-offset: 1px; }
   label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 4px; }
   pre { white-space: pre-wrap; word-break: break-word; font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: var(--fondo); border: 1px solid var(--linea); padding: 10px; border-radius: 8px; margin: 6px 0 0; }
 
-  header.barra { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center;
-    padding: 10px 24px; background: var(--cabecera); backdrop-filter: blur(8px); border-bottom: 1px solid var(--linea); }
-  .marca { font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--tinta); text-decoration: none; font-size: 16px; }
-  .marca .punto { width: 15px; height: 15px; border-radius: 50%; background: var(--naranja); border: 2.5px solid var(--tinta); }
-  .marca span.sub { font-weight: 400; color: var(--suave); }
-  nav.pestanas-app { display: flex; gap: 2px; flex-wrap: wrap; }
-  nav.pestanas-app a { padding: 6px 12px; border-radius: 8px; color: var(--suave); text-decoration: none; font-weight: 500; position: relative; }
-  nav.pestanas-app a:hover { background: var(--hover); color: var(--tinta); }
-  nav.pestanas-app a.activa { background: var(--tinta); color: var(--sobre-tinta); }
-  nav.pestanas-app a .alerta { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--rojo); }
-  #global { margin-left: auto; font-size: 13px; display: flex; gap: 8px; align-items: center; }
-  #gasto { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--linea-fuerte); background: var(--papel); font-size: 13px; color: var(--tinta); cursor: pointer; }
+  /* Barra lateral (como un panel de producción): Episodios, Imágenes y, abajo, Ajustes */
+  .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+  .app.plegada { grid-template-columns: 68px minmax(0, 1fr); }
+  .lateral { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 2px; padding: 16px 10px 14px;
+    background: var(--papel); border-right: 1px solid var(--linea); overflow-y: auto; z-index: 10; }
+  .marca { font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--tinta); text-decoration: none; font-size: 16px; padding: 4px 10px 10px; white-space: nowrap; }
+  .marca .punto { width: 15px; height: 15px; border-radius: 50%; background: var(--naranja); border: 2.5px solid var(--tinta); flex: none; }
+  .lateral .grupo-titulo { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--tenue); font-weight: 700; margin: 16px 10px 4px; white-space: nowrap; }
+  .lateral .item { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 8px; color: var(--suave); text-decoration: none; font-weight: 500;
+    position: relative; border: 0; background: none; width: 100%; white-space: nowrap; }
+  .lateral .item:hover { background: var(--hover); color: var(--tinta); }
+  .lateral .item.activa { background: var(--salvia-clara); color: var(--salvia-osc); font-weight: 600; box-shadow: inset 3px 0 0 var(--salvia-osc); }
+  .lateral .item svg, #gasto svg { width: 18px; height: 18px; flex: none; }
+  .lateral .item .alerta { position: absolute; top: 7px; left: 24px; width: 8px; height: 8px; border-radius: 50%; background: var(--rojo); border: 2px solid var(--papel); }
+  .pie-lateral { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--linea); }
+  .fila-lateral { display: flex; gap: 6px; align-items: center; }
+  .fila-lateral .item { flex: 1; min-width: 0; }
+  .app.plegada .texto, .app.plegada .grupo-titulo { display: none; }
+  .app.plegada .lateral .item, .app.plegada .marca, .app.plegada #gasto, .app.plegada #global-trabajo a { justify-content: center; }
+  .app.plegada .fila-lateral { flex-direction: column; }
+  #global-trabajo:empty { display: none; }
+  #global-trabajo a { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--azul-claro); color: var(--azul); text-decoration: none; font-weight: 600; font-size: 13px; }
+  #gasto { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo); font-size: 13px; color: var(--tinta); cursor: pointer; width: 100%; text-align: left; line-height: 1.3; }
   #gasto b { font-weight: 700; }
-  #tema { width: 34px; height: 34px; padding: 0; border-radius: 50%; justify-content: center; background: var(--papel); color: var(--suave); }
+  #gasto .tenue { font-weight: 400; display: block; }
+  #tema { width: 34px; height: 34px; padding: 0; border-radius: 50%; justify-content: center; background: var(--papel); color: var(--suave); flex: none; }
   #tema:hover { color: var(--tinta); }
   #tema svg { width: 17px; height: 17px; }
   /* las imágenes de fondo claro no deslumbran tanto en oscuro */
@@ -104,9 +116,8 @@
   .tabla-gasto { width: 100%; border-collapse: collapse; font-size: 14px; }
   .tabla-gasto td { padding: 6px 4px; border-bottom: 1px solid var(--linea); }
   .tabla-gasto td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-  #global a { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--salvia-clara); color: var(--salvia-osc); text-decoration: none; font-weight: 600; }
 
-  main { padding: 20px 24px 90px; max-width: 1440px; margin: 0 auto; }
+  main { padding: 24px 28px 90px; max-width: 1480px; width: 100%; min-width: 0; }
   .tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 18px; box-shadow: var(--sombra); }
   .fila-flex { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .entre { justify-content: space-between; }
@@ -130,17 +141,58 @@
   .barra-prog.azul i { background: var(--azul); }
   .vacio { text-align: center; padding: 48px 20px; color: var(--suave); }
 
-  /* inicio */
-  .rejilla-ep { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-top: 14px; }
-  .ep-tarjeta { display: block; text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
-  .ep-tarjeta:hover { border-color: var(--salvia); transform: translateY(-1px); }
-  .ep-tarjeta .nombre { font: 700 22px/1.1 ui-monospace, Consolas, monospace; }
-  .ep-tarjeta .barra-prog { margin: 12px 0 6px; }
+  /* inicio: cifras, filtros y tabla de episodios */
+  .cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .cifra-t { display: flex; gap: 12px; align-items: center; padding: 14px 16px; min-width: 0; }
+  button.cifra-t { width: 100%; text-align: left; border-radius: var(--radio); border-color: var(--linea); }
+  .cifra-t .icono { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .cifra-t .icono svg { width: 19px; height: 19px; }
+  .cifra-t .valor { font-size: 23px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cifra-t .rotulo { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); font-weight: 700; }
+  .cifra-t .sub { font-size: 12.5px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .i-tinta { background: var(--hueco); color: var(--tinta); } .i-salvia { background: var(--salvia-clara); color: var(--salvia-osc); }
+  .i-ambar { background: var(--ambar-claro); color: var(--texto-ambar); } .i-azul { background: var(--azul-claro); color: var(--azul); }
+  .herr-ep { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .herr-ep .buscar { flex: 1 1 240px; min-width: 0; }
+  .herr-ep .buscar input { width: 100%; }
+  .herr-ep select { flex: none; }
+  .chips-filtro button { padding: 5px 10px; font-size: 13px; gap: 7px; }
+  .chips-filtro button .n { background: var(--hueco); color: var(--suave); border-radius: 999px; padding: 0 7px; font-size: 12px; font-weight: 700; }
+  .chips-filtro button.activo .n { background: var(--sobre-tinta); color: var(--tinta); }
+  .tabla-ep-caja { overflow-x: auto; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); box-shadow: var(--sombra); }
+  table.tabla-ep { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tabla-ep th { text-align: left; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); font-weight: 700; padding: 11px 14px; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+  .tabla-ep td { padding: 11px 14px; border-bottom: 1px solid var(--linea); vertical-align: middle; }
+  .tabla-ep tbody tr { cursor: pointer; transition: background .12s; }
+  .tabla-ep tbody tr:hover, .tabla-ep tbody tr:focus-visible { background: var(--barra-suave); outline: none; }
+  .tabla-ep tbody tr:last-child td { border-bottom: 0; }
+  .tabla-ep .t-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tabla-ep th.t-num { text-align: right; }
+  .ep-celda { display: flex; gap: 11px; align-items: center; }
+  .ep-icono { width: 32px; height: 32px; border-radius: 9px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .ep-icono svg { width: 16px; height: 16px; }
+  .ep-nombre { font: 700 14px/1.2 ui-monospace, Consolas, monospace; white-space: nowrap; }
+  .ep-estado { font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; margin-top: 2px; }
+  .t-titulo { font-weight: 600; max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prog-celda { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+  .prog-celda .barra-prog { flex: 1; min-width: 70px; height: 6px; }
+  .tabla-ep .chip.canal { max-width: 150px; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+  .chip.canal { background: var(--salvia-clara); border-color: var(--borde-salvia); color: var(--salvia-osc); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
+  /* colores de cada estado de un episodio */
+  .t-revision { color: var(--texto-ambar); } .ep-icono.t-revision { background: var(--ambar-claro); }
+  .t-generando { color: var(--azul); } .ep-icono.t-generando { background: var(--azul-claro); }
+  .t-aprobado, .t-exportado { color: var(--salvia-osc); } .ep-icono.t-aprobado, .ep-icono.t-exportado { background: var(--salvia-clara); }
+  .t-error { color: var(--rojo); } .ep-icono.t-error { background: var(--rojo-claro); }
+  .t-sin_empezar, .t-sin_estilo { color: var(--suave); } .ep-icono.t-sin_empezar, .ep-icono.t-sin_estilo { background: var(--hueco); }
 
   /* episodio */
-  .cabecera-ep { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: flex-end; margin-bottom: 16px; }
+  .cabecera-ep { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; margin-bottom: 16px; }
   .cabecera-ep .volver { font-size: 13px; text-decoration: none; color: var(--suave); display: block; margin-bottom: 4px; }
-  .pasos { display: flex; gap: 0; margin-left: auto; border: 1px solid var(--linea-fuerte); border-radius: 10px; overflow: hidden; background: var(--papel); }
+  .titulo-ep { font-size: 17px; font-weight: 600; color: var(--suave); }
+  .navs-ep { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+  .pasos.herramientas a svg { width: 16px; height: 16px; }
+  .alerta-punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--rojo); }
+  .pasos { display: flex; gap: 0; border: 1px solid var(--linea-fuerte); border-radius: 10px; overflow: hidden; background: var(--papel); }
   .pasos a { padding: 9px 16px; text-decoration: none; color: var(--suave); font-weight: 500; display: flex; gap: 8px; align-items: center; border-right: 1px solid var(--linea); }
   .pasos a:last-child { border-right: 0; }
   .pasos a .n { width: 22px; height: 22px; border-radius: 50%; background: var(--hueco); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
@@ -313,6 +365,12 @@
   .redo-tarjeta .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
   #d-accion textarea { width: 100%; min-height: 110px; }
   #d-accion textarea.mono { min-height: 300px; font-size: 12px; line-height: 1.45; }
+  @media (max-width: 1100px) { .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 1240px) {
+    .tabla-ep .opc2 { display: none; } .t-titulo { max-width: 200px; }
+    .tabla-ep td, .tabla-ep th { padding-left: 10px; padding-right: 10px; }
+    .prog-celda { min-width: 96px; } .prog-celda .barra-prog { min-width: 44px; }
+  }
   @media (max-width: 980px) {
     .visor { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; }
     .visor.visor-ficha { grid-template-columns: 1fr; grid-template-rows: auto auto; }
@@ -320,30 +378,53 @@
     .visor aside { border-left: 0; border-top: 1px solid var(--linea); }
     .dos-col { grid-template-columns: 1fr; }
     .prompt-fila { grid-template-columns: 1fr; }
-    .pasos { margin-left: 0; }
+    .navs-ep { margin-left: 0; }
+  }
+  /* En el móvil la barra lateral pasa a ser una barra arriba */
+  @media (max-width: 820px) {
+    .app, .app.plegada { grid-template-columns: minmax(0, 1fr); }
+    .lateral { position: sticky; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--linea); overflow: visible; }
+    .lateral .grupo-titulo, #plegar { display: none; }
+    .marca { padding: 4px 6px; }
+    .lateral .item { width: auto; padding: 7px 10px; }
+    .app.plegada .texto { display: inline; }
+    .pie-lateral { margin: 0 0 0 auto; flex-direction: row; align-items: center; padding: 0; border: 0; flex-wrap: wrap; }
+    .app.plegada .fila-lateral { flex-direction: row; }
+    #gasto { width: auto; padding: 5px 10px; } #gasto .tenue { display: none; }
+    .tabla-ep .opc { display: none; }
   }
   @media (max-width: 640px) {
     .redo-rejilla { grid-template-columns: 1fr; } .sb-frase { font-size: 16px; } .sb-texto, .sb-acciones { padding-left: 14px; padding-right: 14px; }
-    header.barra, main { padding-left: 14px; padding-right: 14px; }
-    .pasos { width: 100%; } .pasos a { flex: 1; padding: 8px 8px; font-size: 13px; gap: 5px; } .pasos a .n { width: 18px; height: 18px; }
+    main { padding-left: 16px; padding-right: 16px; }
+    .navs-ep, .pasos { width: 100%; } .pasos a { flex: 1; padding: 8px 8px; font-size: 13px; gap: 5px; justify-content: center; } .pasos a .n { width: 18px; height: 18px; }
     .resumen-coste { grid-template-columns: 1fr; }
+    .cifra-t { padding: 12px; gap: 10px; } .cifra-t .icono { width: 32px; height: 32px; } .cifra-t .valor { font-size: 19px; }
+    .tabla-ep td, .tabla-ep th { padding-left: 6px; padding-right: 6px; }
+    .tabla-ep .opc3, .tabla-ep .sub-escenas, .prog-celda .pct { display: none; }
+    .prog-celda { min-width: 60px; } .prog-celda .barra-prog { min-width: 40px; }
+    .ep-icono { width: 28px; height: 28px; } .ep-celda { gap: 8px; }
+    .lateral { position: static; }
   }
 </style>
 </head>
 <body>
-<header class="barra">
-  <a class="marca" href="#/"><span class="punto"></span>21 Days In <span class="sub">· Imágenes</span></a>
-  <nav class="pestanas-app" id="nav">
-    <a href="#/" data-nav="inicio">Episodios</a>
-    <a href="#/lab" data-nav="lab">Laboratorio</a>
-    <a href="#/estudio" data-nav="estudio">Estudio</a>
-    <a href="#/estilo" data-nav="estilo">Estilo</a>
-    <a href="#/ajustes" data-nav="ajustes">Ajustes<i class="alerta" id="alerta-clave" hidden></i></a>
-  </nav>
-  <div id="global"><span id="global-trabajo"></span><button id="gasto" hidden title="Lo gastado en la API de Gemini"></button><button id="tema" aria-label="Cambiar entre modo claro y oscuro"></button></div>
-</header>
-<dialog id="d-gasto" class="pequeno"><div class="dentro" id="d-gasto-cont"></div></dialog>
+<div class="app" id="app">
+<aside class="lateral" id="lateral" aria-label="Menú">
+  <a class="marca" href="#/" title="Imágenes-Lucian"><span class="punto"></span><span class="texto">Imágenes-Lucian</span></a>
+  <div class="grupo-titulo">Producción</div>
+  <a class="item" href="#/" data-nav="inicio" title="Episodios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16M3 9h5M3 15h5"/></svg><span class="texto">Episodios</span></a>
+  <div class="grupo-titulo">Generación</div>
+  <a class="item" href="#/imagenes" data-nav="imagenes" title="Imágenes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span class="texto">Imágenes</span></a>
+  <div class="pie-lateral">
+    <span id="global-trabajo"></span>
+    <button id="gasto" hidden title="Lo gastado en la API de Gemini"></button>
+    <a class="item" href="#/ajustes" data-nav="ajustes" title="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="texto">Ajustes</span><i class="alerta" id="alerta-clave" hidden></i></a>
+    <div class="fila-lateral"><button class="item" id="plegar" title="Contraer el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg><span class="texto">Contraer</span></button><button id="tema" aria-label="Cambiar entre modo claro y oscuro"></button></div>
+  </div>
+</aside>
 <main id="main"><div class="vacio">Cargando…</div></main>
+</div>
+<dialog id="d-gasto" class="pequeno"><div class="dentro" id="d-gasto-cont"></div></dialog>
 
 <dialog id="visor" aria-label="Revisar imagen">
   <button class="cerrar" id="v-cerrar" aria-label="Cerrar">✕</button>
@@ -411,9 +492,22 @@
   <p class="suave peq">Elige el CSV de escenas que has descargado del proyecto (por ejemplo, <span class="mono">escenas-ep02.csv</span>). Se crea la carpeta del episodio con el archivo dentro.</p>
   <div class="campo"><label for="n-archivo">Archivo CSV</label><input type="file" id="n-archivo" accept=".csv,text/csv"></div>
   <div class="campo"><label for="n-nombre">Nombre del episodio (y de su carpeta)</label><input type="text" id="n-nombre" placeholder="ep02" style="width:100%"></div>
+  <div class="campo"><label for="n-canal">Canal</label><input type="text" id="n-canal" list="lista-canales" placeholder="Por ejemplo: 21 Days In" style="width:100%"></div>
+  <div class="campo"><label for="n-titulo">Título del vídeo <span class="tenue" style="font-weight:400">(opcional)</span></label><input type="text" id="n-titulo" style="width:100%"></div>
+  <div class="campo"><label for="n-estilo">Estilo (referencias y bloques de prompt)</label><select id="n-estilo" style="width:100%"></select>
+    <div class="peq tenue" style="margin-top:4px">Cada episodio lleva su estilo dentro de su carpeta. Puedes copiar el de otro episodio o ponérselo después, en su pestaña Estilo.</div></div>
   <div id="n-error" class="aviso error" hidden style="margin-top:12px"></div>
   <div class="acciones-dialogo"><button id="n-cancelar">Cancelar</button><button id="n-crear" class="primario">Añadir</button></div>
 </div></dialog>
+
+<dialog id="d-datos" class="pequeno"><div class="dentro">
+  <h2>Canal y título</h2>
+  <div class="campo"><label for="dd-canal">Canal</label><input type="text" id="dd-canal" list="lista-canales" placeholder="Por ejemplo: 21 Days In" style="width:100%"></div>
+  <div class="campo"><label for="dd-titulo">Título del vídeo</label><input type="text" id="dd-titulo" style="width:100%"></div>
+  <div id="dd-error" class="aviso error" hidden style="margin-top:12px"></div>
+  <div class="acciones-dialogo"><button id="dd-no">Cancelar</button><button id="dd-si" class="primario">Guardar</button></div>
+</div></dialog>
+<datalist id="lista-canales"></datalist>
 
 <dialog id="visor-lab" class="medio"><div style="position:relative">
   <button class="cerrar" id="l-cerrar" aria-label="Cerrar" style="position:absolute;top:12px;right:12px;z-index:3;width:36px;height:36px;border-radius:50%;padding:0;justify-content:center">✕</button>
@@ -467,19 +561,25 @@ function partes() { return location.hash.replace(/^#\/?/, "").split("/").filter(
 function pintar() {
   vista++; clearTimeout(sondeo);
   const [a, b, c] = partes();
-  const nav = a === "ep" || !a ? "inicio" : a;
-  $$("#nav a").forEach((x) => x.classList.toggle("activa", x.dataset.nav === nav));
+  // El Laboratorio y el Estilo están dentro de cada episodio (desde la 0.7).
+  if (a === "lab" || a === "estilo") { location.replace("#/"); return; }
+  const nav = a === "ep" || !a ? "inicio" : a === "estudio" ? "imagenes" : a;
+  $$("#lateral [data-nav]").forEach((x) => x.classList.toggle("activa", x.dataset.nav === nav));
   if ($("#visor").open && a !== "ep") $("#visor").close();
   const main = $("#main");
   main.dataset.html = "";
   if (a === "ep" && b) return vistaEpisodio(b, c);
-  if (a === "lab") return vistaLab();
-  if (a === "estudio") return vistaEstudio();
-  if (a === "estilo") return vistaEstilo();
+  if (a === "imagenes" || a === "estudio") return vistaEstudio();
   if (a === "ajustes") return vistaAjustes();
   return vistaInicio();
 }
 function poner(html) { const m = $("#main"); if (m.dataset.html !== html) { m.innerHTML = html; m.dataset.html = html; return true; } return false; }
+// Como poner(), pero en una parte de la página: lo que haya alrededor (un buscador, por ejemplo) no se toca.
+function ponerEn(sel, html) { const x = $(sel); if (x && x.dataset.html !== html) { x.innerHTML = html; x.dataset.html = html; return true; } return false; }
+/* menú lateral: se puede contraer (se recuerda en este navegador) */
+function plegarMenu(si) { $("#app").classList.toggle("plegada", si); $("#plegar").title = si ? "Desplegar el menú" : "Contraer el menú"; }
+try { plegarMenu(localStorage.getItem("menu") === "plegado"); } catch (e) {}
+$("#plegar").onclick = () => { const si = !$("#app").classList.contains("plegada"); plegarMenu(si); try { localStorage.setItem("menu", si ? "plegado" : "abierto"); } catch (e) {} };
 window.addEventListener("hashchange", () => { const antes = (pintar.ultima || ""), ahora = partes().slice(0, 2).join("/"); pintar.ultima = ahora; if (antes !== ahora) { window.scrollTo(0, 0); $$("dialog[open]").forEach((x) => { if (x.id !== "confirmar") x.close(); }); } pintar(); });
 
 /* estado global (cabecera) */
@@ -492,10 +592,11 @@ async function refrescarGlobal() {
     MONEDA = GLOBAL.moneda || MONEDA;
     const activo = GLOBAL.episodios.find((e) => e.en_marcha > 0);
     $("#global-trabajo").innerHTML = activo
-      ? `<a href="#/ep/${encodeURIComponent(activo.nombre)}/revision"><span class="girando" style="width:13px;height:13px;border-width:2px;margin:0"></span>Generando en ${esc(activo.nombre)}${activo.lote && !activo.lote.terminado ? ` · ${activo.lote.hechas + activo.lote.fallos}/${activo.lote.total}` : ""}</a>` : "";
+      ? `<a href="#/ep/${encodeURIComponent(activo.nombre)}/revision" title="Generando en ${esc(activo.nombre)}"><span class="girando" style="width:13px;height:13px;border-width:2px;margin:0;flex:none"></span><span class="texto">Generando en ${esc(activo.nombre)}${activo.lote && !activo.lote.terminado ? ` · ${activo.lote.hechas + activo.lote.fallos}/${activo.lote.total}` : ""}</span></a>` : "";
     const g = GLOBAL.gasto;
     const b = $("#gasto");
-    if (g) { b.hidden = false; b.innerHTML = `Gastado: <b>${dinero(g.total_usd)}</b><span class="tenue">· hoy ${dinero(g.hoy_usd)}</span>`; if ($("#d-gasto").open) pintarGasto(); }
+    if (g) { b.hidden = false; b.innerHTML = `${ICONOS.euro}<span class="texto">Gastado <b>${dinero(g.total_usd)}</b><span class="tenue">hoy ${dinero(g.hoy_usd)}</span></span>`; if ($("#d-gasto").open) pintarGasto(); }
+    $("#lista-canales").innerHTML = (GLOBAL.canales || []).map((c) => `<option value="${esc(c)}">`).join("");
   } catch (e) { /* el servidor puede estar ocupado */ }
   TEMPORIZADOR_GLOBAL = setTimeout(refrescarGlobal, $("#global-trabajo").innerHTML ? 3000 : 8000);
 }
@@ -515,11 +616,11 @@ $("#tema").onclick = () => {
   pintarTema(); toast(NOMBRE_TEMA[sig]);
 };
 pintarTema();
-const NOMBRE_GRUPO = { laboratorio: "Laboratorio", estudio: "Estudio" };
+const NOMBRE_GRUPO = { laboratorio: "Laboratorio común (de antes de la 0.7)", estudio: "Imágenes (el Estudio)" };
 function pintarGasto() {
   const g = GLOBAL.gasto, fila = (t, v, extra = "") => `<tr><td>${t}${extra ? ` <span class="tenue peq">${extra}</span>` : ""}</td><td>${dinero(v)}</td></tr>`;
   const meses = Object.entries(g.por_mes).map(([m, v]) => fila(new Date(m + "-01T12:00").toLocaleDateString("es-ES", { month: "long", year: "numeric" }), v)).join("");
-  const grupos = Object.entries(g.por_grupo).map(([k, v]) => fila(NOMBRE_GRUPO[k] || `Episodio ${esc(k)}`, v.usd, plural(v.imagenes, "imagen", "imágenes"))).join("");
+  const grupos = Object.entries(g.por_grupo).map(([k, v]) => fila(NOMBRE_GRUPO[k] || `Episodio ${esc(k)} <span class="tenue peq">(con su Laboratorio)</span>`, v.usd, plural(v.imagenes, "imagen", "imágenes"))).join("");
   const medias = Object.entries(g.media_por_tamano).sort().map(([t, v]) => `${esc(t)}: ${dineroImg(v)}`).join(" · ");
   $("#d-gasto-cont").innerHTML = `<button class="cerrar" id="d-gasto-x" aria-label="Cerrar" style="float:right;width:32px;height:32px;border-radius:50%;padding:0;justify-content:center">✕</button>
     <h2 style="margin-top:0">Gastado en Gemini</h2>
@@ -534,42 +635,144 @@ function pintarGasto() {
 }
 $("#gasto").onclick = () => { if (!GLOBAL || !GLOBAL.gasto) return; pintarGasto(); $("#d-gasto").showModal(); };
 
+/* ------------------------------------------------------------------ iconos */
+const icono = (cuerpo) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${cuerpo}</svg>`;
+const ICONOS = {
+  lista: icono('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
+  progreso: icono('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
+  euro: icono('<path d="M17 6.5A7 7 0 1 0 17 17.5"/><path d="M4 10h9M4 14h9"/>'),
+  rayo: icono('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),
+  ojo: icono('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  hecho: icono('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>'),
+  subir: icono('<circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/>'),
+  alerta: icono('<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/>'),
+  reloj: icono('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  pincel: icono('<path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12 7l5 5"/>'),
+  lab: icono('<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/>'),
+};
+const ICONO_ESTADO = { revision: ICONOS.ojo, generando: ICONOS.rayo, aprobado: ICONOS.hecho, exportado: ICONOS.subir, error: ICONOS.alerta, sin_empezar: ICONOS.reloj, sin_estilo: ICONOS.pincel };
+
 /* ------------------------------------------------------------------ inicio */
+const INI = { busca: "", filtro: "todos", canal: "", orden: "recientes" };
+const nombreEp = (e) => e.nombre === "biblioteca" ? "Biblioteca" : e.nombre;
 function estadoEpisodio(e) {
-  if (e.error) return { texto: e.error, clase: "e-error", prog: 0 };
+  if (e.error) return { tipo: "error", texto: "Error", prog: 0 };
+  if (e.sin_estilo) return { tipo: "sin_estilo", texto: "Sin estilo", prog: 0 };
   const gen = e.generables || 0, apr = e.aprobadas || 0, con = gen - (e.sin_imagen || 0) - (e.espera || 0);
-  if (e.en_marcha) return { texto: e.lote && !e.lote.terminado ? `Generando ${e.lote.hechas + e.lote.fallos} de ${e.lote.total}` : "Generando…", clase: "e-generando", prog: gen ? con / gen : 0, azul: true };
-  if (e.exportado && apr === gen && gen) return { texto: `Exportado el ${fecha(e.exportado.fecha)}`, clase: "e-aprobada", prog: 1 };
-  if (gen && apr === gen) return { texto: "Todo aprobado: listo para exportar", clase: "e-aprobada", prog: 1 };
-  if (con === 0) return { texto: "Sin empezar: revisa los prompts", clase: "e-sin", prog: 0 };
-  return { texto: `Revisión: ${apr} de ${gen} aprobadas`, clase: "e-pendiente", prog: gen ? apr / gen : 0 };
+  if (e.en_marcha) return { tipo: "generando", texto: e.lote && !e.lote.terminado ? `Generando ${e.lote.hechas + e.lote.fallos}/${e.lote.total}` : "Generando…", prog: gen ? con / gen : 0 };
+  if (e.exportado && apr === gen && gen) return { tipo: "exportado", texto: "Exportado", prog: 1 };
+  if (gen && apr === gen) return { tipo: "aprobado", texto: "Todo aprobado", prog: 1 };
+  if (con === 0) return { tipo: "sin_empezar", texto: "Sin empezar", prog: 0 };
+  return { tipo: "revision", texto: `En revisión${e.lote && e.lote.fallos ? " · con errores" : ""}`, prog: gen ? apr / gen : 0 };
+}
+const FILTROS_EP = [
+  ["todos", "Todos", () => true],
+  ["revision", "En revisión", (s) => s.tipo === "revision" || s.tipo === "generando"],
+  ["terminados", "Terminados", (s) => s.tipo === "aprobado" || s.tipo === "exportado"],
+  ["errores", "Con errores", (s, e) => s.tipo === "error" || !!(e.lote && e.lote.fallos)],
+  ["sin_empezar", "Sin empezar", (s) => s.tipo === "sin_empezar" || s.tipo === "sin_estilo"],
+];
+function hace(iso) {
+  if (!iso) return "";
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (isNaN(s)) return "";
+  if (s < 90) return "hace un momento";
+  const m = s / 60, h = m / 60, dia = h / 24;
+  if (m < 60) return `hace ${Math.round(m)} min`;
+  if (h < 24) return `hace ${plural(Math.round(h), "hora", "horas")}`;
+  if (dia < 14) return `hace ${plural(Math.round(dia), "día", "días")}`;
+  if (dia < 60) return `hace ${plural(Math.round(dia / 7), "semana", "semanas")}`;
+  return `hace ${plural(Math.round(dia / 30), "mes", "meses")}`;
 }
 async function vistaInicio() {
-  const d = await api("/api/inicio"); GLOBAL = d;
+  GLOBAL = await api("/api/inicio");
+  poner(`<div class="pila">
+    <div id="ini-avisos"></div>
+    <div class="fila-flex entre"><div><h1>Episodios</h1><div class="suave peq" style="margin-top:4px">Cada episodio es una carpeta con su CSV, su estilo y sus imágenes, en <span class="mono">${esc(GLOBAL.carpeta_episodios)}</span></div></div>
+      <button class="primario" id="b-nuevo">+ Añadir episodio</button></div>
+    <div class="cifras" id="ini-cifras"></div>
+    <div class="herr-ep">
+      <div class="buscar"><input type="search" id="ini-busca" placeholder="Buscar por episodio, título o canal…" aria-label="Buscar episodios"></div>
+      <div class="filtros chips-filtro" id="ini-filtros"></div>
+      <select id="ini-orden" aria-label="Orden"><option value="recientes">Más recientes</option><option value="nombre">Por nombre</option><option value="coste">Más gasto</option></select>
+      <select id="ini-canal" aria-label="Canal"></select>
+    </div>
+    <div id="ini-tabla"></div>
+    <p class="tenue peq" id="ini-pie"></p></div>`);
+  $("#ini-busca").value = INI.busca;
+  $("#ini-busca").oninput = (ev) => { INI.busca = ev.target.value; pintarInicio(); };
+  $("#ini-orden").value = INI.orden;
+  $("#ini-orden").onchange = (ev) => { INI.orden = ev.target.value; pintarInicio(); };
+  $("#ini-canal").onchange = (ev) => { INI.canal = ev.target.value; pintarInicio(); };
+  $("#b-nuevo").onclick = abrirNuevo;
+  pintarInicio();
+}
+async function refrescarInicio() { GLOBAL = await api("/api/inicio"); pintarInicio(); }
+function pintarInicio() {
+  const d = GLOBAL; if (!d || !$("#ini-tabla")) return;
   const avisos = [];
   if (!d.clave.hay) avisos.push(`<div class="aviso error"><b>Falta la clave de la API de Gemini.</b> Sin ella se puede preparar todo, pero no generar. <a href="#/ajustes">Ponla en Ajustes</a>.</div>`);
   if (d.migracion && d.migracion.length) avisos.push(`<div class="aviso ok"><b>He ordenado la carpeta de episodios:</b><ul>${d.migracion.map((m) => `<li class="mono peq">${esc(m)}</li>`).join("")}</ul></div>`);
-  const tarjetas = d.episodios.map((e) => {
-    const st = estadoEpisodio(e);
-    const paso = (e.generables && (e.generables - e.sin_imagen - e.espera) > 0) ? "revision" : "prompts";
-    return `<a class="tarjeta ep-tarjeta" href="#/ep/${encodeURIComponent(e.nombre)}/${paso}">
-      <div class="fila-flex entre"><span class="nombre">${esc(e.nombre === "biblioteca" ? "Biblioteca" : e.nombre)}</span>${e.nombre === "biblioteca" ? '<span class="chip">piezas fijas</span>' : ""}</div>
-      <div class="suave peq mono" style="margin-top:4px">${esc(e.csv || "sin CSV")}</div>
-      ${e.error ? `<div class="aviso error peq" style="margin-top:10px">${esc(e.error)}</div>` : `
-      <div class="barra-prog ${st.azul ? "azul" : ""}"><i style="width:${Math.round(st.prog * 100)}%"></i></div>
-      <div class="fila-flex entre peq"><span class="estado ${st.clase}">${esc(st.texto)}</span><span class="suave">${plural(e.generables, "imagen", "imágenes")}</span></div>`}
-    </a>`;
-  }).join("");
-  poner(`<div class="pila">${avisos.join("")}
-    <div class="fila-flex entre"><div><h1>Episodios</h1><div class="suave peq" style="margin-top:4px">Cada episodio es una carpeta con su CSV dentro, en <span class="mono">${esc(d.carpeta_episodios)}</span></div></div>
-      <button class="primario" id="b-nuevo">+ Añadir episodio</button></div>
-    ${d.episodios.length ? `<div class="rejilla-ep">${tarjetas}</div>` : `<div class="tarjeta vacio"><h2>Todavía no hay episodios</h2><p>Pulsa «Añadir episodio» y elige el CSV de escenas, o copia una carpeta (por ejemplo <span class="mono">ep01</span>) con el CSV dentro en la carpeta de episodios.</p></div>`}
-    <p class="tenue peq">Precio actual: ${dineroImg(d.precio)} por imagen (${esc(d.modelo)}, ${esc(d.tamano)})${d.gasto && d.gasto.media_por_tamano[d.tamano] ? `; de media, con referencias y razonamiento, te está costando ${dineroImg(d.gasto.media_por_tamano[d.tamano])}` : ""}. Programa v${esc(d.version)}.</p></div>`);
-  $("#b-nuevo").onclick = abrirNuevo;
-  if (d.episodios.some((e) => e.en_marcha)) programar(vistaInicio, 3000);
+  ponerEn("#ini-avisos", avisos.join(""));
+  // cifras de arriba
+  const conEstado = d.episodios.map((e) => [e, estadoEpisodio(e)]);
+  const gen = d.episodios.reduce((s, e) => s + (e.generables || 0), 0), apr = d.episodios.reduce((s, e) => s + (e.aprobadas || 0), 0);
+  const terminados = conEstado.filter(([, s]) => s.tipo === "aprobado" || s.tipo === "exportado").length;
+  const cifra = (clase, ic, valor, rotulo, sub) => `<div class="icono ${clase}">${ic}</div><div style="min-width:0"><div class="valor">${valor}</div><div class="rotulo">${rotulo}</div><div class="sub">${sub}</div></div>`;
+  if (ponerEn("#ini-cifras", `<div class="tarjeta cifra-t">${cifra("i-tinta", ICONOS.lista, d.episodios.length, "Episodios", `${terminados} ${terminados === 1 ? "terminado" : "terminados"}`)}</div>
+      <div class="tarjeta cifra-t">${cifra("i-salvia", ICONOS.progreso, gen ? `${Math.round(100 * apr / gen)} %` : "—", "Aprobadas", `${apr} de ${plural(gen, "imagen", "imágenes")}`)}</div>
+      <button class="tarjeta cifra-t" id="ini-gasto" title="Ver lo gastado por episodio y por mes">${cifra("i-ambar", ICONOS.euro, d.gasto ? dinero(d.gasto.total_usd) : "—", "Gastado", d.gasto ? `hoy ${dinero(d.gasto.hoy_usd)} · este mes ${dinero(d.gasto.mes_usd)}` : "")}</button>
+      <div class="tarjeta cifra-t">${cifra("i-azul", ICONOS.rayo, d.en_marcha || 0, "Generando ahora", d.en_marcha ? "imágenes en marcha" : "nada en marcha")}</div>`)) {
+    $("#ini-gasto").onclick = () => $("#gasto").click();
+  }
+  // canales: se conserva el elegido
+  const sel = $("#ini-canal");
+  if (INI.canal && !d.canales.includes(INI.canal)) INI.canal = "";
+  if (ponerEn("#ini-canal", `<option value="">Todos los canales</option>${d.canales.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}`)) sel.value = INI.canal;
+  sel.hidden = !d.canales.length;
+  // filtros con su cuenta
+  const texto = INI.busca.trim().toLowerCase();
+  const pasaBase = ([e]) => (!INI.canal || e.canal === INI.canal) && (!texto || [e.nombre, e.titulo, e.canal, e.csv].some((x) => String(x || "").toLowerCase().includes(texto)));
+  const base = conEstado.filter(pasaBase);
+  if (ponerEn("#ini-filtros", FILTROS_EP.map(([k, t, f]) => `<button data-filtro-ep="${k}" class="${INI.filtro === k ? "activo" : ""}">${t}<span class="n">${base.filter(([e, s]) => f(s, e)).length}</span></button>`).join(""))) {
+    $$("[data-filtro-ep]").forEach((b) => (b.onclick = () => { INI.filtro = b.dataset.filtroEp; pintarInicio(); }));
+  }
+  const filtro = (FILTROS_EP.find(([k]) => k === INI.filtro) || FILTROS_EP[0])[2];
+  const filas = base.filter(([e, s]) => filtro(s, e));
+  if (INI.orden === "recientes") filas.sort(([a], [b]) => String(b.actividad || "").localeCompare(String(a.actividad || "")));
+  if (INI.orden === "coste") filas.sort(([a], [b]) => (b.gastado_usd || 0) - (a.gastado_usd || 0));
+  const fila = ([e, s]) => {
+    const g = e.generables || 0, a = e.aprobadas || 0, con = g - (e.sin_imagen || 0) - (e.espera || 0), pct = Math.round(100 * s.prog);
+    return `<tr data-ep="${esc(e.nombre)}" data-paso="${e.sin_estilo ? "estilo" : con > 0 ? "revision" : "prompts"}" tabindex="0" title="${esc(e.error || "")}">
+      <td><div class="ep-celda"><span class="ep-icono t-${s.tipo}">${ICONO_ESTADO[s.tipo]}</span><div><div class="ep-nombre">${esc(nombreEp(e))}</div><div class="ep-estado t-${s.tipo}">${esc(s.texto)}</div></div></div></td>
+      <td class="opc"><div class="t-titulo">${e.titulo ? esc(e.titulo) : `<span class="tenue" style="font-weight:400">${e.nombre === "biblioteca" ? "Piezas fijas" : "Sin título"}</span>`}</div>${e.error ? `<div class="peq" style="color:var(--rojo)">${esc(e.error)}</div>` : `<div class="peq tenue mono" style="white-space:nowrap">${esc(e.csv || "")}</div>`}</td>
+      <td class="opc3">${e.canal ? `<span class="chip canal" title="${esc(e.canal)}">${esc(e.canal)}</span>` : '<span class="tenue peq">—</span>'}</td>
+      <td class="t-num">${g ? `<b>${a}</b><span class="tenue">/${g}</span><div class="peq tenue sub-escenas">${con} con imagen</div>` : `<span class="tenue">${plural(e.escenas || 0, "fila", "filas")}</span>`}</td>
+      <td><div class="prog-celda"><div class="barra-prog ${s.tipo === "generando" ? "azul" : ""}"><i style="width:${pct}%"></i></div><span class="peq tenue pct" style="min-width:34px;text-align:right">${pct} %</span></div></td>
+      <td class="t-num"><b>${dinero(e.gastado_usd || 0)}</b></td>
+      <td class="t-num opc opc2 peq tenue" title="${esc(fecha(e.actividad))}">${esc(hace(e.actividad))}</td></tr>`;
+  };
+  const tabla = !d.episodios.length
+    ? `<div class="tarjeta vacio"><h2>Todavía no hay episodios</h2><p>Pulsa «Añadir episodio» y elige el CSV de escenas, o copia una carpeta (por ejemplo <span class="mono">ep01</span>) con el CSV dentro en la carpeta de episodios.</p></div>`
+    : !filas.length ? `<div class="tarjeta vacio">Ningún episodio con estos filtros.</div>`
+    : `<div class="tabla-ep-caja"><table class="tabla-ep"><thead><tr><th>Episodio</th><th class="opc">Título</th><th class="opc3">Canal</th><th class="t-num">Escenas</th><th>Progreso</th><th class="t-num">Coste</th><th class="t-num opc opc2">Último cambio</th></tr></thead>
+        <tbody>${filas.map(fila).join("")}</tbody></table></div>`;
+  if (ponerEn("#ini-tabla", tabla)) {
+    $$("tr[data-ep]").forEach((tr) => {
+      const ir = () => { location.hash = `#/ep/${encodeURIComponent(tr.dataset.ep)}/${tr.dataset.paso}`; };
+      tr.onclick = ir; tr.onkeydown = (ev) => { if (ev.key === "Enter") ir(); };
+    });
+  }
+  ponerEn("#ini-pie", `Precio actual: ${dineroImg(d.precio)} por imagen (${esc(d.modelo)}, ${esc(d.tamano)})${d.gasto && d.gasto.media_por_tamano[d.tamano] ? `; de media, con referencias y razonamiento, te está costando ${dineroImg(d.gasto.media_por_tamano[d.tamano])}` : ""}. El coste de cada episodio incluye su Laboratorio. Programa v${esc(d.version)}.`);
+  programar(refrescarInicio, d.en_marcha ? 3000 : 15000);
 }
 function abrirNuevo() {
-  const d = $("#nuevo"); $("#n-archivo").value = ""; $("#n-nombre").value = ""; $("#n-error").hidden = true;
+  const d = $("#nuevo"); $("#n-archivo").value = ""; $("#n-nombre").value = ""; $("#n-titulo").value = ""; $("#n-error").hidden = true;
+  const conEstilo = (GLOBAL ? GLOBAL.episodios : []).filter((e) => !e.error && !e.sin_estilo);
+  const recientes = conEstilo.slice().sort((a, b) => String(b.actividad || "").localeCompare(String(a.actividad || "")));
+  $("#n-canal").value = recientes.length ? recientes[0].canal || "" : "";
+  $("#n-estilo").innerHTML = `<option value="">No copiar ninguno (se lo pongo después)</option>${conEstilo.map((e) => `<option value="${esc(e.nombre)}">Copiar el de ${esc(nombreEp(e))}${e.canal ? ` (${esc(e.canal)})` : ""}</option>`).join("")}`;
+  $("#n-estilo").value = recientes.length ? recientes[0].nombre : "";
   $("#n-archivo").onchange = () => {
     const f = $("#n-archivo").files[0]; if (!f) return;
     const m = f.name.match(/ep\d+/i); $("#n-nombre").value = m ? m[0].toLowerCase() : f.name.replace(/\.csv$/i, "").replace(/^escenas[-_ ]*/i, "");
@@ -583,8 +786,9 @@ function abrirNuevo() {
     const bytes = await f.arrayBuffer();
     let texto; try { texto = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { texto = new TextDecoder("windows-1252").decode(bytes); }
     try {
-      const r = await api("/api/episodios/nuevo", { nombre, archivo: f.name, texto });
-      d.close(); toast(`Añadido ${r.nombre}: ${plural(r.escenas, "fila", "filas")}`); location.hash = `#/ep/${encodeURIComponent(r.nombre)}/prompts`;
+      const r = await api("/api/episodios/nuevo", { nombre, archivo: f.name, texto, canal: $("#n-canal").value, titulo: $("#n-titulo").value, estilo_de: $("#n-estilo").value });
+      d.close(); toast(`Añadido ${r.nombre}: ${plural(r.escenas, "fila", "filas")}`);
+      location.hash = `#/ep/${encodeURIComponent(r.nombre)}/${$("#n-estilo").value ? "prompts" : "estilo"}`;
     } catch (e) { error(e.message); }
   };
   d.showModal();
@@ -610,20 +814,60 @@ const lista = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.l
 const esperaTexto = (f) => { const xs = (f.esperas || []).length ? f.esperas : [f.espera_a || f.depende_de]; return lista(xs.filter(Boolean).map(queEs)); };
 async function cargarEp() { EP.d = await api(`/api/ep/${encodeURIComponent(EP.nombre)}`); return EP.d; }
 async function vistaEpisodio(nombre, paso) {
-  if (EP.nombre !== nombre) { EP.nombre = nombre; EP.filtro = null; EP.abiertos = new Set(); EP.verTodos = false; }
+  if (EP.nombre !== nombre) { EP.nombre = nombre; EP.d = null; EP.filtro = null; EP.abiertos = new Set(); EP.verTodos = false; }
+  // El Laboratorio y el Estilo solo usan la cabecera: si el episodio ya está cargado, no se espera a recargarlo.
+  if ((paso === "lab" || paso === "estilo") && EP.d && EP.d.nombre === nombre) { EP.paso = paso; return paso === "lab" ? vistaLab() : vistaEstilo(); }
+  const mia = vista;
   let d;
   try { d = await cargarEp(); } catch (e) { return poner(`<div class="aviso error"><b>No puedo abrir ${esc(nombre)}.</b><br>${esc(e.message)}</div><p><a href="#/">← Episodios</a></p>`); }
-  const r = d.resumen, conImagen = r.generables - r.sin_imagen - r.espera;
-  if (!paso) { location.replace(`#/ep/${encodeURIComponent(nombre)}/${conImagen > 0 ? "revision" : "prompts"}`); return; }
+  if (mia !== vista) return;  // mientras cargaba, has ido a otra página
+  const r = d.resumen, conImagen = r ? r.generables - r.sin_imagen - r.espera : 0;
+  if (!paso) { location.replace(`#/ep/${encodeURIComponent(nombre)}/${d.sin_estilo ? "estilo" : conImagen > 0 ? "revision" : "prompts"}`); return; }
   EP.paso = paso;
+  if (paso === "lab") return vistaLab();
+  if (paso === "estilo") return vistaEstilo();
   renderEp();
 }
-function renderEp() {
-  const d = EP.d, r = d.resumen, paso = EP.paso;
+/* Cabecera de un episodio: nombre, título y canal, los tres pasos y sus herramientas (Laboratorio y Estilo). */
+function cabeceraEp(d) {
+  const r = d.resumen || { generables: 0, aprobadas: 0, sin_imagen: 0, espera: 0 }, paso = EP.paso;
   const conImagen = r.generables - r.sin_imagen - r.espera;
   const todoAprobado = r.generables > 0 && r.aprobadas === r.generables;
   const pasoNav = paso === "storyboard" || paso === "redo" ? "revision" : paso;
-  const enlace = (p, n, texto, hecho) => `<a href="#/ep/${encodeURIComponent(d.nombre)}/${p}" class="${pasoNav === p ? "activo" : ""} ${hecho ? "hecho" : ""}"><span class="n">${hecho ? "✓" : n}</span>${texto}</a>`;
+  const url = (p) => `#/ep/${encodeURIComponent(d.nombre)}/${p}`;
+  const enlace = (p, n, texto, hecho) => `<a href="${url(p)}" class="${pasoNav === p ? "activo" : ""} ${hecho ? "hecho" : ""}"><span class="n">${hecho ? "✓" : n}</span>${texto}</a>`;
+  const herramienta = (p, ic, texto) => `<a href="${url(p)}" class="${paso === p ? "activo" : ""}">${ic}${texto}</a>`;
+  const filas = d.filas && d.filas.length ? d.filas.length : d.escenas || 0;
+  return `<div class="cabecera-ep">
+      <div style="min-width:0"><a class="volver" href="#/">← Episodios</a>
+        <div class="fila-flex" style="gap:4px 12px"><h1 class="mono">${esc(d.es_biblioteca ? "Biblioteca" : d.nombre)}</h1>${d.titulo ? `<span class="titulo-ep">${esc(d.titulo)}</span>` : ""}</div>
+        <div class="suave peq fila-flex" style="gap:4px 10px;margin-top:6px">${d.canal ? `<span class="chip canal">${esc(d.canal)}</span>` : ""}<span class="mono">${esc(d.csv)} · ${plural(filas, "fila", "filas")}</span><button class="enlace peq" id="b-datos-ep">${d.canal || d.titulo ? "cambiar canal y título" : "poner canal y título"}</button></div></div>
+      <div class="navs-ep">
+        <nav class="pasos" aria-label="Pasos">${enlace("prompts", 1, "Prompts y coste", conImagen > 0 && r.sin_imagen === 0)}${enlace("revision", 2, `Revisión <span class="peq">${r.aprobadas}/${r.generables}</span>`, todoAprobado)}${enlace("exportar", 3, "Exportar", !!(r.exportado && todoAprobado))}</nav>
+        <nav class="pasos herramientas" aria-label="Herramientas del episodio">${herramienta("lab", ICONOS.lab, "Laboratorio")}${herramienta("estilo", ICONOS.pincel, `Estilo${d.sin_estilo ? ' <i class="alerta-punto" title="Sin estilo"></i>' : ""}`)}</nav>
+      </div></div>`;
+}
+function enlazarCabeceraEp() { const b = $("#b-datos-ep"); if (b) b.onclick = abrirDatosEp; }
+function abrirDatosEp() {
+  const dlg = $("#d-datos"), d = EP.d;
+  $("#dd-canal").value = d.canal || ""; $("#dd-titulo").value = d.titulo || ""; $("#dd-error").hidden = true;
+  $("#dd-no").onclick = () => dlg.close();
+  $("#dd-si").onclick = async () => {
+    try {
+      await api(`/api/ep/${encodeURIComponent(d.nombre)}/datos`, { canal: $("#dd-canal").value, titulo: $("#dd-titulo").value });
+      dlg.close(); toast("Guardado"); await cargarEp(); refrescarGlobal(); pintar();
+    } catch (e) { $("#dd-error").textContent = e.message; $("#dd-error").hidden = false; }
+  };
+  dlg.showModal(); $("#dd-canal").focus();
+}
+const avisoSinEstilo = (d) => `<div class="aviso error"><b>${esc(d.sin_estilo)}</b> Sin estilo no se pueden montar los prompts ni generar. <a href="#/ep/${encodeURIComponent(d.nombre)}/estilo">Ve a su pestaña Estilo</a> para copiarle el de otro episodio.</div>`;
+function renderEp() {
+  const d = EP.d, r = d.resumen, paso = EP.paso;
+  if (d.sin_estilo) {
+    if (poner(cabeceraEp(d) + avisoSinEstilo(d))) enlazarCabeceraEp();
+    programar(async () => { await cargarEp(); renderEp(); }, 15000);
+    return;
+  }
   const ocupados = d.filas.filter((f) => f.trabajo).length;
   let lote = "";
   if (d.lote && (!d.lote.terminado || d.lote.parada)) {
@@ -639,13 +883,8 @@ function renderEp() {
   }
   let cuerpo = paso === "prompts" ? htmlPrompts() : paso === "exportar" ? htmlExportar() : paso === "storyboard" ? htmlStoryboard() : paso === "redo" ? htmlRedo() : htmlRevision();
   const avisos = d.avisos.length ? `<details class="aviso" style="margin-bottom:16px"><summary>${plural(d.avisos.length, "aviso", "avisos")} del CSV</summary><ul>${d.avisos.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></details>` : "";
-  const cambio = poner(`
-    <div class="cabecera-ep">
-      <div><a class="volver" href="#/">← Episodios</a><h1 class="mono">${esc(d.es_biblioteca ? "Biblioteca" : d.nombre)}</h1>
-        <div class="suave peq mono">${esc(d.csv)} · ${plural(d.filas.length, "fila", "filas")}</div></div>
-      <nav class="pasos">${enlace("prompts", 1, "Prompts y coste", conImagen > 0 && r.sin_imagen === 0)}${enlace("revision", 2, `Revisión <span class="peq">${r.aprobadas}/${r.generables}</span>`, todoAprobado)}${enlace("exportar", 3, "Exportar", !!(r.exportado && todoAprobado))}</nav>
-    </div>${lote}${avisos}${cuerpo}`);
-  if (cambio) { enlazarEp(); if (paso === "storyboard") enlazarStoryboard(); if (paso === "redo") enlazarRedo(); }
+  const cambio = poner(`${cabeceraEp(d)}${lote}${avisos}${cuerpo}`);
+  if (cambio) { enlazarCabeceraEp(); enlazarEp(); if (paso === "storyboard") enlazarStoryboard(); if (paso === "redo") enlazarRedo(); }
   if ($("#visor").open) actualizarVisor();
   const activo = ocupados > 0 || (d.lote && !d.lote.terminado);
   programar(async () => { await cargarEp(); renderEp(); }, activo ? 2000 : 15000);
@@ -720,7 +959,7 @@ function htmlPrompts() {
   if (seccion !== null) filas += "</div>";
   return `<div class="pila">${resumen}
     <div class="fila-flex entre" style="margin-top:22px"><h2 style="margin:0">Prompts</h2>
-      <div class="fila-flex"><span class="suave peq">Bloques de la Guía visual del ${esc(d.fecha_guia)} · <a href="#/estilo">ver bloques</a></span><button id="b-ver-todos">${EP.verTodos ? "Ocultar todos" : "Ver todos los prompts"}</button></div></div>
+      <div class="fila-flex"><span class="suave peq">Bloques del estilo del episodio (Guía visual del ${esc(d.fecha_guia)}) · <a href="#/ep/${encodeURIComponent(d.nombre)}/estilo">ver bloques</a></span><button id="b-ver-todos">${EP.verTodos ? "Ocultar todos" : "Ver todos los prompts"}</button></div></div>
     ${filas}</div>`;
 }
 async function aprobarGeneracion() {
@@ -1234,19 +1473,26 @@ $("#v-regenerar").onclick = async () => {
   try { await accion("regenerar", { id: f.id, extra: $("#v-extra").value.trim() }, "Regenerando… la nueva versión aparecerá aquí"); $("#v-extra").value = ""; VIS.archivo = null; actualizarVisor(); } catch {}
 };
 
-/* ------------------------------------------------------------ laboratorio */
+/* ------------------------------------------- laboratorio (de cada episodio) */
 const LABF = { modo: "escena", fondo_hex: "#D5E8C8", escena_en: "", extra: "", tamano: "1K", fila: null };
 const LABEP = { ep: "", id: "" };
 let labDatos = null, labPromptT = null;
+const rutaEp = (accion) => `/api/ep/${encodeURIComponent(EP.nombre)}/${accion}`;
 async function vistaLab() {
-  labDatos = await api("/api/lab");
+  if (LABEP.ep !== EP.nombre) {  // cada episodio empieza con el formulario limpio
+    Object.assign(LABEP, { ep: EP.nombre, id: "" });
+    Object.assign(LABF, { modo: "escena", escena_en: "", extra: "", fila: null });
+  }
+  const cab = cabeceraEp(EP.d);
+  if (EP.d.sin_estilo) { if (poner(cab + avisoSinEstilo(EP.d))) enlazarCabeceraEp(); return; }
+  try { labDatos = await api(rutaEp("lab")); }
+  catch (e) { if (poner(cab + `<div class="aviso error"><b>No puedo abrir el Laboratorio.</b> ${esc(e.message)}</div>`)) enlazarCabeceraEp(); return; }
   const modos = [["escena", "Escena"], ["primer_plano", "Primer plano"], ["objeto", "Objeto"], ["fondo", "Fondo vacío"], ["entorno", "Entorno (lugar que se repite)"], ["elemento", "Elemento (objeto, ropa o personaje que se repite)"], ["hoja_expresiones", "Hoja de expresiones de Gus"], ["hoja_fernando", "Estados de Fernando"]];
-  poner(`<div class="pila"><div><h1>Laboratorio</h1><p class="suave" style="margin:4px 0 0">Para probar prompts y estilos antes de tocar un episodio. Las pruebas se guardan en la carpeta <span class="mono">pruebas</span> y no cuentan para ningún episodio.</p></div>
+  poner(`${cab}<div class="pila"><div><h2 style="margin:0">Laboratorio</h2><p class="suave" style="margin:4px 0 0">Para probar prompts de este episodio, con su estilo, antes de generarlo. Las pruebas se guardan en <span class="mono">${esc(EP.d.carpeta)}\\laboratorio</span> y cuentan en lo gastado del episodio.</p></div>
     <div class="dos-col">
       <div class="tarjeta">
-        ${labDatos.episodios.length ? `<div class="campo"><label for="lab-ep">Probar una fila de un episodio <span class="tenue" style="font-weight:400">(opcional)</span></label>
-          <div class="fila-flex"><select id="lab-ep">${labDatos.episodios.map((e) => `<option ${e.nombre === (LABEP.ep || labDatos.episodios[0].nombre) ? "selected" : ""}>${esc(e.nombre)}</option>`).join("")}</select>
-            <input type="text" id="lab-id" list="lab-ids" placeholder="E01-047" value="${esc(LABEP.id)}" class="mono" style="width:120px"><datalist id="lab-ids"></datalist><button id="lab-cargar">Cargar</button></div>
+        ${labDatos.filas.length ? `<div class="campo"><label for="lab-id">Probar una fila de este episodio <span class="tenue" style="font-weight:400">(opcional)</span></label>
+          <div class="fila-flex"><input type="text" id="lab-id" list="lab-ids" placeholder="${esc(labDatos.filas[0].id)}" value="${esc(LABEP.id)}" class="mono" style="width:130px"><datalist id="lab-ids"></datalist><button id="lab-cargar">Cargar</button></div>
           <div id="lab-fila" class="peq" style="margin-top:6px"></div>
           <div class="peq tenue">Rellena el formulario con la fila del CSV y adjunta su entorno y sus elementos como en el episodio: la imagen aprobada o, si aún no la hay, tu última prueba de esa fila aquí.</div></div>` : ""}
         <div class="campo"><label for="lab-modo">Tipo de imagen</label><select id="lab-modo" style="width:100%">${modos.map(([k, t]) => `<option value="${k}" ${LABF.modo === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
@@ -1262,6 +1508,7 @@ async function vistaLab() {
       <div class="tarjeta"><h2>Prompt que se enviará</h2><div id="lab-prompt" class="suave">Escribe una descripción…</div></div>
     </div>
     <h2 style="margin-top:26px">Pruebas</h2><div id="lab-pruebas"></div></div>`);
+  enlazarCabeceraEp();
   const leer = () => { LABF.modo = $("#lab-modo").value; LABF.fondo_hex = $("#lab-fondo").value.trim(); LABF.escena_en = $("#lab-escena").value; LABF.extra = $("#lab-extra").value; LABF.tamano = $("#lab-tamano").value; };
   const fijo = () => { const f = LABF.modo.startsWith("hoja_"); $("#lab-campo-escena").hidden = f; $("#lab-campo-fondo").hidden = f; };
   const previsualizar = () => { leer(); fijo(); clearTimeout(labPromptT); labPromptT = setTimeout(actualizarPromptLab, 250); };
@@ -1269,29 +1516,28 @@ async function vistaLab() {
   $$(".paleta [data-hex]").forEach((b) => (b.onclick = () => { $("#lab-fondo").value = b.dataset.hex; $$(".paleta button").forEach((x) => x.classList.toggle("activo", x === b)); previsualizar(); }));
   $("#lab-generar").onclick = async () => {
     leer(); $("#lab-error").hidden = true;
-    try { await api("/api/lab/generar", LABF); toast("Generando la prueba…"); refrescarLab(); }
+    try { await api(rutaEp("lab-generar"), LABF); toast("Generando la prueba…"); refrescarLab(); }
     catch (e) { $("#lab-error").textContent = e.message; $("#lab-error").hidden = false; }
   };
-  const epSel = $("#lab-ep");
-  if (epSel) {
-    const filasDe = () => (labDatos.episodios.find((e) => e.nombre === epSel.value) || { filas: [] }).filas;
-    const rellenarIds = () => { $("#lab-ids").innerHTML = filasDe().map((f) => `<option value="${esc(f.id)}">${esc(f.en_edicion || f.escena_en.slice(0, 60))}</option>`).join(""); };
+  if ($("#lab-cargar")) {
+    const filas = labDatos.filas;
+    $("#lab-ids").innerHTML = filas.map((f) => `<option value="${esc(f.id)}">${esc(f.en_edicion || f.escena_en.slice(0, 60))}</option>`).join("");
     const pintarFila = () => {
       const caja = $("#lab-fila"); if (!caja) return;
       if (!LABF.fila) { caja.innerHTML = ""; return; }
-      const f = (labDatos.episodios.find((e) => e.nombre === LABF.fila.ep) || { filas: [] }).filas.find((x) => x.id === LABF.fila.id);
-      caja.innerHTML = `<span class="chip">fila ${esc(LABF.fila.id)} de ${esc(LABF.fila.ep)}</span>${f && f.entorno ? `<span class="chip">entorno: ${esc(f.entorno)}</span>` : ""}${f && f.elementos.length ? `<span class="chip">elementos: ${esc(f.elementos.join(", "))}</span>` : ""} <button class="enlace peq" id="lab-soltar">soltar la fila</button>`;
+      const f = filas.find((x) => x.id === LABF.fila.id);
+      caja.innerHTML = `<span class="chip">fila ${esc(LABF.fila.id)}</span>${f && f.entorno ? `<span class="chip">entorno: ${esc(f.entorno)}</span>` : ""}${f && f.elementos.length ? `<span class="chip">elementos: ${esc(f.elementos.join(", "))}</span>` : ""} <button class="enlace peq" id="lab-soltar">soltar la fila</button>`;
       $("#lab-soltar").onclick = () => { LABF.fila = null; pintarFila(); previsualizar(); };
     };
-    epSel.onchange = () => { LABEP.ep = epSel.value; rellenarIds(); };
     $("#lab-cargar").onclick = () => {
-      const id = $("#lab-id").value.trim().toUpperCase(), f = filasDe().find((x) => x.id === id);
-      if (!f) { toast(`${id || "Ese id"} no está en ${epSel.value} (o es una corrección de otra escena, que se prueba en el episodio).`, true); return; }
-      Object.assign(LABEP, { ep: epSel.value, id });
-      Object.assign(LABF, { modo: f.modo, fondo_hex: f.fondo_hex || LABF.fondo_hex, escena_en: f.escena_en, extra: "", fila: { ep: epSel.value, id } });
+      const id = $("#lab-id").value.trim().toUpperCase(), f = filas.find((x) => x.id === id);
+      if (!f) { toast(`${id || "Ese id"} no está en ${EP.nombre} (o es una corrección de otra escena, que se prueba en el episodio).`, true); return; }
+      LABEP.id = id;
+      Object.assign(LABF, { modo: f.modo, fondo_hex: f.fondo_hex || LABF.fondo_hex, escena_en: f.escena_en, extra: "", fila: { id } });
       vistaLab();
     };
-    rellenarIds(); pintarFila();
+    $("#lab-id").onkeydown = (ev) => { if (ev.key === "Enter") $("#lab-cargar").click(); };
+    pintarFila();
   }
   fijo(); actualizarPromptLab(); pintarPruebas();
 }
@@ -1299,7 +1545,7 @@ async function actualizarPromptLab() {
   const caja = $("#lab-prompt"); if (!caja) return;
   if (!LABF.modo.startsWith("hoja_") && !LABF.escena_en.trim()) { caja.innerHTML = '<span class="suave">Escribe una descripción…</span>'; return; }
   try {
-    const r = await api("/api/lab/prompt", LABF);
+    const r = await api(rutaEp("lab-prompt"), LABF);
     caja.innerHTML = `<div class="chips">${r.bloques.map((b) => `<span class="chip">${esc(b)}</span>`).join("")}<span class="chip">adjunta: ${esc(r.referencias.join(", "))}</span>${r.formato && r.formato !== "16:9" ? `<span class="chip">formato ${esc(r.formato)}</span>` : ""}</div>${r.avisos.map((a) => `<div class="peq" style="color:var(--ambar);margin-top:4px">⚠ ${esc(a)}</div>`).join("")}<pre>${esc(r.prompt)}</pre>`;
   } catch (e) { caja.innerHTML = `<div class="aviso error peq">${esc(e.message)}</div>`; }
 }
@@ -1308,26 +1554,33 @@ function pintarPruebas() {
   const enMarcha = Object.entries(labDatos.trabajos), errores = Object.entries(labDatos.errores);
   const celdas = enMarcha.map(() => `<div class="celda compacta"><div class="marco generando"><div class="marcador"><div class="girando"></div>Generando…</div></div><div class="pie"><div class="texto">Prueba en marcha</div></div></div>`)
     .concat(errores.slice(-3).map(([, e]) => `<div class="celda compacta"><div class="marco error"><div class="marcador" style="color:var(--rojo)"><b>Falló</b><br><span class="peq">${esc(e.error.slice(0, 140))}</span></div></div><div class="pie"><div class="texto">${esc(fecha(e.fecha))}</div></div></div>`))
-    .concat(labDatos.pruebas.map((p, i) => `<div class="celda" data-prueba="${i}"><div class="marco${p.formato === "1:1" ? " cuadrada" : ""}"><img loading="lazy" src="${mini("pruebas", p.archivo)}" alt=""><span class="estado e-sin">${esc(p.tamano)}</span></div><div class="pie"><div class="id"><span>${p.fila ? esc(p.fila.split("/")[1]) + " · " : ""}${esc(p.modo.replace("_", " "))}</span><span class="tenue" style="font-weight:400">${esc(fecha(p.fecha))}</span></div><div class="texto">${esc(p.escena_en || p.modo)}</div></div></div>`));
-  caja.innerHTML = celdas.length ? `<div class="rejilla">${celdas.join("")}</div>` : `<div class="tarjeta vacio">Aún no hay pruebas.</div>`;
-  $$("[data-prueba]").forEach((c) => (c.onclick = () => abrirPrueba(labDatos.pruebas[+c.dataset.prueba])));
+    .concat(labDatos.pruebas.map((p, i) => `<div class="celda" data-prueba="${i}"><div class="marco${p.formato === "1:1" ? " cuadrada" : ""}"><img loading="lazy" src="${mini(p.grupo, p.archivo)}" alt=""><span class="estado e-sin">${esc(p.tamano)}</span></div><div class="pie"><div class="id"><span>${p.fila ? esc(p.fila.split("/")[1]) + " · " : ""}${esc(p.modo.replace("_", " "))}</span><span class="tenue" style="font-weight:400">${esc(fecha(p.fecha))}</span></div><div class="texto">${esc(p.escena_en || p.modo)}</div></div></div>`));
+  const html = celdas.length ? `<div class="rejilla">${celdas.join("")}</div>` : `<div class="tarjeta vacio">Aún no hay pruebas en este episodio.</div>`;
+  if (ponerEn("#lab-pruebas", html)) $$("[data-prueba]").forEach((c) => (c.onclick = () => abrirPrueba(labDatos.pruebas[+c.dataset.prueba])));
   if (enMarcha.length) programar(refrescarLab, 2000);
 }
-async function refrescarLab() { labDatos = await api("/api/lab"); pintarPruebas(); }
+async function refrescarLab() { labDatos = await api(rutaEp("lab")); pintarPruebas(); }
 function abrirPrueba(p) {
-  $("#l-cont").innerHTML = `<div class="visor visor-ficha"><div class="visor-img"><img src="${img("pruebas", p.archivo)}" alt=""></div>
+  $("#l-cont").innerHTML = `<div class="visor visor-ficha"><div class="visor-img"><img src="${img(p.grupo, p.archivo)}" alt=""></div>
     <aside><h3 class="id" style="font-size:16px">${esc(p.modo.replace("_", " "))} · ${esc(p.tamano)}</h3><div class="suave peq">${esc(fecha(p.fecha))} · ${esc(p.modelo)} · ${p.segundos != null ? esc(p.segundos) + " s" : ""}</div>
       ${p.escena_en ? `<div>${esc(p.escena_en)}</div>` : ""}${p.extra ? `<div class="peq"><b>Extra:</b> ${esc(p.extra)}</div>` : ""}
-      ${p.fila ? `<div class="peq">Hecha desde la fila <b class="mono">${esc(p.fila.split("/")[1])}</b> de ${esc(p.fila.split("/")[0])}${p.en_episodio ? " · ya está aprobada en el episodio" : ""}.</div>` : ""}
-      ${p.al_episodio && !p.en_episodio ? `<button class="primario" id="l-al-ep">Aprobar para el episodio</button><div class="peq tenue">Pasa a ser la imagen aprobada de ${esc(p.fila.split("/")[1])} en ${esc(p.fila.split("/")[0])}, sin volver a generarla. Las escenas que la esperan se encargan solas si ya aprobaste generar el episodio.</div>` : ""}
+      ${p.fila ? `<div class="peq">Hecha desde la fila <b class="mono">${esc(p.fila.split("/")[1])}</b>${p.en_episodio ? " · ya está aprobada en el episodio" : ""}.</div>` : ""}
+      ${p.grupo === "pruebas" ? '<div class="peq tenue">Es del Laboratorio común de antes (carpeta <span class="mono">pruebas</span>).</div>' : ""}
+      ${p.al_episodio && !p.en_episodio ? `<button class="primario" id="l-al-ep">Aprobar para el episodio</button><div class="peq tenue">Pasa a ser la imagen aprobada de ${esc(p.fila.split("/")[1])}, sin volver a generarla. Las escenas que la esperan se encargan solas si ya aprobaste generar el episodio.</div>` : ""}
+      <div class="fila-flex"><button id="l-estilo">Usar como referencia de estilo</button><a class="boton" href="${img(p.grupo, p.archivo)}" download="${esc(p.archivo)}">Descargar</a></div>
       <details><summary>Prompt</summary><pre>${esc(p.prompt)}</pre></details>
       <div class="peq suave mono">adjuntas: ${esc((p.referencias || []).join(", "))}</div>${p.texto_modelo ? `<div class="peq"><b>El modelo dijo:</b> ${esc(p.texto_modelo)}</div>` : ""}</aside></div>`;
   const d = $("#visor-lab"); d.showModal();
   $("#l-cerrar").onclick = () => d.close();
+  const estilo = $("#l-estilo");
+  if (p.grupo === "pruebas") estilo.hidden = true;  // solo las de este Laboratorio
+  estilo.onclick = async () => {
+    try { await api(rutaEp("estilo"), { grupo: p.grupo, archivo: p.archivo }); toast("Añadida a las referencias de estilo del episodio"); } catch (e) { toast(e.message, true); }
+  };
   const alEp = $("#l-al-ep");
   if (alEp) alEp.onclick = async () => {
     try {
-      const r = await api("/api/lab/al-episodio", { archivo: p.archivo });
+      const r = await api(rutaEp("lab-al-episodio"), { grupo: p.grupo, archivo: p.archivo });
       toast(`${r.id} aprobada en ${r.episodio}${r.siguientes.length ? `. Se encargan solas: ${r.siguientes.join(", ")}` : ""}`);
       d.close(); refrescarLab();
     } catch (e) { toast(e.message, true); }
@@ -1335,13 +1588,16 @@ function abrirPrueba(p) {
 }
 
 /* ---------------------------------------------------------------- estudio */
-const EST = { modo: "crear", adjuntos: [], prompt: "", mantener: true, estiloCanal: false, formato: "16:9", tamano: "1K", siguiendo: null };
+// estiloEp: de qué episodio se añade el STYLE; refsEp: de cuál se ven las referencias; guardarEn: dónde se guarda por defecto.
+const EST = { modo: "crear", adjuntos: [], prompt: "", mantener: true, estiloCanal: false, formato: "16:9", tamano: "1K", siguiendo: null, estiloEp: "", refsEp: "", guardarEn: "" };
 let estDatos = null;
-function abrirEnEstudio(prompt, formato, adjuntos) {
+function abrirEnEstudio(prompt, formato, adjuntos, ep) {
   Object.assign(EST, { modo: "crear", adjuntos: adjuntos.slice(), prompt: prompt || "", mantener: true, estiloCanal: false, formato: formato || "1:1", tamano: "2K", siguiendo: null });
-  toast("Prompt preparado en el Estudio: revísalo y pulsa Generar.");
-  location.hash = "#/estudio";
+  if (ep) Object.assign(EST, { estiloEp: ep, refsEp: ep, guardarEn: ep });
+  toast("Prompt preparado en Imágenes: revísalo y pulsa Generar.");
+  location.hash = "#/imagenes";
 }
+const nombreDe = (n) => n === "biblioteca" ? "Biblioteca" : n;
 const imgV = (grupo, archivo, v) => img(grupo, archivo) + (v ? `?v=${encodeURIComponent(v)}` : "");
 const miniV = (grupo, archivo, v) => mini(grupo, archivo) + (v ? `?v=${encodeURIComponent(v)}` : "");
 async function vistaEstudio() {
@@ -1349,7 +1605,11 @@ async function vistaEstudio() {
   const d = estDatos;
   const formatos = (EST.modo === "editar" ? [["auto", "Igual que la imagen"]] : []).concat(d.formatos.map((f) => [f, f]));
   if (EST.modo !== "editar" && EST.formato === "auto") EST.formato = "16:9";
-  poner(`<div class="pila"><div><h1>Estudio</h1><p class="suave" style="margin:4px 0 0">Crea o edita imágenes con libertad, como en Higgsfield. El prompt se envía tal cual: aquí no se añaden las reglas del canal, salvo que lo marques. Todo se guarda en la carpeta <span class="mono">estudio</span>.</p></div>
+  const eps = Object.keys(d.estilos);
+  if (!eps.includes(EST.estiloEp)) EST.estiloEp = eps[0] || "";
+  if (!eps.includes(EST.refsEp)) EST.refsEp = eps[0] || "";
+  const opcionesEp = (elegido) => eps.map((n) => `<option value="${esc(n)}" ${n === elegido ? "selected" : ""}>${esc(nombreDe(n))}</option>`).join("");
+  poner(`<div class="pila"><div><h1>Imágenes</h1><p class="suave" style="margin:4px 0 0">El estudio, común a todos los episodios: crea o edita imágenes con libertad, como en Higgsfield. El prompt se envía tal cual, sin las reglas de ningún episodio (salvo que añadas su estilo). Todo se guarda en la carpeta <span class="mono">estudio</span>.</p></div>
     <div class="dos-col">
       <div class="tarjeta" id="est-form">
         <div class="pestanas-mini"><button data-modo="crear" class="${EST.modo === "crear" ? "activo" : ""}">Crear</button><button data-modo="editar" class="${EST.modo === "editar" ? "activo" : ""}">Editar una imagen</button></div>
@@ -1358,11 +1618,12 @@ async function vistaEstudio() {
         <div class="adjuntos" id="est-adjuntos"></div>
         <input type="file" id="est-archivo" accept="image/*" multiple hidden>
         <div class="peq tenue" style="margin-top:6px">También puedes arrastrar imágenes aquí o pegarlas con Ctrl+V.</div>
-        <div class="mini-refs" style="margin-top:10px"><span class="peq suave">Añadir del programa:</span>${d.refs.map((r, i) => `<button data-ref="${i}" title="${esc(r.archivo)}"><img src="${miniV(r.grupo, r.archivo, r.v)}" alt="">${esc(r.etiqueta)}</button>`).join("") || '<span class="peq tenue">no hay referencias</span>'}</div>
+        <div class="mini-refs" style="margin-top:10px"><span class="peq suave">Añadir referencias de</span>${eps.length ? `<select id="est-refs-ep" class="peq" aria-label="Episodio">${opcionesEp(EST.refsEp)}</select>` : ""}<span class="mini-refs" id="est-refs"></span></div>
         ${d.entradas.length ? `<div class="mini-refs" style="margin-top:6px"><span class="peq suave">Subidas recientes:</span>${d.entradas.slice(0, 8).map((e, i) => `<button data-entrada="${i}" title="${esc(e.archivo)}"><img src="${mini("entradas", e.archivo)}" alt=""></button>`).join("")}</div>` : ""}
         <div class="campo" style="margin-top:14px"><label for="est-prompt">Prompt <span class="tenue" style="font-weight:400">(mejor en inglés)</span></label><textarea id="est-prompt" rows="5" placeholder="${EST.modo === "editar" ? "Por ejemplo: Remove the grey scribbled shadow under his feet." : "Por ejemplo: A cozy living room with a simple couch, crude meme style, thick black outlines, flat colors."}">${esc(EST.prompt)}</textarea></div>
         <label class="check" ${EST.modo === "editar" || EST.siguiendo ? "" : "hidden"}><input type="checkbox" id="est-mantener" ${EST.mantener ? "checked" : ""}> Mantener todo lo demás igual</label>
-        <label class="check"><input type="checkbox" id="est-estilo" ${EST.estiloCanal ? "checked" : ""}> Añadir el estilo del canal (bloque STYLE)</label>
+        <div class="check" style="flex-wrap:wrap"><label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:14px"><input type="checkbox" id="est-estilo" ${EST.estiloCanal && eps.length ? "checked" : ""} ${eps.length ? "" : "disabled"}> Añadir el estilo de</label>
+          ${eps.length ? `<select id="est-estilo-ep" class="peq" aria-label="Episodio cuyo estilo se añade">${opcionesEp(EST.estiloEp)}</select><span class="peq tenue">(su bloque STYLE)</span>` : '<span class="peq tenue">un episodio (ninguno tiene estilo todavía)</span>'}</div>
         <div class="fila-flex" style="margin-top:14px">
           <div><label for="est-formato">Formato</label><select id="est-formato">${formatos.map(([k, t]) => `<option value="${k}" ${EST.formato === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
           <div><label for="est-tamano">Resolución</label><select id="est-tamano">${d.tamanos.map((t) => `<option value="${t}" ${EST.tamano === t ? "selected" : ""}>${t} · ${dineroImg(d.precios[t])}</option>`).join("")}</select></div>
@@ -1374,9 +1635,10 @@ async function vistaEstudio() {
     </div>
     <h2 style="margin-top:26px">Resultados</h2><div id="est-resultados"></div></div>`);
   $$("[data-modo]").forEach((b) => (b.onclick = () => { leerEst(); EST.modo = b.dataset.modo; if (EST.modo === "crear") EST.siguiendo = null; vistaEstudio(); }));
-  $$("[data-ref]").forEach((b) => (b.onclick = () => { const r = d.refs[+b.dataset.ref]; anadirAdjunto({ grupo: r.grupo, archivo: r.archivo, v: r.v }); }));
+  const refsEp = $("#est-refs-ep"); if (refsEp) refsEp.onchange = () => { EST.refsEp = refsEp.value; pintarRefsEst(); };
   $$("[data-entrada]").forEach((b) => (b.onclick = () => anadirAdjunto({ grupo: "entradas", archivo: d.entradas[+b.dataset.entrada].archivo })));
-  ["#est-prompt", "#est-mantener", "#est-estilo", "#est-formato", "#est-tamano"].forEach((sel) => { const x = $(sel); if (x) x.addEventListener("input", () => { leerEst(); pintarPreviaEst(); }); });
+  ["#est-prompt", "#est-mantener", "#est-estilo", "#est-estilo-ep", "#est-formato", "#est-tamano"].forEach((sel) => { const x = $(sel); if (x) x.addEventListener("input", () => { leerEst(); pintarPreviaEst(); }); });
+  pintarRefsEst();
   $("#est-archivo").onchange = async () => { await subirArchivos([...$("#est-archivo").files]); $("#est-archivo").value = ""; };
   const form = $("#est-form");
   form.addEventListener("dragover", (ev) => { ev.preventDefault(); form.classList.add("arrastrando"); });
@@ -1385,11 +1647,18 @@ async function vistaEstudio() {
   $("#est-generar").onclick = generarEstudio;
   pintarAdjuntos(); pintarSiguiendo(); pintarPreviaEst(); pintarResultadosEst();
 }
+function pintarRefsEst() {
+  const refs = estDatos.refs.filter((r) => r.ep === EST.refsEp);
+  ponerEn("#est-refs", refs.map((r) => `<button data-ref="${esc(r.grupo)}|${esc(r.archivo)}" title="${esc(r.archivo)}"><img src="${miniV(r.grupo, r.archivo, r.v)}" alt="">${esc(r.etiqueta)}</button>`).join("")
+    || `<span class="peq tenue">${Object.keys(estDatos.estilos).length ? "este episodio no tiene referencias" : "ningún episodio tiene estilo todavía"}</span>`);
+  $$("[data-ref]").forEach((b) => (b.onclick = () => { const r = refs.find((x) => `${x.grupo}|${x.archivo}` === b.dataset.ref); if (r) anadirAdjunto({ grupo: r.grupo, archivo: r.archivo, v: r.v }); }));
+}
 function leerEst() {
   const v = (sel) => $(sel);
   if (v("#est-prompt")) EST.prompt = v("#est-prompt").value;
   if (v("#est-mantener")) EST.mantener = v("#est-mantener").checked;
   if (v("#est-estilo")) EST.estiloCanal = v("#est-estilo").checked;
+  if (v("#est-estilo-ep")) EST.estiloEp = v("#est-estilo-ep").value;
   if (v("#est-formato")) EST.formato = v("#est-formato").value;
   if (v("#est-tamano")) EST.tamano = v("#est-tamano").value;
 }
@@ -1419,7 +1688,7 @@ function pintarPreviaEst() {
   const t = estDatos.textos, partes = [], sig = !!EST.siguiendo, editar = EST.modo === "editar";
   if ((editar && EST.adjuntos.length && !sig) || (sig && EST.adjuntos.length)) partes.push(t.editar);
   partes.push(EST.prompt.trim() || "(escribe el prompt)");
-  if (EST.estiloCanal) partes.push(estDatos.estilo_canal);
+  if (EST.estiloCanal) partes.push(estDatos.estilos[EST.estiloEp] || "(elige un episodio con estilo)");
   if (EST.mantener && (editar || sig)) partes.push(t.mantener);
   const adj = (sig ? [`el resultado que sigues${EST.adjuntos.length ? " (adjunto el primero)" : " (misma conversación)"}`] : []).concat(EST.adjuntos.map((a) => a.archivo));
   caja.innerHTML = `<div class="chips"><span class="chip">${esc(estDatos.modelo)}</span><span class="chip">${esc(EST.formato === "auto" ? "formato de la imagen" : EST.formato)}</span><span class="chip">${esc(EST.tamano)} · ${dineroImg(estDatos.precios[EST.tamano])}</span></div>
@@ -1441,7 +1710,7 @@ async function subirArchivos(archivos) {
   }
 }
 document.addEventListener("paste", (ev) => {
-  if (partes()[0] !== "estudio") return;
+  if (!["imagenes", "estudio"].includes(partes()[0])) return;
   const fotos = [...(ev.clipboardData || {}).items || []].filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
   if (fotos.length) { ev.preventDefault(); subirArchivos(fotos.map((f, i) => new File([f], `pegada-${i + 1}.${(f.type.split("/")[1] || "png")}`, { type: f.type }))); }
 });
@@ -1451,9 +1720,10 @@ async function generarEstudio() {
   const fallo = (t) => { err.textContent = t; err.hidden = false; };
   if (!EST.prompt.trim()) return fallo("Escribe qué quieres (mejor en inglés).");
   if (EST.modo === "editar" && !EST.adjuntos.length && !EST.siguiendo) return fallo("Adjunta la imagen que quieres editar (o pulsa «Seguir editando» en un resultado).");
+  if (EST.estiloCanal && !EST.estiloEp) return fallo("Elige de qué episodio se añade el estilo.");
   try {
     await api("/api/estudio/generar", { prompt: EST.prompt, adjuntos: EST.adjuntos.map((a) => ({ grupo: a.grupo, archivo: a.archivo })), formato: EST.formato, tamano: EST.tamano,
-      editar: EST.modo === "editar", mantener: EST.mantener, estilo_canal: EST.estiloCanal, siguiendo: EST.siguiendo });
+      editar: EST.modo === "editar", mantener: EST.mantener, estilo_canal: EST.estiloCanal, estilo_ep: EST.estiloEp, siguiendo: EST.siguiendo });
     toast("Generando… el resultado aparecerá abajo");
     await refrescarEstudio();
   } catch (e) { fallo(e.message); }
@@ -1466,7 +1736,7 @@ function pintarResultadosEst() {
     .concat(errores.map(([k, e]) => `<div class="celda compacta"><div class="marco error"><div class="marcador" style="color:var(--rojo)"><b>Falló</b><br><span class="peq">${esc(e.error.slice(0, 160))}</span><br><button data-olvidar="${esc(k)}" style="margin-top:6px">Quitar</button></div></div><div class="pie"><div class="texto">${esc(fecha(e.fecha))}</div></div></div>`))
     .concat(d.resultados.map((r, i) => `<div class="celda" data-resultado="${i}"><div class="marco"><img loading="lazy" src="${mini("estudio", r.archivo)}" alt=""><span class="estado e-sin">${esc(r.formato === "auto" ? "original" : r.formato)} · ${esc(r.tamano)}</span>${r.siguiendo ? '<span class="chip marca-cambio">edición</span>' : ""}</div>
       <div class="pie"><div class="id"><span>${esc(r.editar || r.siguiendo ? "Editada" : "Creada")}</span><span class="tenue" style="font-weight:400">${esc(fecha(r.fecha))}</span></div><div class="texto">${esc(r.prompt)}</div></div></div>`));
-  const html = celdas.length ? `<div class="rejilla">${celdas.join("")}</div>` : `<div class="tarjeta vacio">Aún no has creado nada en el Estudio.</div>`;
+  const html = celdas.length ? `<div class="rejilla">${celdas.join("")}</div>` : `<div class="tarjeta vacio">Aún no has creado nada aquí.</div>`;
   if (caja.dataset.html !== html) {
     caja.innerHTML = html; caja.dataset.html = html;
     $$("[data-resultado]").forEach((c) => (c.onclick = () => abrirResultadoEst(d.resultados[+c.dataset.resultado])));
@@ -1480,8 +1750,8 @@ function abrirResultadoEst(r) {
     <aside><h3 class="id" style="font-size:16px">${esc(r.editar || r.siguiendo ? "Editada" : "Creada")} · ${esc(r.formato === "auto" ? "formato original" : r.formato)} · ${esc(r.tamano)}</h3>
       <div class="suave peq">${esc(fecha(r.fecha))} · ${esc(r.modelo)}${r.segundos != null ? ` · ${esc(r.segundos)} s` : ""}</div>
       <div class="fila-flex"><button class="primario" id="r-seguir">Seguir editando</button><button id="r-entrada">Usar como entrada</button><a class="boton" href="${img("estudio", r.archivo)}" download="${esc(r.archivo)}">Descargar</a></div>
-      <div class="caja"><label for="r-destino">Guardar como referencia del programa</label><div class="fila-flex"><select id="r-destino">${Object.entries(d.destinos).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("")}</select><button id="r-guardar">Guardar</button></div>
-        <p class="peq suave" style="margin:6px 0 0">La que hubiera antes se guarda en <span class="mono">refs\\anteriores</span>.</p></div>
+      <div class="caja"><label for="r-ep">Guardar como referencia de un episodio</label>${Object.keys(d.destinos).length ? `<div class="fila-flex"><select id="r-ep" aria-label="Episodio">${Object.keys(d.destinos).map((n) => `<option value="${esc(n)}">${esc(nombreDe(n))}</option>`).join("")}</select><select id="r-destino" aria-label="Qué referencia"></select><button id="r-guardar">Guardar</button></div>
+        <p class="peq suave" style="margin:6px 0 0">Se guarda en la carpeta <span class="mono">refs</span> de ese episodio. La que hubiera antes pasa a su <span class="mono">refs\\anteriores</span>.</p>` : '<p class="peq suave" style="margin:0">Ningún episodio tiene estilo todavía.</p>'}</div>
       <details><summary>Prompt</summary><pre>${esc(r.prompt)}</pre></details>
       <details><summary>Texto enviado y adjuntos</summary><pre>${esc(r.texto_enviado)}</pre><div class="peq mono suave">${esc((r.adjuntos || []).map((a) => a.archivo).join(", ") || "sin adjuntos")}${r.siguiendo ? ` · sigue a ${esc(r.siguiendo)}` : ""}</div></details>
       ${r.texto_modelo ? `<div class="peq"><b>El modelo dijo:</b> ${esc(r.texto_modelo)}</div>` : ""}</aside></div>`;
@@ -1489,17 +1759,28 @@ function abrirResultadoEst(r) {
   $("#l-cerrar").onclick = () => dlg.close();
   $("#r-seguir").onclick = () => { leerEst(); EST.siguiendo = r.archivo; EST.modo = "editar"; EST.prompt = ""; dlg.close(); vistaEstudio().then(() => $("#est-prompt").focus()); };
   $("#r-entrada").onclick = () => { anadirAdjunto({ grupo: "estudio", archivo: r.archivo }); toast("Añadida a las imágenes adjuntas"); dlg.close(); };
+  const epSel = $("#r-ep");
+  if (!epSel) return;
+  const rellenar = () => { $("#r-destino").innerHTML = Object.entries(d.destinos[epSel.value] || {}).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join(""); };
+  if (d.destinos[EST.guardarEn]) epSel.value = EST.guardarEn;
+  epSel.onchange = () => { EST.guardarEn = epSel.value; rellenar(); };
+  rellenar();
   $("#r-guardar").onclick = async () => {
-    const destino = $("#r-destino").value, nombre = d.destinos[destino];
-    const ok = await confirmar(`¿Guardar como «${nombre}»?`, destino === "estilo" ? "<p>Se añade a las referencias de estilo.</p>" : "<p>Desde ahora el programa adjuntará esta imagen. La actual se mueve a <span class=\"mono\">refs\\anteriores</span>.</p>", "Guardar");
+    const episodio = epSel.value, destino = $("#r-destino").value, nombre = (d.destinos[episodio] || {})[destino];
+    const ok = await confirmar(`¿Guardar en ${nombreDe(episodio)} como «${nombre}»?`, destino === "estilo" ? `<p>Se añade a las referencias de estilo de ${esc(nombreDe(episodio))}.</p>` : `<p>Desde ahora ${esc(nombreDe(episodio))} adjuntará esta imagen. La que tenía se mueve a su <span class="mono">refs\\anteriores</span>. Los demás episodios no cambian.</p>`, "Guardar");
     if (!ok) return;
-    try { await api("/api/estudio/guardar-como", { grupo: "estudio", archivo: r.archivo, destino }); toast(`Guardada como ${nombre}`); refrescarEstudio(); } catch (e) { toast(e.message, true); }
+    try { await api("/api/estudio/guardar-como", { grupo: "estudio", archivo: r.archivo, destino, episodio }); toast(`Guardada en ${nombreDe(episodio)} como ${nombre}`); refrescarEstudio(); } catch (e) { toast(e.message, true); }
   };
 }
 
-/* ----------------------------------------------------------------- estilo */
+/* ------------------------------------------------ estilo (de cada episodio) */
 async function vistaEstilo() {
-  const d = await api("/api/estilo");
+  const cab = cabeceraEp(EP.d);
+  let d;
+  try { d = await api(rutaEp("estilo")); }
+  catch (e) { if (poner(cab + `<div class="aviso error"><b>No puedo leer el estilo de ${esc(EP.nombre)}.</b> ${esc(e.message)}</div>`)) enlazarCabeceraEp(); return; }
+  if (d.sin_estilo) return vistaSinEstilo(cab, d);
+  const g = d.grupos;
   const nombreBloque = { style: "STYLE", gus: "GUS", fernando: "FERNANDO", humans: "HUMANS", background: "BACKGROUND", background_sin_objetos: "BACKGROUND sin objetos", background_entorno: "BACKGROUND con entorno", solo_estilo: "SOLO ESTILO", entorno: "ENTORNO", gus_fernando: "GUS y FERNANDO", elemento_video: "ELEMENTO DEL VÍDEO", ropa_gus: "ROPA DE GUS" };
   const soloEnModo = (k) => { const m = /^(gus|fernando|humans)_(escena|primer_plano|objeto|fondo|elemento)$/.exec(k); return m ? { quien: m[1], modo: m[2] } : null; };
   const bloque = (titulo, texto, extra = "") => `<div class="bloque-texto"><h3>${titulo}${extra}</h3><pre>${esc(texto)}</pre></div>`;
@@ -1511,17 +1792,17 @@ async function vistaEstilo() {
     elemento_video: "por cada objeto o silueta del episodio que cita la escena (columna elementos)", ropa_gus: "cuando la escena cita una ropa o un disfraz de Gus del episodio" };
   const r = d.refs;
   const ref = (grupo, archivo, pie, extra = "") => `<figure><img src="${img(grupo, archivo)}?v=${encodeURIComponent((r.versiones || {})[archivo] || "")}" alt=""><figcaption>${pie}${extra}</figcaption></figure>`;
-  poner(`<div class="pila"><div><h1>Estilo</h1><p class="suave" style="margin:4px 0 0">Lo que el programa usa ahora para montar los prompts: una copia exacta de los bloques de la Guía visual del <b>${esc(d.fecha_guia)}</b>. Cuando me digas cómo quieres las imágenes, actualizo la Guía visual y este archivo, y el cambio se aplica al momento.</p>
+  poner(`${cab}<div class="pila"><div><h2 style="margin:0">Estilo del episodio</h2><p class="suave" style="margin:4px 0 0">Lo que este episodio usa para montar sus prompts: sus bloques (copia de la Guía visual del <b>${esc(d.fecha_guia)}</b>) y sus referencias. Están dentro de su carpeta, así que cambiarlos aquí no toca a los demás episodios.</p>
       <p class="tenue peq mono" style="margin:4px 0 0">${esc(d.archivo)}</p></div>
-    <div class="tarjeta pila"><h2>Referencias que se adjuntan</h2><p class="peq suave" style="margin:0">Para cambiarlas, sustituye el archivo en <span class="mono">refs\\</span> con el mismo nombre (JPG o PNG) o usa «Guardar como referencia» en el Estudio. Esta página se actualiza sola.</p><div class="refs">
-      ${r.gus_maestra ? ref("refs", r.gus_maestra, "Imagen maestra de Gus · siempre que sale Gus") : '<div class="aviso error">Falta la imagen maestra de Gus en refs.</div>'}
-      ${r.gus_hoja ? ref("refs", r.gus_hoja, `Hoja de vistas · ${r.adjuntar_hoja ? "se adjunta con Gus" : "desactivada en Ajustes"}`) : ""}
-      ${r.fernando ? ref("refs", r.fernando, "Fernando · cuando sale Fernando", d.crear.fernando ? ` <button class="enlace peq" data-crear="fernando">rehacer en el Estudio</button>` : "") : `<figure><div class="aviso peq">Aún no hay referencia de Fernando.${d.crear.fernando ? ' <button class="enlace" data-crear="fernando">Crearla en el Estudio</button>' : ""}</div></figure>`}
-      ${r.estilo.map((e) => ref("estilo", e, `Estilo${r.estilo_en_uso.includes(e) ? " · en uso" : " · no se usa (máximo alcanzado)"}`, ` <button class="enlace peq" data-quitar-estilo="${esc(e)}">quitar</button>`)).join("")}
+    <div class="tarjeta pila"><h2>Referencias que se adjuntan</h2><p class="peq suave" style="margin:0">Para cambiarlas, sustituye el archivo en <span class="mono">${esc(d.carpeta)}\\refs\\</span> con el mismo nombre (JPG o PNG) o usa «Guardar como referencia» en Imágenes. Esta página se actualiza sola.</p><div class="refs">
+      ${r.gus_maestra ? ref(g.refs, r.gus_maestra, "Imagen maestra de Gus · siempre que sale Gus") : '<div class="aviso error">Falta la imagen maestra de Gus en refs.</div>'}
+      ${r.gus_hoja ? ref(g.refs, r.gus_hoja, `Hoja de vistas · ${r.adjuntar_hoja ? "se adjunta con Gus" : "desactivada en Ajustes"}`) : ""}
+      ${r.fernando ? ref(g.refs, r.fernando, "Fernando · cuando sale Fernando", d.crear.fernando ? ` <button class="enlace peq" data-crear="fernando">rehacer en Imágenes</button>` : "") : `<figure><div class="aviso peq">Aún no hay referencia de Fernando.${d.crear.fernando ? ' <button class="enlace" data-crear="fernando">Crearla en Imágenes</button>' : ""}</div></figure>`}
+      ${r.estilo.map((e) => ref(g.estilo, e, `Estilo${r.estilo_en_uso.includes(e) ? " · en uso" : " · no se usa (máximo alcanzado)"}`, ` <button class="enlace peq" data-quitar-estilo="${esc(e)}">quitar</button>`)).join("")}
       ${r.estilo.length ? "" : '<figure><div class="aviso peq">Sin referencias de estilo: en objetos, fondos y escenas sin Gus se adjunta la imagen maestra. Cuando una escena te guste, ábrela y pulsa «Usar como referencia de estilo».</div></figure>'}
     </div></div>
-    <div class="tarjeta pila"><h2>Elementos fijos del canal</h2><p class="peq suave" style="margin:0">Salen en todos los vídeos. Se crean una vez en el Estudio (con la imagen maestra adjunta solo para el estilo) y se guardan con «Guardar como referencia». Desde entonces se adjuntan solos en las escenas que usan sus palabras${d.elementos.some((e) => e.tipo === "entorno") ? " (los entornos, también si el CSV los pide en la columna entorno)" : ""}.</p><div class="refs">
-      ${d.elementos.map((e) => `<figure>${e.archivo ? `<img src="${img("elementos", e.archivo)}?v=${encodeURIComponent(e.v)}" alt="">` : `<div class="aviso peq">Aún no hay imagen.</div>`}<figcaption><b>${esc(e.nombre)}</b> · ${e.tipo === "entorno" ? "entorno" : "objeto"} · ${e.palabras.map((w) => `«${esc(w)}»`).join(", ")}${e.tipo === "entorno" ? ` o entorno=${esc(e.id)}` : ""}<br><button class="enlace peq" data-crear-el="${esc(e.id)}">${e.archivo ? "Rehacer" : "Crear"} en el Estudio</button></figcaption></figure>`).join("") || '<p class="peq tenue">No hay elementos fijos en los bloques.</p>'}
+    <div class="tarjeta pila"><h2>Elementos fijos</h2><p class="peq suave" style="margin:0">Lo que sale en todos los vídeos de este estilo. Se crean una vez en Imágenes (con la imagen maestra adjunta solo para el estilo) y se guardan con «Guardar como referencia». Desde entonces se adjuntan solos en las escenas que usan sus palabras${d.elementos.some((e) => e.tipo === "entorno") ? " (los entornos, también si el CSV los pide en la columna entorno)" : ""}.</p><div class="refs">
+      ${d.elementos.map((e) => `<figure>${e.archivo ? `<img src="${img(g.elementos, e.archivo)}?v=${encodeURIComponent(e.v)}" alt="">` : `<div class="aviso peq">Aún no hay imagen.</div>`}<figcaption><b>${esc(e.nombre)}</b> · ${e.tipo === "entorno" ? "entorno" : "objeto"} · ${e.palabras.map((w) => `«${esc(w)}»`).join(", ")}${e.tipo === "entorno" ? ` o entorno=${esc(e.id)}` : ""}<br><button class="enlace peq" data-crear-el="${esc(e.id)}">${e.archivo ? "Rehacer" : "Crear"} en Imágenes</button></figcaption></figure>`).join("") || '<p class="peq tenue">No hay elementos fijos en los bloques.</p>'}
     </div></div>
     <div class="tarjeta pila"><h2>Bloques</h2>
       ${Object.entries(d.bloques).map(([k, v]) => { const s = soloEnModo(k); return bloque(nombreBloque[k] || (s ? `${s.quien.toUpperCase()} en ${s.modo.replace("_", " ")}` : k.toUpperCase()), v, ` <span class="suave peq" style="font-weight:400">· ${esc(usos[k] || (s ? `solo en ${s.modo.replace("_", " ")}, detrás de ${s.quien.toUpperCase()}` : ""))}</span>${d.propuestas.includes(k) ? ' <span class="estado e-pendiente">propuesta sin aprobar</span>' : ""}`); }).join("")}
@@ -1531,19 +1812,37 @@ async function vistaEstilo() {
       <h2 style="margin-top:20px">Correcciones habituales</h2><ul>${d.correcciones.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>
     <div class="tarjeta"><h2>Comprobar con la Guía visual</h2><p class="suave peq">Descarga <span class="mono">03-guia-visual.md</span> del proyecto y elígela aquí para ver si los bloques coinciden.</p>
       <input type="file" id="e-guia" accept=".md,.txt"><div id="e-resultado" style="margin-top:10px"></div></div></div>`);
-  const maestra = r.gus_maestra ? [{ grupo: "refs", archivo: r.gus_maestra, v: (r.versiones || {})[r.gus_maestra] || "" }] : [];
-  $$("[data-crear-el]").forEach((b) => (b.onclick = () => { const e = d.elementos.find((x) => x.id === b.dataset.crearEl); abrirEnEstudio(e.prompt, e.formato, maestra); }));
-  $$("[data-crear]").forEach((b) => (b.onclick = () => abrirEnEstudio(d.crear[b.dataset.crear], "1:1", maestra)));
-  $$("[data-quitar-estilo]").forEach((b) => (b.onclick = async () => { try { await api("/api/estilo/quitar", { archivo: b.dataset.quitarEstilo }); toast("Referencia quitada"); vistaEstilo(); } catch (e) { toast(e.message, true); } }));
-  const vigilar = async () => { const n = await api("/api/estilo"); if (n.firma !== d.firma) { toast("Referencias o bloques actualizados"); vistaEstilo(); } else programar(vigilar, 3000); };
+  enlazarCabeceraEp();
+  const maestra = r.gus_maestra ? [{ grupo: g.refs, archivo: r.gus_maestra, v: (r.versiones || {})[r.gus_maestra] || "" }] : [];
+  $$("[data-crear-el]").forEach((b) => (b.onclick = () => { const e = d.elementos.find((x) => x.id === b.dataset.crearEl); abrirEnEstudio(e.prompt, e.formato, maestra, d.nombre); }));
+  $$("[data-crear]").forEach((b) => (b.onclick = () => abrirEnEstudio(d.crear[b.dataset.crear], "1:1", maestra, d.nombre)));
+  $$("[data-quitar-estilo]").forEach((b) => (b.onclick = async () => { try { await api(rutaEp("estilo-quitar"), { archivo: b.dataset.quitarEstilo }); toast("Referencia quitada"); vistaEstilo(); } catch (e) { toast(e.message, true); } }));
+  const vigilar = async () => { const n = await api(rutaEp("estilo")); if (n.firma !== d.firma) { toast("Referencias o bloques actualizados"); vistaEstilo(); } else programar(vigilar, 3000); };
   programar(vigilar, 3000);
   $("#e-guia").onchange = async () => {
     const f = $("#e-guia").files[0]; if (!f) return;
-    const r2 = await api("/api/estilo/comprobar", { texto: await f.text() });
+    const r2 = await api(rutaEp("estilo-comprobar"), { texto: await f.text() });
     const malos = r2.resultado.filter((x) => x.estado === "distinto");
     $("#e-resultado").innerHTML = `<div class="aviso ${malos.length ? "error" : "ok"}">${malos.length ? `<b>${plural(malos.length, "bloque no coincide", "bloques no coinciden")}</b> con la Guía: ${malos.map((m) => esc(m.nombre)).join(", ")}. Pídeme que actualice los bloques.` : "<b>Todo coincide con la Guía visual.</b>"}
       <ul>${r2.resultado.map((x) => `<li class="peq">${x.estado === "ok" ? "✓" : x.estado === "propuesta" ? "○" : "✗"} ${esc(x.nombre)}${x.estado === "propuesta" ? " (propuesta, aún no está en la Guía)" : ""}</li>`).join("")}</ul></div>`;
   };
+}
+// Un episodio sin estilo: se le copia el de otro (o se ponen a mano sus archivos, y la página lo ve sola).
+function vistaSinEstilo(cab, d) {
+  poner(`${cab}<div class="pila" style="max-width:860px">
+    <div class="tarjeta pila"><h2>Este episodio todavía no tiene estilo</h2>
+      <p style="margin:0">El estilo son las referencias (imagen maestra, hoja de vistas, Fernando, referencias de estilo y elementos fijos) y los bloques de prompt con los que se montan sus imágenes. Cada episodio lleva el suyo dentro de su carpeta.</p>
+      ${d.con_estilo.length ? `<div class="fila-flex"><label for="es-desde" style="margin:0">Copiar el estilo de</label><select id="es-desde">${d.con_estilo.map((n) => `<option value="${esc(n)}">${esc(n === "biblioteca" ? "Biblioteca" : n)}</option>`).join("")}</select><button class="primario" id="es-copiar">Copiar</button></div>
+        <p class="peq suave" style="margin:0">Se copian sus bloques y sus referencias (sin las versiones anteriores). Después puedes cambiarlos solo en este episodio.</p>` : '<p class="peq suave" style="margin:0">Ningún otro episodio tiene estilo para copiarlo.</p>'}
+      <p class="peq suave" style="margin:0">También puedes ponerlo a mano: copia <span class="mono">bloques-prompt.toml</span> y la carpeta <span class="mono">refs</span> dentro de <span class="mono">${esc(d.carpeta)}</span>. Esta página lo detecta sola.</p></div></div>`);
+  enlazarCabeceraEp();
+  const b = $("#es-copiar");
+  if (b) b.onclick = async () => {
+    try { await api(rutaEp("copiar-estilo"), { desde: $("#es-desde").value }); toast("Estilo copiado"); await cargarEp(); refrescarGlobal(); vistaEstilo(); }
+    catch (e) { toast(e.message, true); }
+  };
+  const vigilar = async () => { const n = await api(rutaEp("estilo")); if (!n.sin_estilo) { toast("El episodio ya tiene estilo"); await cargarEp(); vistaEstilo(); } else programar(vigilar, 3000); };
+  programar(vigilar, 3000);
 }
 
 /* ---------------------------------------------------------------- ajustes */
@@ -1601,15 +1900,15 @@ async function vistaAjustes() {
   $("#a-probar").onclick = async () => {
     const res = $("#a-probar-res");
     try {
-      const antes = (await api("/api/lab")).pruebas.length;
+      const antes = (await api("/api/estudio")).resultados.length;
       await api("/api/probar-clave", {}); res.innerHTML = '<span class="girando" style="display:inline-block;width:14px;height:14px;border-width:2px;margin:0 6px -2px 0"></span>Probando…';
       const mia = vista;
       const mirar = async () => {
         if (mia !== vista) return;
-        const l = await api("/api/lab");
+        const l = await api("/api/estudio");
         if (Object.keys(l.trabajos).length) return setTimeout(mirar, 2000);
         const err = Object.values(l.errores).pop();
-        if (l.pruebas.length > antes) res.innerHTML = `<span style="color:var(--salvia-osc)"><b>✓ Funciona.</b></span> <a href="#/lab">Ver la imagen en el Laboratorio</a>`;
+        if (l.resultados.length > antes) res.innerHTML = `<span style="color:var(--salvia-osc)"><b>✓ Funciona.</b></span> <a href="#/imagenes">Ver la imagen en Imágenes</a>`;
         else res.innerHTML = `<span style="color:var(--rojo)"><b>Falló:</b> ${esc(err ? err.error : "sin respuesta")}</span>`;
       };
       setTimeout(mirar, 2000);

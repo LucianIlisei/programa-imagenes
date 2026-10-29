@@ -1,6 +1,6 @@
 # Programa de imágenes — 21 Days In
 
-Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho). La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.6.1** (`programa/__init__.py`).
+Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.7.0** (`programa/__init__.py`).
 
 ## Cómo trabajar con el creador
 
@@ -13,9 +13,10 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 
 1. **La clave de la API:** nunca leas, enseñes, copies ni subas `.env`. Tampoco `plantilla-clave.txt` con datos reales.
 2. **No gastes dinero:** no hagas llamadas reales a Gemini (generar, corregir, Laboratorio, Estudio o «Generar una imagen de prueba») salvo que el creador lo pida en ese momento. Para probar, usa las pruebas automáticas (cliente falso) o `herramientas/demo_sin_gastar.py`. «Comprobar la clave» es gratis.
-3. **Sus datos son trabajo real:** `episodios/*/imagenes`, `estado.json`, `exportadas/`, `refs/`, `pruebas/`, `estudio/`, `config.toml`, `ajuste-gasto.json` y `cambio.json`. No los borres, no los sobrescribas y no los «limpies» sin preguntar. Las versiones de las imágenes nunca se borran.
-4. **Prompts:** el texto de `bloques-prompt.toml` es una copia exacta de la sección «Prompt base para imágenes» de `docs-proyecto/03-guia-visual.md`. Antes de cambiar un prompt: enseña la propuesta y espera a que la apruebe. Al aplicarla:
+3. **Sus datos son trabajo real:** `episodios/*/imagenes`, `estado.json`, `exportadas/`, `episodios/*/refs`, `episodios/*/bloques-prompt.toml`, `episodios/*/laboratorio`, `episodios/*/episodio.json`, `refs/`, `pruebas/`, `estudio/`, `config.toml`, `ajuste-gasto.json` y `cambio.json`. No los borres, no los sobrescribas y no los «limpies» sin preguntar. Las versiones de las imágenes nunca se borran.
+4. **Prompts:** el texto de `bloques-prompt.toml` (el de la raíz) es una copia exacta de la sección «Prompt base para imágenes» de `docs-proyecto/03-guia-visual.md`. Desde la 0.7 cada episodio usa su copia (`episodios/<ep>/bloques-prompt.toml`), que salió de esa. Antes de cambiar un prompt: enseña la propuesta y espera a que la apruebe. Al aplicarla:
    - cambia a la vez `bloques-prompt.toml`, `docs-proyecto/03-guia-visual.md` y `tests/fixtures/03-guia-visual-prompt-base.md`, que tiene que coincidir con la Guía;
+   - pregúntale a qué episodios se aplica y cambia también su `bloques-prompt.toml`;
    - pon una fecha nueva en `fecha_guia`;
    - y dale de 3 a 5 pruebas para el Laboratorio, cada una con su tipo de imagen y su color de la paleta.
 5. **Windows del creador:** el Control inteligente de aplicaciones bloquea `pydantic_core`, así que **nada de SDK de Google** (`google-genai`) ni de dependencias compiladas nuevas. Hoy la única dependencia es **Pillow**. La web va con `ThreadingHTTPServer` de la biblioteca estándar y la conexión con Gemini es HTTPS a mano (`programa/gemini.py`). Python 3.12 o posterior (él tiene el 3.15). Las rutas son de Windows: usa `pathlib`.
@@ -26,9 +27,9 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 - Abrir el programa: doble clic en `imagenes.bat` (instala `.venv` la primera vez y abre http://127.0.0.1:8765). La ventana negra tiene que quedarse abierta.
 - **Cambios en `galeria.html`:** basta con F5 en el navegador, porque la página se lee en cada petición.
 - **Cambios en Python:** hay que cerrar la ventana negra y abrir otra vez `imagenes.bat`. Una versión nueva cierra sola la anterior.
-- Pruebas (sin gastar; hoy son 78): `.venv\Scripts\python -m unittest discover -s tests -q`
+- Pruebas (sin gastar; hoy son 80): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
 - JavaScript: si hay Node, saca los `<script>` de `galeria.html` a un archivo y pásale `node --check`.
-- Probar la web a mano sin gastar: `.venv\Scripts\python herramientas\demo_sin_gastar.py`. Trabaja sobre una copia de los datos en `%TEMP%`, usa el puerto 8799 y un Gemini falso.
+- Probar la web a mano sin gastar: `.venv\Scripts\python herramientas\demo_sin_gastar.py`. Trabaja sobre una copia de los datos en `%TEMP%`, usa el puerto 8799 y un Gemini falso. Para que el navegador lea el HTML nuevo, recarga de verdad (cambiar solo el `#` no recarga).
 - Si algo falla al arrancar: `diagnostico.bat`, que escribe `diagnostico.txt`.
 
 ## Mapa del código
@@ -36,11 +37,16 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 ```
 imagenes.py            arranque (web) y orden «comprobar-guia»
 bloques-prompt.toml    bloques, plantillas por modo, palabras que activan cada bloque, elementos fijos,
-                       correcciones habituales y paleta del Laboratorio (copia de la Guía visual)
+                       correcciones habituales y paleta del Laboratorio (copia de la Guía visual de
+                       21 Days In; cada episodio tiene la suya)
 programa/
   galeria.py           servidor web: clase App (toda la lógica de las páginas) y rutas
-                       (GET en do_GET; POST en los diccionarios rutas_post y acciones_ep,
-                       este último para /api/ep/<nombre>/<acción>).
+                       (GET en do_GET: /api/ep/<n>, /api/ep/<n>/lab y /api/ep/<n>/estilo; POST en los
+                       diccionarios rutas_post y acciones_ep, este último para /api/ep/<nombre>/<acción>,
+                       también lab-prompt, lab-generar, copiar-estilo, datos…).
+                       App.cfg_de(ep) = los ajustes con el estilo y el Laboratorio del episodio
+                       (Config.para_episodio). Grupos de imágenes de un episodio: «refs:ep01»,
+                       «estilo:ep01», «elementos:ep01» y «lab:ep01» (carpeta_de).
                        Seguridad: solo peticiones locales con la cabecera X-21DaysIn
   plantillas/galeria.html   TODA la interfaz: una sola página en JS sin librerías (ver «Interfaz»)
   generar.py           monta los prompts (montar), genera, corrige y sube escenas; plan() da el estado
@@ -48,7 +54,9 @@ programa/
   prompts.py           lee bloques-prompt.toml (Bloques) y construye el texto del prompt
   escenas.py           lee el CSV de escenas (leer_escenas → Fila) y sus avisos
   guion.py             lee guion-epNN.csv (plano a plano, solo para leer la historia al revisar)
-  episodios.py         carpeta de un episodio, estado.json (actual, aprobada, redo), esperas
+  episodios.py         carpeta de un episodio, estado.json (actual, aprobada, redo), esperas;
+                       episodio.json (canal, título), copiar_estilo y migrar_estilo_por_episodio
+                       (una sola vez, con la marca episodios/.estilo-por-episodio)
   trabajos.py          cola y hilos de generación en segundo plano (Gestor)
   gemini.py            HTTPS a la Interactions API, reintentos y errores (ErrorFatal, ErrorPeticion)
   estudio.py           página Estudio (sin reglas del canal); leer_subida() valida imágenes subidas
@@ -63,11 +71,12 @@ docs-proyecto/         copias de los documentos del proyecto de claude.ai (ver m
 
 ## Interfaz (`programa/plantillas/galeria.html`)
 
+- Menú lateral (`#lateral`, se contrae con `#plegar`; en el móvil es una barra arriba): Episodios, Imágenes y, abajo, lo gastado, Ajustes y el tema.
 - Una página con rutas por `#`:
-  - `#/` episodios;
-  - `#/ep/<nombre>/<paso>`, con los pasos `prompts`, `revision`, `storyboard`, `redo` y `exportar`;
-  - `#/lab`, `#/estudio`, `#/estilo` y `#/ajustes`.
-- `pintar()` elige la vista. `poner(html)` solo cambia el DOM si el HTML es distinto, porque las vistas se repintan con un sondeo (`programar()`, cada 2–15 s). Por eso, lo que el creador escribe va en diálogos (`<dialog>`) o en elementos que no se repintan.
+  - `#/` episodios (cifras, buscador, filtros y tabla; `pintarInicio()` repinta por partes con `ponerEn`);
+  - `#/ep/<nombre>/<paso>`, con los pasos `prompts`, `revision`, `storyboard`, `redo` y `exportar`, y las herramientas del episodio `lab` (`vistaLab`) y `estilo` (`vistaEstilo`); la cabecera es `cabeceraEp(d)`;
+  - `#/imagenes` (el Estudio; `#/estudio` también vale) y `#/ajustes`. `#/lab` y `#/estilo` llevan a `#/`.
+- `pintar()` elige la vista. `poner(html)` solo cambia el DOM si el HTML es distinto, porque las vistas se repintan con un sondeo (`programar()`, cada 2–15 s). Por eso, lo que el creador escribe va en diálogos (`<dialog>`) o en elementos que no se repintan (`ponerEn(sel, html)` repinta solo una parte).
 - `api(ruta, cuerpo)` hace las peticiones. `accion(nombre, datos, mensaje)` llama a las acciones de un episodio y refresca.
 - Visor de imágenes: `#visor`, con `abrirVisor(id)` y `actualizarVisor()`. Diálogo común de Editar, Regenerar y Editar el prompt: `#d-accion`, con `abrirAccion()`.
 - **Colores, siempre con las variables del tema** (`--fondo`, `--papel`, `--tinta`, `--suave`, `--linea`, `--salvia-osc`, `--ambar`, `--hueco`, `--campo`, `--sobre-tinta`, `--sobre-salvia`…), nunca con hex sueltos:
@@ -88,7 +97,8 @@ docs-proyecto/         copias de los documentos del proyecto de claude.ai (ver m
   - `tipo` en el `.json`: `nueva`, `derivada`, `correccion`, `subida` o `prueba`.
   - Otros campos: `prompt`, `prompt_editado`, `instruccion`, `referencias`, `uso` (tokens), `coste_estimado_usd`, `interaction_id` y `origen` (`laboratorio:…`, `subida:…`).
 - **`estado.json`**, por escena: `actual` (la versión en uso), `aprobada` y `redo` (está en la Redo list hasta que se aprueba).
-- Referencias en `refs/`: `gus-master`, `gus-turnaround`, `fernando`, `estilo/`, `elementos/` (mochila, salón, móvil) y `anteriores/`.
+- Referencias de cada episodio en `episodios/<ep>/refs/`: `gus-master`, `gus-turnaround`, `fernando`, `estilo/`, `elementos/` (mochila, salón, móvil) y `anteriores/`. Las de `refs/` (raíz) son las comunes de antes de la 0.7: se quedan como copia y la web ya no las usa.
+- `episodios/<ep>/episodio.json`: `canal` y `titulo`. Sin `bloques-prompt.toml` en su carpeta, un episodio está «sin estilo» y no se genera.
 - API de Gemini: modelo `gemini-nano-banana-2.1`.
   - Admite 14 imágenes por petición: hasta 4 de personajes y 10 de objetos.
   - Imágenes en JPEG.
@@ -136,5 +146,6 @@ El canal se organiza en un proyecto de claude.ai con varios chats (Guiones, Voz,
   - Composición fija y prompt base.
   - Ojo: las fotos de la ESA no valen para la miniatura.
   - Pregúntale qué quiere exactamente antes de construirla.
+- **Gran cambio de la web** (pedido el 29/10/2026, con capturas de otra web como referencia): la 0.7.0 es la primera parte. El creador irá mandando más puntos. Importar estilos de otros canales: lo decidirá él.
 - El resto, en la ficha 06, apartado «Pendiente».
-- No hay git todavía. Propónle, una vez, hacer `git init` y un primer commit, para poder volver atrás. `.gitignore` ya deja fuera `.env`, `.venv`, imágenes, pruebas, estudio y archivos de estado.
+- Git desde el 29/10/2026 (Git está en `C:\Program Files\Git\cmd\git.exe`, quizá fuera del PATH), con el repositorio privado `LucianIlisei/programa-imagenes` en GitHub (rama `main`). Haz un commit por cambio que llegue al creador; súbelo (`git push`) solo si te lo pide. `.gitignore` deja fuera `.env`, `.venv`, imágenes, Laboratorios, pruebas, estudio y archivos de estado.

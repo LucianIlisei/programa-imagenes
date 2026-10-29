@@ -36,7 +36,7 @@ def web(args) -> int:
         print(f"La web ya estaba abierta (en otra ventana negra): {url}")
         return 0
     print()
-    print(f"  21 Days In · Programa de imágenes v{VERSION}")
+    print(f"  Imágenes-Lucian v{VERSION}")
     print(f"  Abierto en {url}")
     print("  Deja esta ventana abierta mientras lo usas. Para cerrarlo, ciérrala o pulsa Ctrl+C.")
     print()

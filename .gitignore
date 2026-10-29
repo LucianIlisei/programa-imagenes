@@ -8,6 +8,10 @@ episodios/*/imagenes/
 episodios/*/exportadas/
 episodios/*/estado.json
 episodios/*/errores.log
+episodios/*/laboratorio/
+episodios/.estilo-por-episodio
+refs/**/.miniaturas/
+episodios/*/refs/**/.miniaturas/
 pruebas/
 estudio/
 cambio.json

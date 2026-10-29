@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title 21 Days In - Programa de imagenes
+title Imagenes-Lucian
 if exist "abrir-galeria.bat" del /q "abrir-galeria.bat" >nul 2>nul
 if not exist ".venv\Scripts\python.exe" (
   call "%~dp0instalar.bat" auto

@@ -112,6 +112,13 @@ def bloques():
     return prompts.cargar(RAIZ / "bloques-prompt.toml")
 
 
+def dar_estilo(cfg: Config, carpeta: Path) -> None:
+    """Desde la 0.7 cada episodio lleva su estilo: le copia el de 21 Days In del entorno de pruebas."""
+    if not (carpeta / "bloques-prompt.toml").exists():
+        shutil.copytree(cfg.raiz / "refs", carpeta / "refs", dirs_exist_ok=True)
+        shutil.copy(cfg.raiz / "bloques-prompt.toml", carpeta / "bloques-prompt.toml")
+
+
 # --------------------------------------------------------------------------
 class PruebaPrompts(unittest.TestCase):
     def test_bloques_identicos_a_la_guia(self):
@@ -222,6 +229,53 @@ class PruebaEpisodios(unittest.TestCase):
         self.assertTrue((cfg.carpeta_episodios / "ep07" / "escenas-ep07.csv").exists())
         self.assertFalse((tmp / "biblioteca").exists())
         self.assertEqual(len(hechos), 3)
+
+    def test_leer_json_reintenta_si_windows_lo_bloquea(self):
+        from programa.archivos import leer_json
+
+        ruta = Path(tempfile.mkdtemp()) / "a.json"
+        ruta.write_text('{"x": 1}', encoding="utf-8")
+        original, fallos = Path.read_text, [PermissionError(13, "denegado")] * 2
+
+        def leer(self, *a, **k):
+            if fallos:
+                raise fallos.pop()
+            return original(self, *a, **k)
+
+        with unittest.mock.patch.object(Path, "read_text", leer):
+            self.assertEqual(leer_json(ruta), {"x": 1})
+
+    def test_estilo_por_episodio(self):
+        from programa.episodios import copiar_estilo, migrar_estilo_por_episodio
+
+        tmp, cfg = entorno()
+        (tmp / "refs" / "anteriores").mkdir()
+        (tmp / "refs" / "anteriores" / "vieja.jpg").write_bytes(b"x")
+        ep01 = cfg.carpeta_episodios / "ep01"
+        hechos = migrar_estilo_por_episodio(cfg)
+        self.assertEqual(len(hechos), 2)  # ep01 y biblioteca
+        self.assertTrue((ep01 / "refs" / "gus-master.jpg").exists())
+        self.assertFalse((ep01 / "refs" / "anteriores").exists())  # las versiones viejas se quedan donde estaban
+        self.assertEqual((ep01 / "bloques-prompt.toml").read_bytes(), (tmp / "bloques-prompt.toml").read_bytes())
+        self.assertEqual(abrir_episodio(cfg, "ep01").datos["canal"], "21 Days In")
+        self.assertTrue((tmp / "refs" / "gus-master.jpg").exists())  # no se borra nada
+        # solo una vez: un episodio que llega después no recibe el estilo de 21 Days In
+        (cfg.carpeta_episodios / "ep05").mkdir()
+        shutil.copy(CSV_EP01, cfg.carpeta_episodios / "ep05" / "escenas-ep05.csv")
+        self.assertEqual(migrar_estilo_por_episodio(cfg), [])
+        ep05 = abrir_episodio(cfg, "ep05")
+        self.assertFalse(ep05.tiene_estilo)
+        # copiar el estilo de otro episodio, sin sustituir nunca uno que ya tenga
+        copiar_estilo(ep01, ep05.carpeta)
+        self.assertTrue(ep05.tiene_estilo)
+        with self.assertRaises(ValueError):
+            copiar_estilo(ep01, ep05.carpeta)
+        # y cada episodio adjunta sus referencias
+        cfg05 = cfg.para_episodio(ep05.carpeta)
+        self.assertEqual(cfg05.gus_maestra, ep05.carpeta / "refs" / "gus-master.jpg")
+        self.assertEqual(cfg05.carpeta_pruebas, ep05.carpeta / "laboratorio")
+        m = montar(cfg05, "escena", "Gus waving", "#D5E8C8")
+        self.assertEqual(m.refs[0], ep05.carpeta / "refs" / "gus-master.jpg")
 
     def test_crear_desde_la_web(self):
         tmp, cfg = entorno()
@@ -550,7 +604,7 @@ class PruebaWeb(unittest.TestCase):
     def test_flujo_completo(self):
         codigo, html = self.pedir("/")
         self.assertEqual(codigo, 200)
-        self.assertIn(b"21 Days In", html)
+        self.assertIn("Imágenes-Lucian".encode(), html)
         _, inicio = self.pedir("/api/inicio")
         self.assertEqual([e["nombre"] for e in inicio["episodios"]], ["ep01", "biblioteca"])
         _, d = self.pedir("/api/ep/ep01")
@@ -612,11 +666,12 @@ class PruebaWeb(unittest.TestCase):
         self.assertEqual((estados["E09-001"], estados["E09-006"]), ("pendiente", "espera"), errores)
         _, r = self.pedir("/api/ep/ep09/aprobar", {"id": "E09-001"})
         self.assertEqual(r["siguientes"], ["E09-006"])
-        _, est = self.pedir("/api/estilo")
+        _, est = self.pedir("/api/ep/ep09/estilo")
         self.assertEqual([e["id"] for e in est["elementos"]], ["mochila", "salon", "movil"])
         self.assertIn("fernando", est["crear"])
+        self.assertEqual(est["grupos"]["elementos"], "elementos:ep09")
         _, estudio = self.pedir("/api/estudio")
-        self.assertIn("elemento:salon", estudio["destinos"])
+        self.assertIn("elemento:salon", estudio["destinos"]["ep09"])
 
     def test_errores_del_estudio_en_su_carpeta(self):
         self.app._registrar("estudio", "S1", "prueba")
@@ -642,24 +697,31 @@ class PruebaWeb(unittest.TestCase):
         self.assertIn('moneda = "USD"', (self.cfg.raiz / "config.toml").read_text(encoding="utf-8"))
 
     def test_laboratorio_ajustes_y_nuevo(self):
-        _, r = self.pedir("/api/lab/prompt", {"modo": "escena", "fondo_hex": "#1F2838", "escena_en": "Gus and Fernando"})
+        # el estilo de antes (común) se ha copiado a cada episodio
+        self.assertTrue((self.cfg.carpeta_episodios / "ep01" / "bloques-prompt.toml").exists())
+        self.assertTrue((self.cfg.carpeta_episodios / "ep01" / "refs" / "gus-master.jpg").exists())
+        self.assertTrue(any("ep01" in m for m in self.app.migracion))
+        _, r = self.pedir("/api/ep/ep01/lab-prompt", {"modo": "escena", "fondo_hex": "#1F2838", "escena_en": "Gus and Fernando"})
         self.assertIn("FERNANDO", r["bloques"])
         self.assertTrue(any("Fernando" in a for a in r["avisos"]))
-        self.pedir("/api/lab/generar", {"modo": "escena", "fondo_hex": "#1F2838", "escena_en": "Gus waving", "tamano": "1K"})
+        self.pedir("/api/ep/ep01/lab-generar", {"modo": "escena", "fondo_hex": "#1F2838", "escena_en": "Gus waving", "tamano": "1K"})
         for _ in range(100):
-            _, lab = self.pedir("/api/lab")
-            if lab["pruebas"]:
+            _, lab = self.pedir("/api/ep/ep01/lab")
+            if lab["pruebas"] and not lab["trabajos"]:
                 break
             time.sleep(0.05)
         self.assertEqual(len(lab["pruebas"]), 1)
-        archivo = lab["pruebas"][0]["archivo"]
-        self.assertEqual(self.pedir("/api/lab/estilo", {"archivo": archivo})[0], 200)
-        self.assertEqual(self.pedir("/api/lab/fernando", {"archivo": archivo})[0], 200)
-        _, estilo = self.pedir("/api/estilo")
+        archivo, grupo = lab["pruebas"][0]["archivo"], lab["pruebas"][0]["grupo"]
+        self.assertEqual(self.pedir(f"/mini/{grupo}/{archivo}")[0], 200)
+        self.assertEqual(self.pedir("/api/ep/ep01/estilo", {"grupo": grupo, "archivo": archivo})[0], 200)
+        self.assertEqual(self.pedir("/api/ep/ep01/fernando", {"grupo": grupo, "archivo": archivo})[0], 200)
+        self.assertEqual(self.pedir("/api/ep/ep01/estilo", {"grupo": "estudio", "archivo": archivo})[0], 400)
+        _, estilo = self.pedir("/api/ep/ep01/estilo")
         self.assertEqual(len(estilo["refs"]["estilo"]), 1)
         self.assertEqual(estilo["refs"]["fernando"], "fernando.png")
-        _, r = self.pedir("/api/lab/prompt", {"modo": "objeto", "fondo_hex": "#D5E8C8", "escena_en": "a golden chocolate bar"})
-        self.assertTrue(r["referencias"][0].startswith("pruebas-"))
+        _, r = self.pedir("/api/ep/ep01/lab-prompt", {"modo": "objeto", "fondo_hex": "#D5E8C8", "escena_en": "a golden chocolate bar"})
+        self.assertTrue(r["referencias"][0].startswith("laboratorio-"))
+        self.assertFalse((self.cfg.raiz / "refs" / "fernando.png").exists())  # lo común no se toca
         # ajustes
         self.assertEqual(self.pedir("/api/ajustes", {"tamano": "8K"})[0], 400)
         self.assertEqual(self.pedir("/api/ajustes", {"tamano": "1K", "paralelo": 3})[0], 200)
@@ -668,12 +730,33 @@ class PruebaWeb(unittest.TestCase):
         self.assertAlmostEqual(d["precio"], 0.0336)
         # añadir episodio desde la web
         texto = CSV_EP01.read_text(encoding="utf-8").replace("E01-", "E02-")
-        codigo, r = self.pedir("/api/episodios/nuevo", {"nombre": "ep02", "archivo": "escenas-ep02.csv", "texto": texto})
+        codigo, r = self.pedir("/api/episodios/nuevo", {"nombre": "ep02", "archivo": "escenas-ep02.csv", "texto": texto,
+                                                         "canal": "Otro canal", "titulo": "El segundo"})
         self.assertEqual((codigo, r["escenas"]), (200, 79))
         self.assertEqual(self.pedir("/api/episodios/nuevo", {"nombre": "../x", "archivo": "a.csv", "texto": texto})[0], 400)
         _, inicio = self.pedir("/api/inicio")
         self.assertEqual([e["nombre"] for e in inicio["episodios"]], ["ep01", "ep02", "biblioteca"])
-        _, comp = self.pedir("/api/estilo/comprobar", {"texto": GUIA.read_text(encoding="utf-8")})
+        ep02 = inicio["episodios"][1]
+        self.assertEqual((ep02["canal"], ep02["titulo"], ep02["sin_estilo"]), ("Otro canal", "El segundo", True))
+        self.assertEqual(inicio["canales"], ["21 Days In", "Otro canal"])
+        # sin estilo no se genera; se le copia el de otro episodio
+        _, d = self.pedir("/api/ep/ep02")
+        self.assertIn("ep01", d["con_estilo"])
+        self.assertTrue(d["sin_estilo"])
+        self.assertEqual(self.pedir("/api/ep/ep02/generar", {})[0], 400)
+        self.assertEqual(self.pedir("/api/ep/ep02/copiar-estilo", {"desde": "ep01"})[0], 200)
+        self.assertEqual(self.pedir("/api/ep/ep02/copiar-estilo", {"desde": "ep01"})[0], 400)  # no sustituye
+        _, d = self.pedir("/api/ep/ep02")
+        self.assertNotIn("sin_estilo", d)
+        self.assertEqual(self.pedir("/api/ep/ep02/datos", {"canal": "21 Days In", "titulo": "Dos"})[0], 200)
+        _, inicio = self.pedir("/api/inicio")
+        self.assertEqual(inicio["canales"], ["21 Days In"])
+        # un episodio nuevo puede traer ya el estilo de otro
+        codigo, r = self.pedir("/api/episodios/nuevo", {"nombre": "ep04", "archivo": "escenas-ep04.csv", "estilo_de": "ep01",
+                                                         "texto": texto.replace("E02-", "E04-")})
+        self.assertEqual(codigo, 200, r)
+        self.assertTrue((self.cfg.carpeta_episodios / "ep04" / "refs" / "gus-master.jpg").exists())
+        _, comp = self.pedir("/api/ep/ep01/estilo-comprobar", {"texto": GUIA.read_text(encoding="utf-8")})
         self.assertFalse([x for x in comp["resultado"] if x["estado"] == "distinto"])
         # Estudio desde la web
         b = io.BytesIO()
@@ -681,8 +764,10 @@ class PruebaWeb(unittest.TestCase):
         _, sub = self.pedir("/api/estudio/subir", {"nombre": "a.png", "datos": base64.b64encode(b.getvalue()).decode()})
         self.assertEqual(sub["grupo"], "entradas")
         self.assertEqual(self.pedir("/api/estudio/generar", {"prompt": "x", "adjuntos": [{"grupo": "../..", "archivo": "config.toml"}]})[0], 400)
-        codigo, _ = self.pedir("/api/estudio/generar", {"prompt": "Edit it", "editar": True, "formato": "1:1",
-                                                         "adjuntos": [{"grupo": "entradas", "archivo": sub["archivo"]}, {"grupo": "refs", "archivo": "gus-master.jpg"}]})
+        self.assertEqual(self.pedir("/api/estudio/generar", {"prompt": "x", "estilo_canal": True})[0], 400)  # ¿de qué episodio?
+        codigo, _ = self.pedir("/api/estudio/generar", {"prompt": "Edit it", "editar": True, "formato": "1:1", "estilo_canal": True,
+                                                         "estilo_ep": "ep01",
+                                                         "adjuntos": [{"grupo": "entradas", "archivo": sub["archivo"]}, {"grupo": "refs:ep01", "archivo": "gus-master.jpg"}]})
         self.assertEqual(codigo, 200)
         for _ in range(100):
             _, est = self.pedir("/api/estudio")
@@ -691,12 +776,20 @@ class PruebaWeb(unittest.TestCase):
             time.sleep(0.05)
         self.assertEqual(len(est["resultados"]), 1)
         self.assertEqual([a["archivo"] for a in est["resultados"][0]["adjuntos"]], [sub["archivo"], "gus-master.jpg"])
-        self.assertTrue(any(r["etiqueta"] == "Imagen maestra de Gus" for r in est["refs"]))
-        _, g = self.pedir("/api/estudio/guardar-como", {"grupo": "estudio", "archivo": est["resultados"][0]["archivo"], "destino": "gus_hoja"})
+        self.assertTrue(any(r["etiqueta"] == "Imagen maestra de Gus" and r["ep"] == "ep01" for r in est["refs"]))
+        self.assertIn("felt-tip", est["estilos"]["ep01"])
+        self.assertIn("felt-tip", est["resultados"][0]["texto_enviado"])
+        resultado = est["resultados"][0]["archivo"]
+        self.assertEqual(self.pedir("/api/estudio/guardar-como", {"grupo": "estudio", "archivo": resultado, "destino": "gus_hoja"})[0], 400)
+        _, g = self.pedir("/api/estudio/guardar-como", {"grupo": "estudio", "archivo": resultado, "destino": "gus_hoja", "episodio": "ep01"})
         self.assertEqual(g["archivo"], "gus-turnaround.png")
-        _, estilo = self.pedir("/api/estilo")
+        _, estilo = self.pedir("/api/ep/ep01/estilo")
         self.assertEqual(estilo["refs"]["gus_hoja"], "gus-turnaround.png")
         self.assertIn("gus-turnaround.png", estilo["refs"]["versiones"])
+        self.assertTrue((self.cfg.carpeta_episodios / "ep01" / "refs" / "anteriores").is_dir())
+        self.assertTrue((self.cfg.raiz / "refs" / "gus-turnaround.jpg").exists())  # lo común no se toca
+        # «Generar una imagen de prueba» de Ajustes va al Estudio
+        self.assertEqual(self.pedir("/api/probar-clave", {})[0], 200)
 
 
 class PruebaEstudio(unittest.TestCase):
@@ -876,6 +969,7 @@ def episodio_con_entornos(cfg, texto=CSV_ENTORNOS):
     carpeta = cfg.carpeta_episodios / "ep09"
     carpeta.mkdir(parents=True, exist_ok=True)
     (carpeta / "escenas-ep09.csv").write_text(texto, encoding="utf-8")
+    dar_estilo(cfg, carpeta)
     return abrir_episodio(cfg, "ep09")
 
 
@@ -1080,6 +1174,7 @@ def episodio_con_elementos(cfg, texto=CSV_ELEMENTOS):
     carpeta = cfg.carpeta_episodios / "ep08"
     carpeta.mkdir(parents=True, exist_ok=True)
     (carpeta / "escenas-ep08.csv").write_text(texto, encoding="utf-8")
+    dar_estilo(cfg, carpeta)
     return abrir_episodio(cfg, "ep08")
 
 
@@ -1276,43 +1371,49 @@ class PruebaElementosDelVideo(unittest.TestCase):
         self.fail("no termina")
 
     def test_laboratorio_con_una_fila_del_episodio(self):
-        from programa.galeria import App, LAB
+        from programa.galeria import App, grupo_lab
 
         app = App(self.cfg, cliente=self.cli, aviso=nada, dormir=nada, abrir_carpeta=nada)
         episodio_con_elementos(self.cfg)
-        lab = app.laboratorio()
-        ep08 = next(e for e in lab["episodios"] if e["nombre"] == "ep08")
-        ids = [f["id"] for f in ep08["filas"]]
+        lab = app.laboratorio("ep08")
+        ids = [f["id"] for f in lab["filas"]]
         self.assertIn("E08-O02", ids)
         self.assertNotIn("E08-005", ids)  # las «same shot as» se prueban en el episodio
-        fila = {"ep": "ep08", "id": "E08-001"}
-        r = app.lab_prompt("escena", "#1F2838", "Gus in his polar outfit putting the golden chocolate bar into the desk drawer", "", fila)
+        fila = {"id": "E08-001"}
+        r = app.lab_prompt("ep08", "escena", "#1F2838", "Gus in his polar outfit putting the golden chocolate bar into the desk drawer", "", fila)
         self.assertTrue(any("E08-O02" in a and "genérala antes aquí" in a for a in r["avisos"]))
         self.assertNotIn("ROPA DE GUS (E08-O02)", r["bloques"])
-        # prueba del traje en el Laboratorio: 1:1 y guarda de qué fila es
-        app.lab_generar("elemento", "#F4EBCF", ep08["filas"][2]["escena_en"], "", "1K", {"ep": "ep08", "id": "E08-O02"})
-        self.esperar(app, LAB)
+        # prueba del traje en el Laboratorio del episodio: 1:1, en su carpeta y guarda de qué fila es
+        app.lab_generar("ep08", "elemento", "#F4EBCF", lab["filas"][2]["escena_en"], "", "1K", {"id": "E08-O02"})
+        self.esperar(app, grupo_lab("ep08"))
         self.assertEqual(self.cli.llamadas[-1]["response_format"]["aspect_ratio"], "1:1")
-        prueba = app.laboratorio()["pruebas"][0]
-        self.assertEqual((prueba["fila"], prueba["al_episodio"], prueba["formato"]), ("ep08/E08-O02", True, "1:1"))
+        prueba = app.laboratorio("ep08")["pruebas"][0]
+        self.assertEqual((prueba["fila"], prueba["al_episodio"], prueba["formato"], prueba["grupo"]),
+                         ("ep08/E08-O02", True, "1:1", "lab:ep08"))
+        self.assertTrue((self.cfg.carpeta_episodios / "ep08" / "laboratorio" / prueba["archivo"]).exists())
+        self.assertEqual(app.laboratorio("ep01")["pruebas"], [])  # cada episodio, su Laboratorio
         # la escena ya lo lleva en el Laboratorio
-        r = app.lab_prompt("escena", "#1F2838", "Gus in his polar outfit putting the golden chocolate bar into the desk drawer", "", fila)
+        r = app.lab_prompt("ep08", "escena", "#1F2838", "Gus in his polar outfit putting the golden chocolate bar into the desk drawer", "", fila)
         self.assertIn("ROPA DE GUS (E08-O02)", r["bloques"])
         self.assertIn(f"E08-O02: {prueba['archivo']}", r["referencias"])
         # y pasa al episodio como aprobada, sin volver a generarla
         n = len(self.cli.llamadas)
-        res = app.lab_al_episodio(prueba["archivo"])
+        with self.assertRaises(ValueError):
+            app.lab_al_episodio("ep01", "lab:ep08", prueba["archivo"])  # desde otro episodio, no
+        res = app.lab_al_episodio("ep08", "lab:ep08", prueba["archivo"])
         self.assertEqual(len(self.cli.llamadas), n)
         ep = abrir_episodio(self.cfg, "ep08")
         self.assertEqual(ep.aprobada("E08-O02").name, res["archivo"])
-        f = {x["id"]: x for x in plan(ep, self.cfg)}["E08-O02"]
+        f = {x["id"]: x for x in plan(ep, self.cfg.para_episodio(ep.carpeta))}["E08-O02"]
         self.assertEqual(f["estado"], "aprobada")
         self.assertFalse(f["prompt_cambiado"])
         # una escena no pasa al episodio desde el Laboratorio
-        app.lab_generar("escena", "#1F2838", "Gus in his polar outfit, proud", "", "1K", {"ep": "ep08", "id": "E08-002"})
-        self.esperar(app, LAB)
+        app.lab_generar("ep08", "escena", "#1F2838", "Gus in his polar outfit, proud", "", "1K", {"id": "E08-002"})
+        self.esperar(app, grupo_lab("ep08"))
         with self.assertRaises(ValueError):
-            app.lab_al_episodio(app.laboratorio()["pruebas"][0]["archivo"])
+            app.lab_al_episodio("ep08", "lab:ep08", app.laboratorio("ep08")["pruebas"][0]["archivo"])
+        # el gasto del Laboratorio cuenta en el episodio
+        self.assertIn("ep08", app.inicio()["gasto"]["por_grupo"])
 
 
 class PruebaCortesDelNavegador(unittest.TestCase):

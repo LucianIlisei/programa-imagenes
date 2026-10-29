@@ -33,7 +33,8 @@ from .config import (
     guardar_config,
 )
 from .episodios import (
-    Episodio, abrir_episodio, crear_episodio, listar_episodios, migrar_errores_estudio, migrar_v01, nombre_valido,
+    Episodio, abrir_episodio, copiar_estilo, crear_episodio, leer_datos, listar_episodios, migrar_errores_estudio,
+    migrar_estilo_por_episodio, migrar_v01, nombre_valido, tiene_estilo,
 )
 from .escenas import ErrorCSV
 from .exportar import FaltanAprobaciones, exportar, faltan_por_aprobar
@@ -51,7 +52,7 @@ from .generar import (
     por_generar,
 )
 from . import gasto, moneda
-from .precios import FECHA_PRECIOS, POR_IMAGEN, coste_de, precio_imagen
+from .precios import FECHA_PRECIOS, POR_IMAGEN, precio_imagen
 from .prompts import ErrorBloques, comprobar_guia
 from .trabajos import Gestor
 
@@ -77,8 +78,15 @@ def _huella_del_codigo() -> str:
 
 
 HUELLA = _huella_del_codigo()
-LAB = "laboratorio"
-PRUEBA_CLAVE = ("primer_plano", "#D5E8C8", "Gus facing the viewer with his deadpan worried face")
+# «Generar una imagen de prueba» (Ajustes) se hace en el Estudio: no depende del estilo de ningún episodio.
+PRUEBA_CLAVE = "A small green fern in a terracotta pot, simple flat illustration with thick black outlines, plain light background."
+# Grupos de imágenes de un episodio («refs:ep01»…): de dónde salen en su carpeta.
+GRUPOS_DE_EPISODIO = ("lab", "refs", "estilo", "elementos")
+
+
+def grupo_lab(nombre: str) -> str:
+    """Grupo de trabajos (y de imágenes) del Laboratorio de un episodio."""
+    return f"lab:{nombre_valido(nombre)}"
 
 
 def _redondear(v: float | None) -> float | None:
@@ -96,14 +104,14 @@ class App:
         self._cerrojo = threading.Lock()
         self._ultimos: dict[tuple[str, str], tuple[str, dict]] = {}
         self.gestor = Gestor(self.cfg.paralelo, aviso=aviso, registrar=self._registrar)
-        self.migracion = migrar_v01(self.cfg) + migrar_errores_estudio(self.cfg)
+        self.migracion = migrar_v01(self.cfg) + migrar_errores_estudio(self.cfg) + migrar_estilo_por_episodio(self.cfg)
         self._abrir_url = None  # las pruebas lo cambian para no salir a internet
         moneda.actualizar_si_toca(self.cfg, aviso=self.aviso, abrir=self._abrir_url)
 
     # -- utilidades --------------------------------------------------------
     def _registrar(self, grupo: str, id_: str, error: str) -> None:
-        if grupo == LAB:
-            carpeta = self.cfg.carpeta_pruebas
+        if grupo.startswith("lab:"):
+            carpeta = self.cfg.carpeta_episodios / grupo[4:] / "laboratorio"
         elif grupo == "estudio":  # antes iban a episodios/estudio/ y salía un episodio falso
             carpeta = self.cfg.carpeta_estudio
         else:
@@ -119,19 +127,29 @@ class App:
     def episodio(self, nombre: str) -> Episodio:
         return abrir_episodio(self.cfg, nombre)
 
+    def cfg_de(self, ep: Episodio) -> Config:
+        """Los ajustes con el estilo y el Laboratorio de ese episodio."""
+        return self.cfg.para_episodio(ep.carpeta)
+
+    def _con_estilo(self, excluir: str = "") -> list[str]:
+        """Episodios que tienen estilo (para copiarlo a otro o usarlo en el Estudio)."""
+        return [i["nombre"] for i in listar_episodios(self.cfg)
+                if not i["error"] and i["nombre"] != excluir and tiene_estilo(Path(i["carpeta"]))]
+
     def carpeta_de(self, grupo: str) -> Path:
-        if grupo == "pruebas":
+        tipo, dos_puntos, nombre = grupo.partition(":")
+        if dos_puntos:  # «refs:ep01», «lab:ep01»…: dentro de la carpeta de ese episodio
+            if tipo not in GRUPOS_DE_EPISODIO:
+                raise FileNotFoundError(grupo)
+            c = self.cfg.para_episodio(self.cfg.carpeta_episodios / nombre_valido(nombre))
+            return {"lab": c.carpeta_pruebas, "refs": c.gus_maestra.parent, "estilo": c.carpeta_estilo,
+                    "elementos": c.carpeta_elementos}[tipo]
+        if grupo == "pruebas":  # el Laboratorio común de antes de la 0.7
             return self.cfg.carpeta_pruebas
         if grupo == "estudio":
             return self.cfg.carpeta_estudio
         if grupo == "entradas":
             return self.cfg.carpeta_estudio / "entradas"
-        if grupo == "estilo":
-            return self.cfg.carpeta_estilo
-        if grupo == "refs":
-            return self.cfg.gus_maestra.parent
-        if grupo == "elementos":
-            return self.cfg.carpeta_elementos
         return self.cfg.carpeta_episodios / nombre_valido(grupo) / "imagenes"
 
     def archivo_seguro(self, grupo: str, nombre: str) -> Path:
@@ -175,9 +193,8 @@ class App:
 
     # -- inicio ------------------------------------------------------------
     def resumen_ep(self, ep: Episodio, filas: list[dict] | None = None) -> dict:
-        filas = filas if filas is not None else plan(ep, self.cfg)
+        filas = filas if filas is not None else plan(ep, self.cfg_de(ep))
         cuenta = {"generables": 0, "sin_imagen": 0, "espera": 0, "pendientes": 0, "aprobadas": 0, "no_se_genera": 0, "redo": 0}
-        gastado = 0.0
         for f in filas:
             if not f["generable"]:
                 cuenta["no_se_genera"] += 1
@@ -186,27 +203,38 @@ class App:
             clave = {"sin_imagen": "sin_imagen", "espera": "espera", "pendiente": "pendientes", "aprobada": "aprobadas"}[f["estado"]]
             cuenta[clave] += 1
             cuenta["redo"] = cuenta.get("redo", 0) + (1 if f.get("redo") else 0)
-            for v in f["versiones"]:
-                meta = leer_json(registro_de(ep.imagenes / v["archivo"]))
-                if not str(meta.get("origen", "")).startswith("laboratorio:"):  # ya contada en el Laboratorio
-                    gastado += coste_de(meta)
         estado = ep.leer_estado()
-        cuenta["gastado_usd"] = round(gastado, 2)
+        cuenta["gastado_usd"] = round(gasto.de_episodio(self.cfg, ep.nombre), 2)  # sus imágenes y su Laboratorio
         cuenta["generacion"] = estado.get("generacion")
         cuenta["exportado"] = estado.get("exportado")
         return cuenta
 
+    @staticmethod
+    def _actividad(carpeta: Path) -> str:
+        """Cuándo se tocó el episodio por última vez (su CSV, su estado o sus imágenes)."""
+        fechas = [p.stat().st_mtime for p in (carpeta, carpeta / "estado.json", carpeta / "imagenes", carpeta / "laboratorio")
+                  if p.exists()]
+        fechas += [p.stat().st_mtime for p in carpeta.glob("*.csv")]
+        return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(max(fechas))) if fechas else ""
+
     def inicio(self) -> dict:
         episodios = []
+        activos = self.gestor.activos()
         for info in listar_episodios(self.cfg):
             d = dict(info)
+            carpeta = Path(info["carpeta"])
+            d.update(leer_datos(carpeta), actividad=self._actividad(carpeta), sin_estilo=not tiene_estilo(carpeta))
             if not info["error"]:
                 try:
                     ep = self.episodio(info["nombre"])
-                    d.update(self.resumen_ep(ep), escenas=len(ep.filas), avisos=ep.avisos)
+                    d.update(escenas=len(ep.filas), avisos=ep.avisos)
+                    if d["sin_estilo"]:
+                        d["gastado_usd"] = round(gasto.de_episodio(self.cfg, ep.nombre), 2)
+                    else:
+                        d.update(self.resumen_ep(ep))
                 except (ErrorCSV, ErrorBloques, ErrorFatal, ValueError, FileNotFoundError) as exc:
                     d["error"] = str(exc)
-            d["en_marcha"] = self.gestor.activos().get(info["nombre"], 0)
+            d["en_marcha"] = activos.get(info["nombre"], 0) + activos.get(f"lab:{info['nombre']}", 0)
             lote = self.gestor.de(info["nombre"])["lote"]
             d["lote"] = lote
             episodios.append(d)
@@ -221,20 +249,57 @@ class App:
             "precio": self.precio(),
             "carpeta_episodios": str(self.cfg.carpeta_episodios),
             "episodios": episodios,
+            "canales": sorted({e["canal"] for e in episodios if e.get("canal")}, key=str.lower),
+            "en_marcha": sum(activos.values()),  # episodios, Laboratorios y Estudio
             "migracion": self.migracion,
         }
 
-    def nuevo_episodio(self, nombre: str, archivo: str, texto: str) -> dict:
+    def nuevo_episodio(self, nombre: str, archivo: str, texto: str, canal: str = "", titulo: str = "",
+                       estilo_de: str = "") -> dict:
+        """Crea el episodio con su CSV (o le añade el guion). Si es nuevo, guarda su canal y su
+        título y, si se pide, le copia el estilo de otro episodio."""
+        carpeta = self.cfg.carpeta_episodios / nombre_valido(nombre)
+        nuevo = not (carpeta / "episodio.json").exists()
+        origen = None
+        if nuevo and estilo_de:
+            origen = self.episodio(estilo_de).carpeta
+            if not tiene_estilo(origen):
+                raise ValueError(f"{estilo_de} no tiene estilo que copiar.")
         ep = crear_episodio(self.cfg, nombre, archivo, texto)
+        if nuevo:
+            ep.guardar_datos(canal, titulo)
+            if origen is not None and not ep.tiene_estilo:
+                copiar_estilo(origen, ep.carpeta)
         return {"ok": True, "nombre": ep.nombre, "csv": ep.csv.name, "escenas": len(ep.filas)}
 
+    def datos_ep(self, nombre: str, canal: str, titulo: str) -> dict:
+        return {"ok": True, **self.episodio(nombre).guardar_datos(canal, titulo)}
+
+    def copiar_estilo_ep(self, nombre: str, desde: str) -> dict:
+        ep = self.episodio(nombre)
+        copiar_estilo(self.episodio(desde).carpeta, ep.carpeta)
+        return {"ok": True}
+
     # -- episodio ----------------------------------------------------------
+    def _base_ep(self, ep: Episodio) -> dict:
+        return {
+            "nombre": ep.nombre, "csv": ep.csv.name, "carpeta": str(ep.carpeta), "exportadas": str(ep.exportadas),
+            "es_biblioteca": ep.es_biblioteca, "avisos": ep.avisos, **ep.datos, "moneda": moneda.para_la_web(self.cfg),
+        }
+
     def estado_ep(self, nombre: str) -> dict:
         ep = self.episodio(nombre)
+        cfg = self.cfg_de(ep)
         # Primero la cola y después las imágenes: si una termina entre medias, como mucho
         # se ve un momento «generando» de más, nunca «sin imagen» y sin nada en marcha.
         cola = self.gestor.de(ep.nombre)
-        filas = plan(ep, self.cfg)
+        try:
+            if not ep.tiene_estilo:
+                raise ErrorBloques("Este episodio todavía no tiene estilo (sus referencias y sus bloques de prompt).")
+            filas = plan(ep, cfg)
+        except (ErrorBloques, ErrorFatal) as exc:
+            return {**self._base_ep(ep), "sin_estilo": str(exc), "con_estilo": self._con_estilo(ep.nombre),
+                    "escenas": len(ep.filas)}
         del_guion = {pl.id: pl for pl in ep.guion if pl.es_ilustracion}
         for f in filas:
             f["trabajo"] = cola["trabajos"].get(f["id"])
@@ -247,13 +312,9 @@ class App:
         # Lo que cuesta de verdad cada imagen (con las referencias y el razonamiento), si ya hay historial.
         precio_real = gasto.media_por_imagen(self.cfg, self.cfg.tamano)
         resumen = self.resumen_ep(ep, filas)
+        b = bloques_de(cfg)
         return {
-            "nombre": ep.nombre,
-            "csv": ep.csv.name,
-            "carpeta": str(ep.carpeta),
-            "exportadas": str(ep.exportadas),
-            "es_biblioteca": ep.es_biblioteca,
-            "avisos": ep.avisos,
+            **self._base_ep(ep),
             "filas": filas,
             "guion": [{"plano": pl.plano, "id": pl.id, "tipo": pl.tipo, "imagen": pl.imagen, "audio": pl.audio, "seg": pl.seg}
                       for pl in ep.guion],
@@ -266,10 +327,9 @@ class App:
             "modelo": self.cfg.modelo,
             "tamano": self.cfg.tamano,
             "lote": cola["lote"],
-            "correcciones": bloques_de(self.cfg).correcciones,
-            "fecha_guia": bloques_de(self.cfg).fecha_guia,
+            "correcciones": b.correcciones,
+            "fecha_guia": b.fecha_guia,
             "faltan_por_aprobar": faltan_por_aprobar(ep),
-            "moneda": moneda.para_la_web(self.cfg),
         }
 
     def _encargo(self, grupo: str, id_: str, accion: str, params: dict):
@@ -277,19 +337,22 @@ class App:
 
         def hacer():
             ep = self.episodio(grupo)
+            cfg = self.cfg_de(ep)
             if accion == "corregir":
-                corregir_escena(ep, self.cfg, self.cliente(), id_, params.get("instruccion", ""), params.get("base"),
+                corregir_escena(ep, cfg, self.cliente(), id_, params.get("instruccion", ""), params.get("base"),
                                 aviso=self.aviso, dormir=self.dormir)
             else:
-                generar_escena(ep, self.cfg, self.cliente(), id_, params.get("extra", ""), aviso=self.aviso, dormir=self.dormir,
+                generar_escena(ep, cfg, self.cliente(), id_, params.get("extra", ""), aviso=self.aviso, dormir=self.dormir,
                                prompt=params.get("prompt"))
 
         return hacer
 
     def generar_todo(self, nombre: str, ids: list[str] | None = None) -> dict:
         ep = self.episodio(nombre)
+        if not ep.tiene_estilo:
+            raise ValueError(f"{ep.nombre} no tiene estilo: dale uno en su pestaña Estilo antes de generar.")
         self.cliente()  # falla ya si no hay clave o SDK
-        filas = plan(ep, self.cfg)
+        filas = plan(ep, self.cfg_de(ep))
         listos, espera = por_generar(filas)
         if ids:
             pedidos = {i.upper() for i in ids}
@@ -319,6 +382,8 @@ class App:
         fila = ep.fila(id_)
         if not fila.es_generable:
             raise ValueError(f"{fila.id} no se genera.")
+        if not ep.tiene_estilo:
+            raise ValueError(f"{ep.nombre} no tiene estilo: dale uno en su pestaña Estilo.")
         if accion == "corregir" and not (params.get("instruccion") or "").strip():
             raise ValueError("Escribe qué hay que cambiar.")
         if "prompt" in params and not (params.get("prompt") or "").strip():
@@ -343,7 +408,7 @@ class App:
         if self.gestor.ocupado(ep.nombre, fila.id):
             raise ValueError(f"{fila.id} se está generando: espera a que termine.")
         tenia = bool(ep.versiones(fila.id))
-        ruta, aviso = subir_escena(ep, self.cfg, fila.id, archivo, datos)
+        ruta, aviso = subir_escena(ep, self.cfg_de(ep), fila.id, archivo, datos)
         if tenia:
             ep.marcar_redo(fila.id)
         self.gestor.olvidar_error(ep.nombre, fila.id)
@@ -390,25 +455,35 @@ class App:
         ep.usar(fila.id, ruta.name)
         return {"ok": True}
 
-    def usar_como_estilo(self, grupo: str, archivo: str) -> dict:
-        ruta = self.archivo_seguro(grupo, archivo)
-        carpeta = self.cfg.carpeta_estilo
+    def _de_este_episodio(self, ep: Episodio, grupo: str, archivo: str) -> Path:
+        """Una imagen del episodio o de su Laboratorio (las únicas que pasan a ser su referencia)."""
+        if grupo not in (ep.nombre, grupo_lab(ep.nombre)):
+            raise ValueError("Solo se usan como referencia imágenes de este episodio o de su Laboratorio.")
+        if not ep.tiene_estilo:
+            raise ValueError(f"{ep.nombre} no tiene estilo todavía.")
+        return self.archivo_seguro(grupo, archivo)
+
+    def usar_como_estilo(self, nombre: str, grupo: str, archivo: str) -> dict:
+        ep = self.episodio(nombre)
+        ruta = self._de_este_episodio(ep, grupo, archivo)
+        carpeta = self.cfg_de(ep).carpeta_estilo
         carpeta.mkdir(parents=True, exist_ok=True)
-        destino = carpeta / f"{grupo}-{ruta.name}"
+        destino = carpeta / f"{'laboratorio' if grupo.startswith('lab:') else grupo}-{ruta.name}"
         shutil.copyfile(ruta, destino)
         return {"ok": True, "destino": destino.name}
 
-    def quitar_estilo(self, archivo: str) -> dict:
-        ruta = self.archivo_seguro("estilo", archivo)
+    def quitar_estilo(self, nombre: str, archivo: str) -> dict:
+        ruta = self.archivo_seguro(f"estilo:{self.episodio(nombre).nombre}", archivo)
         ruta.unlink()
         return {"ok": True}
 
-    def usar_como_fernando(self, grupo: str, archivo: str) -> dict:
-        ruta = self.archivo_seguro(grupo, archivo)
+    def usar_como_fernando(self, nombre: str, grupo: str, archivo: str) -> dict:
+        ep = self.episodio(nombre)
+        ruta = self._de_este_episodio(ep, grupo, archivo)
         origen = sin_fondo_de(ruta) if sin_fondo_de(ruta).exists() else ruta
         from PIL import Image
 
-        destino = self.cfg.fernando
+        destino = self.cfg_de(ep).fernando
         destino.parent.mkdir(parents=True, exist_ok=True)
         if destino.exists():
             destino.replace(destino.with_name(f"fernando-anterior-{time.strftime('%Y%m%d-%H%M%S')}.png"))
@@ -434,64 +509,85 @@ class App:
         self._abrir_carpeta(carpeta)
         return {"ok": True, "carpeta": str(carpeta)}
 
-    # -- laboratorio -------------------------------------------------------
-    def _contexto_lab(self, fila: dict | None):
-        """Una fila de un episodio cargada en el Laboratorio ({"ep": "ep01", "id": "E01-047"})."""
-        if not fila or not fila.get("ep") or not fila.get("id"):
+    # -- laboratorio (dentro de cada episodio) -----------------------------
+    def _contexto_lab(self, ep: Episodio, cfg: Config, fila: dict | None):
+        """Una fila del episodio cargada en su Laboratorio ({"id": "E01-047"})."""
+        if not fila or not fila.get("id"):
             return None
-        return contexto_lab(self.episodio(fila["ep"]), self.cfg, str(fila["id"]).upper(), bloques_de(self.cfg))
+        return contexto_lab(ep, cfg, str(fila["id"]).upper(), bloques_de(cfg))
 
-    def lab_prompt(self, modo: str, fondo_hex: str, escena_en: str, extra: str = "", fila: dict | None = None) -> dict:
-        ctx = self._contexto_lab(fila)
-        m = montar_lab(self.cfg, modo, escena_en, fondo_hex, extra, bloques_de(self.cfg), ctx)
+    def lab_prompt(self, nombre: str, modo: str, fondo_hex: str, escena_en: str, extra: str = "",
+                   fila: dict | None = None) -> dict:
+        ep = self.episodio(nombre)
+        cfg = self.cfg_de(ep)
+        ctx = self._contexto_lab(ep, cfg, fila)
+        m = montar_lab(cfg, modo, escena_en, fondo_hex, extra, bloques_de(cfg), ctx)
         return {"prompt": m.prompt, "bloques": m.bloques, "referencias": m.previstas, "avisos": m.avisos,
                 "cuenta": m.cuenta, "formato": FORMATO_POR_MODO.get(modo, self.cfg.formato)}
 
-    def lab_generar(self, modo: str, fondo_hex: str, escena_en: str, extra: str = "", tamano: str = "1K",
+    def lab_generar(self, nombre: str, modo: str, fondo_hex: str, escena_en: str, extra: str = "", tamano: str = "1K",
                     fila: dict | None = None) -> dict:
         if tamano not in TAMANOS_VALIDOS:
             raise ValueError("Resolución no válida.")
-        self.lab_prompt(modo, fondo_hex, escena_en, extra, fila)  # valida antes de encargar
+        self.lab_prompt(nombre, modo, fondo_hex, escena_en, extra, fila)  # valida antes de encargar
         self.cliente()
+        ep = self.episodio(nombre)
         clave = f"P{int(time.time() * 1000)}"
 
         def hacer():
-            ctx = self._contexto_lab(fila)  # al generar, por si entretanto se ha aprobado algo
-            generar_prueba(self.cfg, self.cliente(), modo, fondo_hex, escena_en, extra, tamano, aviso=self.aviso,
+            cfg = self.cfg_de(ep)
+            ctx = self._contexto_lab(ep, cfg, fila)  # al generar, por si entretanto se ha aprobado algo
+            generar_prueba(cfg, self.cliente(), modo, fondo_hex, escena_en, extra, tamano, aviso=self.aviso,
                            dormir=self.dormir, ctx=ctx)
 
-        self.gestor.encargar(LAB, clave, "prueba", hacer)
+        self.gestor.encargar(grupo_lab(ep.nombre), clave, "prueba", hacer)
         return {"ok": True, "trabajo": clave}
 
     def probar_clave(self) -> dict:
-        modo, fondo, escena = PRUEBA_CLAVE
-        return self.lab_generar(modo, fondo, escena, "", "1K")
+        return self.estudio_generar({"prompt": PRUEBA_CLAVE, "formato": "16:9", "tamano": "1K"})
 
-    def laboratorio(self) -> dict:
-        carpeta = self.cfg.carpeta_pruebas
+    @staticmethod
+    def _pruebas_de(carpeta: Path, grupo: str, fila_de: str | None = None) -> list[dict]:
+        """Pruebas de una carpeta del Laboratorio. Con `fila_de`, solo las hechas desde ese episodio
+        (el Laboratorio común de antes de la 0.7 guardaba las de todos)."""
+        if not carpeta.exists():
+            return []
         pruebas = []
-        if carpeta.exists():
-            for p in sorted((p for p in carpeta.iterdir() if p.suffix.lower() in EXTENSIONES_IMAGEN and not p.stem.endswith("_sinfondo")),
-                            key=lambda p: p.stat().st_mtime, reverse=True)[:40]:
-                meta = leer_json(registro_de(p))
-                pruebas.append({
-                    "archivo": p.name, "fecha": meta.get("fecha", ""), "modo": meta.get("modo", ""),
-                    "fondo_hex": meta.get("fondo_hex", ""), "escena_en": meta.get("escena_en", ""),
-                    "extra": meta.get("extra", ""), "prompt": meta.get("prompt", ""),
-                    "referencias": meta.get("referencias", []), "tamano": (meta.get("formato_respuesta") or {}).get("image_size", ""),
-                    "segundos": meta.get("segundos"), "modelo": meta.get("modelo", ""), "texto_modelo": meta.get("texto_modelo", ""),
-                    "fila": meta.get("fila"), "en_episodio": meta.get("en_episodio"),
-                    "formato": (meta.get("formato_respuesta") or {}).get("aspect_ratio", ""),
-                })
-        cola = self.gestor.de(LAB)
-        b = bloques_de(self.cfg)
-        episodios = self._filas_para_lab()
-        referencias = {(e["nombre"], f["id"]) for e in episodios for f in e["filas"] if f["referencia"]}
+        for p in carpeta.iterdir():
+            if p.suffix.lower() not in EXTENSIONES_IMAGEN or p.stem.endswith("_sinfondo"):
+                continue
+            meta = leer_json(registro_de(p))
+            if fila_de is not None and not str(meta.get("fila") or "").startswith(f"{fila_de}/"):
+                continue
+            pruebas.append({
+                "grupo": grupo, "archivo": p.name, "fecha": meta.get("fecha", ""), "modo": meta.get("modo", ""),
+                "fondo_hex": meta.get("fondo_hex", ""), "escena_en": meta.get("escena_en", ""),
+                "extra": meta.get("extra", ""), "prompt": meta.get("prompt", ""),
+                "referencias": meta.get("referencias", []), "tamano": (meta.get("formato_respuesta") or {}).get("image_size", ""),
+                "segundos": meta.get("segundos"), "modelo": meta.get("modelo", ""), "texto_modelo": meta.get("texto_modelo", ""),
+                "fila": meta.get("fila"), "en_episodio": meta.get("en_episodio"),
+                "formato": (meta.get("formato_respuesta") or {}).get("aspect_ratio", ""), "_t": p.stat().st_mtime,
+            })
+        return pruebas
+
+    def laboratorio(self, nombre: str) -> dict:
+        ep = self.episodio(nombre)
+        cfg = self.cfg_de(ep)
+        b = bloques_de(cfg)
+        pruebas = self._pruebas_de(cfg.carpeta_pruebas, grupo_lab(ep.nombre)) + \
+            self._pruebas_de(self.cfg.carpeta_pruebas, "pruebas", fila_de=ep.nombre)
+        pruebas = sorted(pruebas, key=lambda p: p.pop("_t"), reverse=True)[:40]
+        cola = self.gestor.de(grupo_lab(ep.nombre))
+        filas = [{"id": f.id, "modo": f.modo, "fondo_hex": f.fondo_hex, "escena_en": f.escena_en, "en_edicion": f.en_edicion,
+                  "entorno": f.entorno, "elementos": f.elementos, "referencia": f.es_referencia}
+                 for f in ep.filas if f.es_generable and not ep.dependencia(f)]  # las correcciones de otra, no
+        referencias = {f["id"] for f in filas if f["referencia"]}
         for prueba in pruebas:
             ep_id = (prueba.get("fila") or "").split("/", 1)
-            prueba["al_episodio"] = len(ep_id) == 2 and tuple(ep_id) in referencias
+            prueba["al_episodio"] = len(ep_id) == 2 and ep_id[0] == ep.nombre and ep_id[1] in referencias
         return {
-            "episodios": episodios,
+            "episodio": ep.nombre,
+            "filas": filas,
             "pruebas": pruebas,
             "trabajos": cola["trabajos"],
             "errores": cola["errores"],
@@ -500,30 +596,16 @@ class App:
             "moneda": moneda.para_la_web(self.cfg),
         }
 
-    def _filas_para_lab(self) -> list[dict]:
-        """Filas de cada episodio que se pueden probar en el Laboratorio (las que no son correcciones de otra)."""
-        salida = []
-        for info in listar_episodios(self.cfg):
-            if info["error"] or info["nombre"].lower() == "biblioteca":
-                continue
-            try:
-                ep = self.episodio(info["nombre"])
-            except Exception:  # noqa: BLE001 — un CSV roto no rompe el Laboratorio
-                continue
-            filas = [{"id": f.id, "modo": f.modo, "fondo_hex": f.fondo_hex, "escena_en": f.escena_en, "en_edicion": f.en_edicion,
-                      "entorno": f.entorno, "elementos": f.elementos, "referencia": f.es_referencia}
-                     for f in ep.filas if f.es_generable and not ep.dependencia(f)]
-            salida.append({"nombre": ep.nombre, "filas": filas})
-        return salida
-
-    def lab_al_episodio(self, archivo: str) -> dict:
+    def lab_al_episodio(self, nombre: str, grupo: str, archivo: str) -> dict:
         """Una prueba del Laboratorio de un entorno o un elemento del episodio pasa a ser su
         imagen aprobada en el episodio (así no hay que volver a generarla)."""
-        ruta = self.archivo_seguro("pruebas", archivo)
+        if grupo not in (grupo_lab(nombre), "pruebas"):
+            raise ValueError("Esa prueba no es del Laboratorio de este episodio.")
+        ruta = self.archivo_seguro(grupo, archivo)
         meta = leer_json(registro_de(ruta))
         ep_nombre, _, id_ = (meta.get("fila") or "").partition("/")
-        if not id_:
-            raise ValueError("Esta prueba no se hizo desde una fila de un episodio.")
+        if not id_ or ep_nombre != nombre:
+            raise ValueError("Esta prueba no se hizo desde una fila de este episodio.")
         ep = self.episodio(ep_nombre)
         fila = ep.fila(id_)
         if not fila.es_referencia:
@@ -555,27 +637,36 @@ class App:
 
         resultados, entradas = est.listar(self.cfg)
         cola = self.gestor.de("estudio")
-        refs = []
-        for clave, (_, etiqueta) in est.DESTINOS.items():
-            ruta = getattr(self.cfg, clave)
-            if ruta.exists():
-                refs.append({"grupo": "refs", "archivo": ruta.name, "etiqueta": etiqueta, "v": self._version(ruta)})
-        for el in bloques_de(self.cfg).elementos:
-            ruta = self.cfg.imagen_elemento(el.id)
-            if ruta is not None:
-                refs.append({"grupo": "elementos", "archivo": ruta.name, "etiqueta": el.nombre, "v": self._version(ruta)})
-        if self.cfg.carpeta_estilo.exists():
-            for p in sorted(self.cfg.carpeta_estilo.iterdir()):
-                if p.suffix.lower() in EXTENSIONES_IMAGEN:
-                    refs.append({"grupo": "estilo", "archivo": p.name, "etiqueta": f"Estilo: {p.stem}", "v": self._version(p)})
+        # Las referencias, el STYLE y los destinos de «Guardar como referencia» son de cada episodio.
+        refs, estilos, destinos = [], {}, {}
+        for nombre in self._con_estilo():
+            cfg = self.cfg.para_episodio(self.cfg.carpeta_episodios / nombre)
+            try:
+                b = bloques_de(cfg)
+            except ErrorBloques:
+                continue
+            estilos[nombre] = b.bloques["style"]
+            destinos[nombre] = est.destinos(cfg)
+            for clave, (_, etiqueta) in est.DESTINOS.items():
+                ruta = getattr(cfg, clave)
+                if ruta.exists():
+                    refs.append({"ep": nombre, "grupo": f"refs:{nombre}", "archivo": ruta.name, "etiqueta": etiqueta, "v": self._version(ruta)})
+            for el in b.elementos:
+                ruta = cfg.imagen_elemento(el.id)
+                if ruta is not None:
+                    refs.append({"ep": nombre, "grupo": f"elementos:{nombre}", "archivo": ruta.name, "etiqueta": el.nombre, "v": self._version(ruta)})
+            if cfg.carpeta_estilo.exists():
+                for p in sorted(cfg.carpeta_estilo.iterdir()):
+                    if p.suffix.lower() in EXTENSIONES_IMAGEN:
+                        refs.append({"ep": nombre, "grupo": f"estilo:{nombre}", "archivo": p.name, "etiqueta": f"Estilo: {p.stem}", "v": self._version(p)})
         return {
             "resultados": resultados, "entradas": entradas, "refs": refs,
             "trabajos": cola["trabajos"], "errores": cola["errores"],
             "formatos": list(est.FORMATOS), "tamanos": list(est.TAMANOS),
             "precios": {t: precio_imagen(self.cfg.modelo, t) for t in est.TAMANOS},
-            "estilo_canal": bloques_de(self.cfg).bloques["style"],
+            "estilos": estilos,
             "textos": {"editar": est.TEXTO_EDITAR, "mantener": est.TEXTO_MANTENER},
-            "destinos": est.destinos(self.cfg),
+            "destinos": destinos,
             "modelo": self.cfg.modelo,
             "moneda": moneda.para_la_web(self.cfg),
         }
@@ -591,15 +682,21 @@ class App:
 
         adjuntos = []
         for a in datos.get("adjuntos") or []:
-            grupo = a.get("grupo", "")
-            if grupo not in ("entradas", "estudio", "refs", "estilo", "pruebas", "elementos"):
+            grupo = str(a.get("grupo", ""))
+            if grupo not in ("entradas", "estudio", "pruebas") and grupo.partition(":")[0] not in GRUPOS_DE_EPISODIO:
                 raise ValueError(f"No puedo adjuntar imágenes de «{grupo}».")
             adjuntos.append((grupo, self.archivo_seguro(grupo, a.get("archivo", ""))))
         siguiendo = self.archivo_seguro("estudio", datos["siguiendo"]) if datos.get("siguiendo") else None
+        estilo_canal, estilo_de, ruta_estilo = bool(datos.get("estilo_canal")), "", None
+        if estilo_canal:  # el bloque STYLE del episodio que elijas
+            ep = self.episodio(str(datos.get("estilo_ep") or ""))
+            if not ep.tiene_estilo:
+                raise ValueError(f"{ep.nombre} no tiene estilo: elige otro episodio.")
+            estilo_de, ruta_estilo = ep.nombre, self.cfg_de(ep).ruta_bloques
         opciones = dict(
             prompt=str(datos.get("prompt", "")), adjuntos=adjuntos, formato=str(datos.get("formato", "16:9")),
             tamano=str(datos.get("tamano", "1K")), editar=bool(datos.get("editar")), mantener=bool(datos.get("mantener", True)),
-            estilo_canal=bool(datos.get("estilo_canal")), siguiendo=siguiendo,
+            estilo_canal=estilo_canal, siguiendo=siguiendo, ruta_estilo=ruta_estilo, estilo_de=estilo_de,
         )
         if not opciones["prompt"].strip():
             raise ValueError("Escribe qué quieres (mejor en inglés).")
@@ -618,13 +715,17 @@ class App:
         self.gestor.encargar("estudio", clave, "estudio", hacer)
         return {"ok": True, "trabajo": clave}
 
-    def estudio_guardar_como(self, grupo: str, archivo: str, destino: str) -> dict:
+    def estudio_guardar_como(self, grupo: str, archivo: str, destino: str, episodio: str) -> dict:
+        """Guarda una imagen del Estudio (o de un Laboratorio) como referencia del episodio que elijas."""
         from . import estudio as est
 
-        if grupo not in ("estudio", "entradas", "pruebas"):
+        if grupo not in ("estudio", "entradas", "pruebas") and not grupo.startswith("lab:"):
             raise ValueError("Solo se guardan imágenes del Estudio o del Laboratorio.")
-        final = est.guardar_como(self.cfg, self.archivo_seguro(grupo, archivo), destino)
-        return {"ok": True, "archivo": final.name}
+        ep = self.episodio(episodio)
+        if not ep.tiene_estilo:
+            raise ValueError(f"{ep.nombre} no tiene estilo todavía: dale uno en su pestaña Estilo.")
+        final = est.guardar_como(self.cfg_de(ep), self.archivo_seguro(grupo, archivo), destino)
+        return {"ok": True, "archivo": final.name, "episodio": ep.nombre}
 
     def estudio_olvidar_error(self, clave: str) -> dict:
         self.gestor.olvidar_error("estudio", clave)
@@ -639,16 +740,22 @@ class App:
         except OSError:
             return ""
 
-    def estilo(self) -> dict:
-        b = bloques_de(self.cfg)
+    def estilo(self, nombre: str) -> dict:
+        """El estilo de un episodio: sus bloques y sus referencias."""
+        ep = self.episodio(nombre)
+        if not ep.tiene_estilo:
+            return {"nombre": ep.nombre, "sin_estilo": True, "con_estilo": self._con_estilo(ep.nombre),
+                    "carpeta": str(ep.carpeta), "firma": "sin estilo"}
+        cfg = self.cfg_de(ep)
+        b = bloques_de(cfg)
         estilo = []
-        if self.cfg.carpeta_estilo.exists():
-            estilo = sorted(p.name for p in self.cfg.carpeta_estilo.iterdir() if p.suffix.lower() in EXTENSIONES_IMAGEN)
-        versiones = {p.name: self._version(p) for p in (self.cfg.gus_maestra, self.cfg.gus_hoja, self.cfg.fernando) if p.exists()}
-        versiones.update({e: self._version(self.cfg.carpeta_estilo / e) for e in estilo})
+        if cfg.carpeta_estilo.exists():
+            estilo = sorted(p.name for p in cfg.carpeta_estilo.iterdir() if p.suffix.lower() in EXTENSIONES_IMAGEN)
+        versiones = {p.name: self._version(p) for p in (cfg.gus_maestra, cfg.gus_hoja, cfg.fernando) if p.exists()}
+        versiones.update({e: self._version(cfg.carpeta_estilo / e) for e in estilo})
         elementos = []
         for el in b.elementos:
-            ruta = self.cfg.imagen_elemento(el.id)
+            ruta = cfg.imagen_elemento(el.id)
             if ruta is not None:
                 versiones[f"elementos/{ruta.name}"] = self._version(ruta)
             elementos.append({
@@ -657,6 +764,9 @@ class App:
                 "v": self._version(ruta) if ruta else "",
             })
         return {
+            "nombre": ep.nombre,
+            "carpeta": str(ep.carpeta),
+            "grupos": {g: f"{g}:{ep.nombre}" for g in ("refs", "estilo", "elementos")},
             "archivo": str(b.ruta),
             "fecha_guia": b.fecha_guia,
             "bloques": b.bloques,
@@ -670,19 +780,20 @@ class App:
             "elementos": elementos,
             "crear": b.crear,
             "refs": {
-                "gus_maestra": self.cfg.gus_maestra.name if self.cfg.gus_maestra.exists() else None,
-                "gus_hoja": self.cfg.gus_hoja.name if self.cfg.gus_hoja.exists() else None,
-                "adjuntar_hoja": self.cfg.adjuntar_hoja_de_vistas,
-                "fernando": self.cfg.fernando.name if self.cfg.fernando.exists() else None,
+                "gus_maestra": cfg.gus_maestra.name if cfg.gus_maestra.exists() else None,
+                "gus_hoja": cfg.gus_hoja.name if cfg.gus_hoja.exists() else None,
+                "adjuntar_hoja": cfg.adjuntar_hoja_de_vistas,
+                "fernando": cfg.fernando.name if cfg.fernando.exists() else None,
                 "estilo": estilo,
-                "estilo_en_uso": estilo[: self.cfg.max_referencias_estilo],
+                "estilo_en_uso": estilo[: cfg.max_referencias_estilo],
                 "versiones": versiones,
             },
             "firma": f"{b.fecha_guia}|{sorted(versiones.items())}|{self._version(b.ruta)}",
         }
 
-    def comprobar(self, texto: str) -> dict:
-        return {"resultado": [{"nombre": n, "estado": e} for n, e in comprobar_guia(texto, bloques_de(self.cfg))]}
+    def comprobar(self, nombre: str, texto: str) -> dict:
+        b = bloques_de(self.cfg_de(self.episodio(nombre)))
+        return {"resultado": [{"nombre": n, "estado": e} for n, e in comprobar_guia(texto, b)]}
 
     # -- ajustes -----------------------------------------------------------
     def ajustes(self) -> dict:
@@ -765,15 +876,8 @@ def _abrir_en_explorador(carpeta: Path) -> None:
 
 def crear_manejador(app: App):
     rutas_post = {
-        "/api/episodios/nuevo": lambda d: app.nuevo_episodio(d.get("nombre", ""), d.get("archivo", ""), d.get("texto", "")),
-        "/api/lab/prompt": lambda d: app.lab_prompt(d.get("modo", "escena"), d.get("fondo_hex", "#D5E8C8"), d.get("escena_en", ""), d.get("extra", ""), d.get("fila")),
-        "/api/lab/generar": lambda d: app.lab_generar(d.get("modo", "escena"), d.get("fondo_hex", "#D5E8C8"), d.get("escena_en", ""), d.get("extra", ""), d.get("tamano", "1K"), d.get("fila")),
-        "/api/lab/al-episodio": lambda d: app.lab_al_episodio(d["archivo"]),
-        "/api/lab/estilo": lambda d: app.usar_como_estilo("pruebas", d["archivo"]),
-        "/api/lab/fernando": lambda d: app.usar_como_fernando("pruebas", d["archivo"]),
-        "/api/lab/sinfondo": lambda d: app.quitar_fondo("pruebas", d["archivo"]),
-        "/api/estilo/quitar": lambda d: app.quitar_estilo(d["archivo"]),
-        "/api/estilo/comprobar": lambda d: app.comprobar(d.get("texto", "")),
+        "/api/episodios/nuevo": lambda d: app.nuevo_episodio(d.get("nombre", ""), d.get("archivo", ""), d.get("texto", ""),
+                                                             d.get("canal", ""), d.get("titulo", ""), d.get("estilo_de", "")),
         "/api/ajustes": lambda d: app.guardar_ajustes(d),
         "/api/clave": lambda d: app.guardar_clave(d.get("clave", "")),
         "/api/ajuste-gasto": lambda d: app.ajustar_gasto(d),
@@ -781,7 +885,8 @@ def crear_manejador(app: App):
         "/api/comprobar-clave": lambda d: app.comprobar_clave(),
         "/api/estudio/subir": lambda d: app.estudio_subir(d.get("nombre", "imagen"), d.get("datos", "")),
         "/api/estudio/generar": lambda d: app.estudio_generar(d),
-        "/api/estudio/guardar-como": lambda d: app.estudio_guardar_como(d.get("grupo", ""), d.get("archivo", ""), d.get("destino", "")),
+        "/api/estudio/guardar-como": lambda d: app.estudio_guardar_como(d.get("grupo", ""), d.get("archivo", ""), d.get("destino", ""),
+                                                                        d.get("episodio", "")),
         "/api/estudio/olvidar": lambda d: app.estudio_olvidar_error(d.get("clave", "")),
     }
     acciones_ep = {
@@ -795,11 +900,20 @@ def crear_manejador(app: App):
         "corregir": lambda n, d: app.una(n, d["id"], "corregir", {"instruccion": d.get("instruccion", ""), "base": d.get("base")}),
         "reintentar": lambda n, d: app.reintentar(n, d["id"]),
         "usar": lambda n, d: app.usar(n, d["id"], d["archivo"]),
-        "estilo": lambda n, d: app.usar_como_estilo(n, d["archivo"]),
-        "fernando": lambda n, d: app.usar_como_fernando(n, d["archivo"]),
+        "estilo": lambda n, d: app.usar_como_estilo(n, d.get("grupo") or n, d["archivo"]),
+        "fernando": lambda n, d: app.usar_como_fernando(n, d.get("grupo") or n, d["archivo"]),
         "sinfondo": lambda n, d: app.quitar_fondo(n, d["archivo"]),
         "exportar": lambda n, d: app.exportar(n),
         "abrir": lambda n, d: app.abrir(n, d.get("cual", "carpeta")),
+        "datos": lambda n, d: app.datos_ep(n, d.get("canal", ""), d.get("titulo", "")),
+        "copiar-estilo": lambda n, d: app.copiar_estilo_ep(n, d.get("desde", "")),
+        "estilo-quitar": lambda n, d: app.quitar_estilo(n, d["archivo"]),
+        "estilo-comprobar": lambda n, d: app.comprobar(n, d.get("texto", "")),
+        "lab-prompt": lambda n, d: app.lab_prompt(n, d.get("modo", "escena"), d.get("fondo_hex", "#D5E8C8"), d.get("escena_en", ""),
+                                                  d.get("extra", ""), d.get("fila")),
+        "lab-generar": lambda n, d: app.lab_generar(n, d.get("modo", "escena"), d.get("fondo_hex", "#D5E8C8"), d.get("escena_en", ""),
+                                                    d.get("extra", ""), d.get("tamano", "1K"), d.get("fila")),
+        "lab-al-episodio": lambda n, d: app.lab_al_episodio(n, d.get("grupo", ""), d["archivo"]),
     }
 
     class Manejador(BaseHTTPRequestHandler):
@@ -846,19 +960,24 @@ def crear_manejador(app: App):
                 elif ruta == "/api/inicio":
                     self._json(app.inicio())
                 elif ruta.startswith("/api/ep/"):
-                    self._json(app.estado_ep(ruta[len("/api/ep/"):].strip("/")))
-                elif ruta == "/api/lab":
-                    self._json(app.laboratorio())
+                    nombre, _, que = ruta[len("/api/ep/"):].strip("/").partition("/")
+                    if que == "lab":
+                        self._json(app.laboratorio(nombre))
+                    elif que == "estilo":
+                        self._json(app.estilo(nombre))
+                    elif not que:
+                        self._json(app.estado_ep(nombre))
+                    else:
+                        raise FileNotFoundError(ruta)
                 elif ruta == "/api/estudio":
                     self._json(app.estudio())
-                elif ruta == "/api/estilo":
-                    self._json(app.estilo())
                 elif ruta == "/api/ajustes":
                     self._json(app.ajustes())
                 elif ruta.startswith(("/img/", "/mini/")):
                     _, tipo, grupo, archivo = ruta.split("/", 3)
                     p = app.archivo_seguro(grupo, archivo)
-                    fija = grupo not in ("refs", "estilo", "elementos")  # las referencias se sustituyen con el mismo nombre (y llevan ?v=)
+                    # las referencias se sustituyen con el mismo nombre (y llevan ?v=)
+                    fija = grupo.partition(":")[0] not in ("refs", "estilo", "elementos")
                     if tipo == "mini":
                         datos, mime = app.miniatura(p)
                         self._responder(HTTPStatus.OK, datos, mime, cache=fija)
@@ -986,7 +1105,7 @@ def servir(cfg: Config | None = None, puerto: int | None = None, abrir: bool = T
             return None, url, None
         aviso_viejo = VersionAnteriorAbierta(
             f"Hay una versión anterior del programa abierta (v{otro.get('version', '?')}) en otra ventana negra. "
-            "Ciérrala (su título es «21 Days In - Programa de imagenes») y vuelve a abrir imagenes.bat."
+            "Ciérrala (es la otra ventana negra del programa) y vuelve a abrir imagenes.bat."
         )
         if not _pedir_apagado(puerto):
             raise aviso_viejo

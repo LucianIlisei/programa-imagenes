@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -97,6 +97,17 @@ class Config:
     def ruta_env(self) -> Path:
         return self.raiz / ".env"
 
+    def para_episodio(self, carpeta: Path) -> "Config":
+        """Los ajustes de un episodio: su estilo (refs/ y bloques-prompt.toml) y su Laboratorio
+        están dentro de su carpeta. El resto (modelo, resolución, clave…) es el de Ajustes."""
+        refs = carpeta / "refs"
+        rutas = dict(
+            self.rutas, gus_maestra=str(refs / "gus-master.jpg"), gus_hoja=str(refs / "gus-turnaround.jpg"),
+            fernando=str(refs / "fernando.png"), estilo=str(refs / "estilo"), elementos=str(refs / "elementos"),
+            bloques=str(carpeta / "bloques-prompt.toml"), pruebas=str(carpeta / "laboratorio"),
+        )
+        return replace(self, rutas=rutas)
+
     def formato_respuesta(self, tamano: str | None = None, formato: str | None = None) -> dict:
         return {
             "type": "image",
@@ -149,7 +160,7 @@ def _toml(valor) -> str:
 def guardar_config(cfg: Config) -> Path:
     """Reescribe config.toml con los valores actuales (lo usa la página Ajustes)."""
     lineas = [
-        "# Ajustes del programa de imágenes de 21 Days In.",
+        "# Ajustes de Imágenes-Lucian (el estilo de cada episodio va en su carpeta).",
         "# Se cambian desde la página Ajustes de la web (o aquí, con el Bloc de notas).",
         "",
         "# Modelo de Gemini (comprobado el 21/10/2026 en https://ai.google.dev/gemini-api/docs/image-generation).",

@@ -22,14 +22,15 @@ _cerrojo = threading.Lock()
 
 
 def _registros(cfg: Config):
-    """(grupo, ruta del .json) de cada imagen generada."""
+    """(grupo, ruta del .json) de cada imagen generada. Lo del Laboratorio de un episodio
+    cuenta en ese episodio; «laboratorio» es el de antes de la 0.7, común a toda la web."""
     raiz = cfg.carpeta_episodios
     if raiz.exists():
         for carpeta in sorted(p for p in raiz.iterdir() if p.is_dir()):
-            imagenes = carpeta / "imagenes"
-            if imagenes.is_dir():
-                for j in imagenes.glob("*.json"):
-                    yield carpeta.name, j
+            for sub in ("imagenes", "laboratorio"):
+                if (carpeta / sub).is_dir():
+                    for j in (carpeta / sub).glob("*.json"):
+                        yield carpeta.name, j
     for grupo, carpeta in (("laboratorio", cfg.carpeta_pruebas), ("estudio", cfg.carpeta_estudio)):
         if carpeta.is_dir():
             for j in carpeta.glob("*.json"):
@@ -90,6 +91,16 @@ def resumen(cfg: Config) -> dict:
         "por_mes": {k: round(v, 4) for k, v in sorted(por_mes.items(), reverse=True)},
         "media_por_tamano": {k: round(sum(v) / len(v), 4) for k, v in por_tamano.items()},
     }
+
+
+def de_episodio(cfg: Config, nombre: str) -> float:
+    """Lo gastado en un episodio: sus imágenes y su Laboratorio."""
+    carpeta = cfg.carpeta_episodios / nombre
+    total = 0.0
+    for sub in ("imagenes", "laboratorio"):
+        if (carpeta / sub).is_dir():
+            total += sum(d["usd"] for j in (carpeta / sub).glob("*.json") if (d := _dato(nombre, j)))
+    return round(total, 4)
 
 
 def media_por_imagen(cfg: Config, tamano: str, minimo: int = 3) -> float | None:

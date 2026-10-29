@@ -6,6 +6,7 @@ import json
 import os
 import re
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -32,10 +33,18 @@ def escribir_json(ruta: Path, datos: dict) -> None:
 
 
 def leer_json(ruta: Path) -> dict:
-    try:
-        return json.loads(ruta.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
+    # En Windows, leer un archivo justo cuando escribir_seguro lo sustituye da «acceso denegado»
+    # durante un instante: se reintenta un poco antes de dar el error.
+    for intento in range(8):
+        try:
+            return json.loads(ruta.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError):
+            return {}
+        except PermissionError:
+            if intento == 7:
+                raise
+            time.sleep(0.02 * (intento + 1))
+    return {}
 
 
 def analizar_nombre(nombre: str) -> tuple[str, int, int] | None:

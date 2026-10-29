@@ -3,6 +3,10 @@
     episodios/
       ep01/
         escenas-ep01.csv      el CSV que descargas del proyecto (cualquier nombre .csv)
+        episodio.json         canal y título
+        bloques-prompt.toml   el estilo del episodio: sus bloques de prompt…
+        refs/                 …y sus referencias (gus-master, gus-turnaround, fernando, estilo/, elementos/)
+        laboratorio/          las pruebas del Laboratorio de este episodio
         imagenes/             E01-006_v1.png + E01-006_v1.json (y versiones nuevas)
         estado.json           qué versión está en uso y cuál está aprobada
         exportadas/           una imagen por plano + lista-montaje.csv
@@ -25,6 +29,12 @@ from .escenas import MODOS_BIBLIOTECA, ErrorCSV, Fila, leer_escenas
 from .guion import ErrorGuion, Plano, avisos_del_guion, buscar_guion, es_archivo_de_guion, leer_guion, leer_guion_texto
 
 _RE_NOMBRE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\- ]{0,40}$")
+ARCHIVO_DATOS = "episodio.json"
+ARCHIVO_BLOQUES = "bloques-prompt.toml"
+CANAL_ANTIGUO = "21 Days In"  # el de los episodios de antes de la 0.7
+# Hasta la 0.6, las referencias y los bloques eran comunes a toda la web. Cuando existe
+# esta marca, ya se copiaron a cada episodio y no se vuelve a hacer.
+MARCA_ESTILO = ".estilo-por-episodio"
 _cerrojos: dict[Path, threading.RLock] = {}
 _cerrojo_global = threading.Lock()
 
@@ -75,6 +85,23 @@ class Episodio:
     @property
     def es_biblioteca(self) -> bool:
         return self.nombre.lower() == "biblioteca"
+
+    @property
+    def tiene_estilo(self) -> bool:
+        return tiene_estilo(self.carpeta)
+
+    @property
+    def datos(self) -> dict:
+        """Canal y título del episodio (episodio.json)."""
+        return leer_datos(self.carpeta)
+
+    def guardar_datos(self, canal: str, titulo: str) -> dict:
+        canal, titulo = " ".join((canal or "").split()), " ".join((titulo or "").split())
+        if len(canal) > 60 or len(titulo) > 160:
+            raise ValueError("El canal o el título son demasiado largos.")
+        datos = dict(leer_datos(self.carpeta), canal=canal, titulo=titulo)
+        escribir_json(self.carpeta / ARCHIVO_DATOS, datos)
+        return datos
 
     @property
     def ids(self) -> set[str]:
@@ -172,6 +199,58 @@ class Episodio:
 
 
 # --------------------------------------------------------------------------
+def leer_datos(carpeta: Path) -> dict:
+    datos = leer_json(carpeta / ARCHIVO_DATOS)
+    return {"canal": str(datos.get("canal") or ""), "titulo": str(datos.get("titulo") or ""),
+            **{k: v for k, v in datos.items() if k not in ("canal", "titulo")}}
+
+
+def tiene_estilo(carpeta: Path) -> bool:
+    return (carpeta / ARCHIVO_BLOQUES).is_file()
+
+
+def _copiar_refs(origen: Path, destino: Path) -> None:
+    """Copia una carpeta refs/ sin las versiones anteriores ni las miniaturas."""
+    shutil.copytree(origen, destino, ignore=shutil.ignore_patterns("anteriores", ".miniaturas"), dirs_exist_ok=True)
+
+
+def copiar_estilo(origen: Path, destino: Path) -> None:
+    """Copia el estilo (bloques-prompt.toml y refs/) de la carpeta `origen` a la de un episodio
+    que todavía no tiene. No sustituye nada."""
+    if not tiene_estilo(origen):
+        raise ValueError(f"{origen.name} no tiene estilo que copiar.")
+    if tiene_estilo(destino) or (destino / "refs").exists():
+        raise ValueError(f"{destino.name} ya tiene estilo: no lo sustituyo.")
+    if (origen / "refs").is_dir():
+        _copiar_refs(origen / "refs", destino / "refs")
+    shutil.copy2(origen / ARCHIVO_BLOQUES, destino / ARCHIVO_BLOQUES)
+
+
+def migrar_estilo_por_episodio(cfg: Config) -> list[str]:
+    """0.7: el estilo (refs/ y bloques-prompt.toml) pasa a ir dentro de cada episodio.
+    Una sola vez: copia los comunes a los episodios que había (son de 21 Days In) y les pone
+    ese canal. No borra ni sustituye nada: refs/ y bloques-prompt.toml se quedan donde estaban."""
+    raiz = cfg.carpeta_episodios
+    marca = raiz / MARCA_ESTILO
+    if marca.exists() or not raiz.exists():
+        return []
+    bloques, refs = cfg.raiz / ARCHIVO_BLOQUES, cfg.raiz / "refs"
+    hechos = []
+    for carpeta in sorted(p for p in raiz.iterdir() if p.is_dir() and not p.name.startswith(".")):
+        if buscar_csv(carpeta)[0] is None:
+            continue
+        if not (carpeta / ARCHIVO_DATOS).exists():
+            escribir_json(carpeta / ARCHIVO_DATOS, {"canal": CANAL_ANTIGUO, "titulo": ""})
+        if tiene_estilo(carpeta) or not bloques.is_file():
+            continue
+        if refs.is_dir() and not (carpeta / "refs").exists():
+            _copiar_refs(refs, carpeta / "refs")
+        shutil.copy2(bloques, carpeta / ARCHIVO_BLOQUES)
+        hechos.append(f"estilo de {CANAL_ANTIGUO} (refs y bloques) copiado a episodios/{carpeta.name}/")
+    marca.write_text("El estilo ya se copió a cada episodio (versión 0.7). No borres este archivo.\n", encoding="utf-8")
+    return hechos
+
+
 def buscar_csv(carpeta: Path) -> tuple[Path | None, list[str]]:
     csvs = sorted(p for p in carpeta.glob("*.csv") if p.is_file() and not p.name.startswith("~$") and not es_archivo_de_guion(p))
     if not csvs:
