@@ -129,6 +129,13 @@ class Gestor:
         with self._cerrojo:
             self.errores.pop((grupo, id_), None)
 
+    def olvidar_grupo(self, grupo: str) -> None:
+        """Un episodio borrado: fuera sus errores y su lote, por si otro vuelve a usar el nombre."""
+        with self._cerrojo:
+            self.lotes.pop(grupo, None)
+            for clave in [k for k in self.errores if k[0] == grupo]:
+                self.errores.pop(clave)
+
     # -- ejecución ----------------------------------------------------------
     def _revisar_fin(self, grupo: str) -> None:
         lote = self.lotes.get(grupo)

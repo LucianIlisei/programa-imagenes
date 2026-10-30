@@ -12,6 +12,7 @@ episodios/*/laboratorio/
 episodios/*/lotes-google.json
 episodios/*/.*-resultados.jsonl
 episodios/.estilo-por-episodio
+episodios/.papelera/
 refs/**/.miniaturas/
 episodios/*/refs/**/.miniaturas/
 pruebas/

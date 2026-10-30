@@ -12,6 +12,7 @@
         exportadas/           una imagen por plano + lista-montaje.csv
       biblioteca/
         biblioteca.csv
+      .papelera/              los episodios borrados desde la web, enteros
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ import shutil
 import threading
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from .archivos import ahora, escribir_json, escribir_seguro, leer_json, versiones_de
@@ -36,6 +38,7 @@ CANAL_ANTIGUO = "21 Days In"  # el de los episodios de antes de la 0.7
 # Hasta la 0.6, las referencias y los bloques eran comunes a toda la web. Cuando existe
 # esta marca, ya se copiaron a cada episodio y no se vuelve a hacer.
 MARCA_ESTILO = ".estilo-por-episodio"
+CARPETA_PAPELERA = ".papelera"  # los episodios borrados, por si hay que recuperarlos
 _cerrojos: dict[Path, threading.RLock] = {}
 _cerrojo_global = threading.Lock()
 
@@ -250,6 +253,24 @@ def migrar_estilo_por_episodio(cfg: Config) -> list[str]:
         hechos.append(f"estilo de {CANAL_ANTIGUO} (refs y bloques) copiado a episodios/{carpeta.name}/")
     marca.write_text("El estilo ya se copió a cada episodio (versión 0.7). No borres este archivo.\n", encoding="utf-8")
     return hechos
+
+
+def mover_a_papelera(cfg: Config, nombre: str) -> Path:
+    """Borrar un episodio: su carpeta entera pasa a episodios/.papelera/<nombre>-<fecha>/.
+    No se pierde nada y se puede recuperar a mano; la web ya no lo ve (ignora las carpetas con punto)."""
+    nombre = nombre_valido(nombre)
+    carpeta = cfg.carpeta_episodios / nombre
+    if not carpeta.is_dir():
+        raise FileNotFoundError(f"No existe la carpeta del episodio: {carpeta}")
+    destino = cfg.carpeta_episodios / CARPETA_PAPELERA / f"{nombre}-{datetime.now():%Y%m%d-%H%M%S}"
+    with cerrojo_de(carpeta):
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            carpeta.rename(destino)
+        except OSError as exc:
+            raise ValueError(f"Windows no deja mover la carpeta de {nombre}: cierra lo que tengas abierto de ella "
+                             f"(una imagen, el Explorador…) y vuelve a probar. Detalle: {exc}") from exc
+    return destino
 
 
 def buscar_csv(carpeta: Path) -> tuple[Path | None, list[str]]:

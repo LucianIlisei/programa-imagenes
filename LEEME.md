@@ -1,4 +1,4 @@
-# Imágenes-Lucian (v0.9.0)
+# Imágenes-Lucian (v0.9.1)
 
 Una web en tu ordenador para hacer las ilustraciones de cada episodio: lee el CSV de escenas, te enseña los prompts y lo que va a costar, genera **una imagen por escena** cuando lo apruebas, te deja aprobar, corregir o regenerar cada una y exporta las aprobadas para el montaje. No publica nada.
 
@@ -40,6 +40,8 @@ Al lado de los tres pasos, cada episodio tiene dos pestañas más:
 - **Estilo:** las referencias que se adjuntan (imagen maestra, hoja de vistas, Fernando, referencias de estilo y elementos fijos) y los bloques de prompt de ese episodio. Se actualiza sola. Si el episodio aún no tiene estilo, desde aquí le copias el de otro (o pones a mano `bloques-prompt.toml` y la carpeta `refs` dentro de la carpeta del episodio). Cambiar el estilo de un episodio no toca a los demás.
 
 Con «cambiar canal y título», debajo del nombre del episodio, puedes corregirlos cuando quieras.
+
+**Borrar un episodio:** al lado está «borrar episodio». Hay que escribir su nombre para confirmarlo. No se pierde nada: la carpeta entera pasa a `episodios\.papelera\ep02-fecha\` y sale de la web. Para recuperarlo, mueve esa carpeta de vuelta a `episodios\`, quítale la fecha del nombre y recarga la página. Si quieres liberar espacio, borra tú esa carpeta a mano. Lo que costó sigue contando en lo gastado, como «Episodios borrados». No se puede borrar mientras se generan imágenes o tiene un lote en Google, ni tampoco la biblioteca.
 
 **Entornos y elementos.** El CSV puede traer lo que se repite en el episodio:
 - **Entornos:** lugares (filas de modo `entorno` y la columna `entorno` en cada escena).
@@ -101,6 +103,7 @@ programa-imagenes\
                          bloques-prompt.toml y refs\ (su estilo), laboratorio\,
                          imagenes\, estado.json, lotes-google.json (los lotes enviados), exportadas\
     biblioteca\          biblioteca.csv (hoja de expresiones, estados de Fernando, fondos, recortables)
+    .papelera\           los episodios que has borrado desde la web, enteros
   pruebas\               lo del Laboratorio común de antes de la 0.7 (las pruebas hechas desde una fila
                          de un episodio salen también en el Laboratorio de ese episodio)
   estudio\               lo de Imágenes (entradas\ = imágenes que subes)

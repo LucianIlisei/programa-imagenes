@@ -83,6 +83,11 @@ def pendientes(ep: Episodio, lotes: list[dict] | None = None) -> list[dict]:
     return [x for x in (leer(ep) if lotes is None else lotes) if x.get("estado") in PENDIENTES]
 
 
+def hay_pendientes(carpeta: Path) -> bool:
+    """Si la carpeta de un episodio tiene lotes en marcha (vale aunque su CSV esté roto)."""
+    return any(x.get("estado") in PENDIENTES for x in leer_json(carpeta / ARCHIVO).get("lotes") or [])
+
+
 def en_lote(ep: Episodio, lotes: list[dict] | None = None) -> dict[str, dict]:
     """Escenas que esperan a un lote: {id: lote}."""
     salida = {}

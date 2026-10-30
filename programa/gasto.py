@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .archivos import EXTENSIONES_IMAGEN, leer_json
 from .config import Config
+from .episodios import CARPETA_PAPELERA
 from .precios import DESCUENTO_LOTES, coste_de
 
 _cache: dict[Path, tuple[float, dict]] = {}
@@ -31,6 +32,14 @@ def _registros(cfg: Config):
                 if (carpeta / sub).is_dir():
                     for j in (carpeta / sub).glob("*.json"):
                         yield carpeta.name, j
+        # Lo que costó un episodio borrado sigue gastado: cuenta aparte, en «borrados».
+        papelera = raiz / CARPETA_PAPELERA
+        if papelera.is_dir():
+            for carpeta in sorted(p for p in papelera.iterdir() if p.is_dir()):
+                for sub in ("imagenes", "laboratorio"):
+                    if (carpeta / sub).is_dir():
+                        for j in (carpeta / sub).glob("*.json"):
+                            yield "borrados", j
     for grupo, carpeta in (("laboratorio", cfg.carpeta_pruebas), ("estudio", cfg.carpeta_estudio)):
         if carpeta.is_dir():
             for j in carpeta.glob("*.json"):

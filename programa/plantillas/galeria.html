@@ -507,6 +507,14 @@
   <div id="dd-error" class="aviso error" hidden style="margin-top:12px"></div>
   <div class="acciones-dialogo"><button id="dd-no">Cancelar</button><button id="dd-si" class="primario">Guardar</button></div>
 </div></dialog>
+<dialog id="d-borrar" class="pequeno"><div class="dentro">
+  <h2>Borrar <span id="db-nombre" class="mono"></span></h2>
+  <p id="db-texto"></p>
+  <p class="peq suave">No se pierde nada: la carpeta pasa a <span class="mono">episodios\.papelera\</span>. Para recuperarla, muévela de vuelta a <span class="mono">episodios\</span> y quítale la fecha del nombre. Lo que costó sigue contando en lo gastado.</p>
+  <div class="campo"><label for="db-confirmar">Escribe <b id="db-escribe" class="mono"></b> para confirmar</label><input type="text" id="db-confirmar" autocomplete="off" style="width:100%"></div>
+  <div id="db-error" class="aviso error" hidden style="margin-top:12px"></div>
+  <div class="acciones-dialogo"><button id="db-no">Cancelar</button><button id="db-si" class="peligro" disabled>Borrar episodio</button></div>
+</div></dialog>
 <datalist id="lista-canales"></datalist>
 
 <dialog id="visor-lab" class="medio"><div style="position:relative">
@@ -616,7 +624,7 @@ $("#tema").onclick = () => {
   pintarTema(); toast(NOMBRE_TEMA[sig]);
 };
 pintarTema();
-const NOMBRE_GRUPO = { laboratorio: "Laboratorio común (de antes de la 0.7)", estudio: "Imágenes (el Estudio)" };
+const NOMBRE_GRUPO = { laboratorio: "Laboratorio común (de antes de la 0.7)", estudio: "Imágenes (el Estudio)", borrados: "Episodios borrados (en la papelera)" };
 function pintarGasto() {
   const g = GLOBAL.gasto, fila = (t, v, extra = "") => `<tr><td>${t}${extra ? ` <span class="tenue peq">${extra}</span>` : ""}</td><td>${dinero(v)}</td></tr>`;
   const meses = Object.entries(g.por_mes).map(([m, v]) => fila(new Date(m + "-01T12:00").toLocaleDateString("es-ES", { month: "long", year: "numeric" }), v)).join("");
@@ -824,7 +832,11 @@ async function vistaEpisodio(nombre, paso) {
   if ((paso === "lab" || paso === "estilo") && EP.d && EP.d.nombre === nombre) { EP.paso = paso; return paso === "lab" ? vistaLab() : vistaEstilo(); }
   const mia = vista;
   let d;
-  try { d = await cargarEp(); } catch (e) { return poner(`<div class="aviso error"><b>No puedo abrir ${esc(nombre)}.</b><br>${esc(e.message)}</div><p><a href="#/">← Episodios</a></p>`); }
+  try { d = await cargarEp(); } catch (e) {
+    poner(`<div class="aviso error"><b>No puedo abrir ${esc(nombre)}.</b><br>${esc(e.message)}</div><p class="fila-flex entre"><a href="#/">← Episodios</a><button class="peligro" id="b-borrar-ep">Borrar episodio</button></p>`);
+    $("#b-borrar-ep").onclick = () => abrirBorrarEp(nombre, null);
+    return;
+  }
   if (mia !== vista) return;  // mientras cargaba, has ido a otra página
   const r = d.resumen, conImagen = r ? r.generables - r.sin_imagen - r.espera : 0;
   if (!paso) { location.replace(`#/ep/${encodeURIComponent(nombre)}/${d.sin_estilo ? "estilo" : conImagen > 0 ? "revision" : "prompts"}`); return; }
@@ -846,13 +858,37 @@ function cabeceraEp(d) {
   return `<div class="cabecera-ep">
       <div style="min-width:0"><a class="volver" href="#/">← Episodios</a>
         <div class="fila-flex" style="gap:4px 12px"><h1 class="mono">${esc(d.es_biblioteca ? "Biblioteca" : d.nombre)}</h1>${d.titulo ? `<span class="titulo-ep">${esc(d.titulo)}</span>` : ""}</div>
-        <div class="suave peq fila-flex" style="gap:4px 10px;margin-top:6px">${d.canal ? `<span class="chip canal">${esc(d.canal)}</span>` : ""}<span class="mono">${esc(d.csv)} · ${plural(filas, "fila", "filas")}</span><button class="enlace peq" id="b-datos-ep">${d.canal || d.titulo ? "cambiar canal y título" : "poner canal y título"}</button></div></div>
+        <div class="suave peq fila-flex" style="gap:4px 10px;margin-top:6px">${d.canal ? `<span class="chip canal">${esc(d.canal)}</span>` : ""}<span class="mono">${esc(d.csv)} · ${plural(filas, "fila", "filas")}</span><button class="enlace peq" id="b-datos-ep">${d.canal || d.titulo ? "cambiar canal y título" : "poner canal y título"}</button>${d.es_biblioteca ? "" : `<button class="enlace peq" id="b-borrar-ep" style="color:var(--rojo)">borrar episodio</button>`}</div></div>
       <div class="navs-ep">
         <nav class="pasos" aria-label="Pasos">${enlace("prompts", 1, "Prompts y coste", conImagen > 0 && r.sin_imagen === 0)}${enlace("revision", 2, `Revisión <span class="peq">${r.aprobadas}/${r.generables}</span>`, todoAprobado)}${enlace("exportar", 3, "Exportar", !!(r.exportado && todoAprobado))}</nav>
         <nav class="pasos herramientas" aria-label="Herramientas del episodio">${herramienta("lab", ICONOS.lab, "Laboratorio")}${herramienta("estilo", ICONOS.pincel, `Estilo${d.sin_estilo ? ' <i class="alerta-punto" title="Sin estilo"></i>' : ""}`)}</nav>
       </div></div>`;
 }
-function enlazarCabeceraEp() { const b = $("#b-datos-ep"); if (b) b.onclick = abrirDatosEp; }
+function enlazarCabeceraEp() {
+  const b = $("#b-datos-ep"); if (b) b.onclick = abrirDatosEp;
+  const x = $("#b-borrar-ep"); if (x) x.onclick = () => abrirBorrarEp(EP.d.nombre, EP.d);
+}
+// Borrar un episodio (`d`: sus datos, o null si no se puede abrir): hay que escribir su nombre.
+function abrirBorrarEp(nombre, d) {
+  const dlg = $("#d-borrar"), r = d && d.resumen, si = $("#db-si"), campo = $("#db-confirmar");
+  const conImagen = r ? r.generables - r.sin_imagen - r.espera : 0;
+  $("#db-nombre").textContent = nombre; $("#db-escribe").textContent = nombre;
+  $("#db-texto").textContent = `Sale de la lista con todo lo suyo: ${r ? `${plural(conImagen, "escena con imagen", "escenas con imagen")}, sus versiones, ` : "sus imágenes, "}su Laboratorio, su estilo y lo exportado.`;
+  campo.value = ""; si.disabled = true; $("#db-error").hidden = true;
+  campo.oninput = () => { si.disabled = campo.value !== nombre; };
+  campo.onkeydown = (ev) => { if (ev.key === "Enter" && !si.disabled) si.click(); };
+  $("#db-no").onclick = () => dlg.close();
+  si.onclick = async () => {
+    si.disabled = true;
+    try {
+      await api(`/api/ep/${encodeURIComponent(nombre)}/borrar`, { confirmacion: campo.value });
+      dlg.close(); EP.nombre = null; EP.d = null;
+      toast(`${nombre} está ahora en la papelera`);
+      location.hash = "#/"; refrescarGlobal();
+    } catch (e) { $("#db-error").textContent = e.message; $("#db-error").hidden = false; si.disabled = false; }
+  };
+  dlg.showModal(); campo.focus();
+}
 function abrirDatosEp() {
   const dlg = $("#d-datos"), d = EP.d;
   $("#dd-canal").value = d.canal || ""; $("#dd-titulo").value = d.titulo || ""; $("#dd-error").hidden = true;

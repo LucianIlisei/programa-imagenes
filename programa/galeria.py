@@ -34,7 +34,7 @@ from .config import (
 )
 from .episodios import (
     Episodio, abrir_episodio, copiar_estilo, crear_episodio, leer_datos, listar_episodios, migrar_errores_estudio,
-    migrar_estilo_por_episodio, migrar_v01, nombre_valido, tiene_estilo,
+    migrar_estilo_por_episodio, migrar_v01, mover_a_papelera, nombre_valido, tiene_estilo,
 )
 from .escenas import ErrorCSV
 from .exportar import FaltanAprobaciones, exportar, faltan_por_aprobar
@@ -285,6 +285,26 @@ class App:
         ep = self.episodio(nombre)
         copiar_estilo(self._origen_estilo(desde), ep.carpeta)
         return {"ok": True}
+
+    def borrar_episodio(self, nombre: str, confirmacion: str) -> dict:
+        """Pasa el episodio entero a la papelera. Hay que escribir su nombre para confirmarlo.
+        No se puede si tiene algo en marcha: un lote de Google se seguiría cobrando sin que nadie lo recoja."""
+        nombre = nombre_valido(nombre)
+        if confirmacion != nombre:
+            raise ValueError(f"Para borrarlo, escribe exactamente «{nombre}».")
+        if nombre.lower() == "biblioteca":
+            raise ValueError("La biblioteca no es un episodio: no se puede borrar desde aquí.")
+        activos = self.gestor.activos()
+        if activos.get(nombre) or activos.get(grupo_lab(nombre)):
+            raise ValueError(f"{nombre} tiene imágenes generándose: páralas o espera a que terminen.")
+        carpeta = self.cfg.carpeta_episodios / nombre
+        if por_lotes.hay_pendientes(carpeta):
+            raise ValueError(f"{nombre} tiene un lote en Google: cancélalo o espera a que llegue. Si no, se cobraría sin que nadie lo recoja.")
+        destino = mover_a_papelera(self.cfg, nombre)
+        self.gestor.olvidar_grupo(nombre)
+        self.gestor.olvidar_grupo(grupo_lab(nombre))
+        self.aviso(f"{nombre}: episodio movido a {destino}")
+        return {"ok": True, "papelera": str(destino)}
 
     def _origen_estilo(self, desde: str) -> Path:
         """De dónde se copia un estilo: un episodio o, con ESTILO_BASE, el de la carpeta del programa
@@ -1050,6 +1070,7 @@ def crear_manejador(app: App):
         "exportar": lambda n, d: app.exportar(n),
         "abrir": lambda n, d: app.abrir(n, d.get("cual", "carpeta")),
         "datos": lambda n, d: app.datos_ep(n, d.get("canal", ""), d.get("titulo", "")),
+        "borrar": lambda n, d: app.borrar_episodio(n, d.get("confirmacion", "")),
         "copiar-estilo": lambda n, d: app.copiar_estilo_ep(n, d.get("desde", "")),
         "estilo-quitar": lambda n, d: app.quitar_estilo(n, d["archivo"]),
         "estilo-comprobar": lambda n, d: app.comprobar(n, d.get("texto", "")),
