@@ -1,6 +1,6 @@
 # Programa de imágenes — 21 Days In
 
-Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.8.0** (`programa/__init__.py`).
+Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.9.0** (`programa/__init__.py`).
 
 ## Cómo trabajar con el creador
 
@@ -14,7 +14,7 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 1. **La clave de la API:** nunca leas, enseñes, copies ni subas `.env`. Tampoco `plantilla-clave.txt` con datos reales.
 2. **No gastes dinero:** no hagas llamadas reales a Gemini (generar, corregir, mandar un lote, Laboratorio, Estudio o «Generar una imagen de prueba») salvo que el creador lo pida en ese momento. Para probar, usa las pruebas automáticas (cliente falso) o `herramientas/demo_sin_gastar.py`. «Comprobar la clave» es gratis.
 3. **Sus datos son trabajo real:** `episodios/*/imagenes`, `estado.json`, `exportadas/`, `episodios/*/refs`, `episodios/*/bloques-prompt.toml`, `episodios/*/laboratorio`, `episodios/*/episodio.json`, `episodios/*/lotes-google.json`, `refs/`, `pruebas/`, `estudio/`, `config.toml`, `ajuste-gasto.json` y `cambio.json`. No los borres, no los sobrescribas y no los «limpies» sin preguntar. Las versiones de las imágenes nunca se borran.
-4. **Prompts:** el texto de `bloques-prompt.toml` (el de la raíz) es una copia exacta de la sección «Prompt base para imágenes» de `docs-proyecto/03-guia-visual.md`. Desde la 0.7 cada episodio usa su copia (`episodios/<ep>/bloques-prompt.toml`), que salió de esa. Antes de cambiar un prompt: enseña la propuesta y espera a que la apruebe. Al aplicarla:
+4. **Prompts:** el texto de `bloques-prompt.toml` (el de la raíz) es una copia exacta de la sección «Prompt base para imágenes» de `docs-proyecto/03-guia-visual.md`. Desde la 0.7 cada episodio usa su copia (`episodios/<ep>/bloques-prompt.toml`), que salió de esa: el ep. 1 y la biblioteca siguen con la del 22/10, sin plano de escala. Los episodios nuevos copian la de la raíz con la opción «21 Days In, con los últimos bloques de la Guía visual» (`ESTILO_BASE`). Antes de cambiar un prompt: enseña la propuesta y espera a que la apruebe. Al aplicarla:
    - cambia a la vez `bloques-prompt.toml`, `docs-proyecto/03-guia-visual.md` y `tests/fixtures/03-guia-visual-prompt-base.md`, que tiene que coincidir con la Guía;
    - pregúntale a qué episodios se aplica y cambia también su `bloques-prompt.toml`;
    - pon una fecha nueva en `fecha_guia`;
@@ -27,7 +27,7 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 - Abrir el programa: doble clic en `imagenes.bat` (instala `.venv` la primera vez y abre http://127.0.0.1:8765). La ventana negra tiene que quedarse abierta.
 - **Cambios en `galeria.html`:** basta con F5 en el navegador, porque la página se lee en cada petición.
 - **Cambios en Python:** hay que cerrar la ventana negra y abrir otra vez `imagenes.bat`. Una versión nueva cierra sola la anterior.
-- Pruebas (sin gastar; hoy son 88, las de los lotes en `tests/test_lotes.py`): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
+- Pruebas (sin gastar; hoy son 99, las de los lotes en `tests/test_lotes.py` y las del plano de escala en `tests/test_plano_escala.py`; `entorno()` de `test_programa.py` usa por defecto bloques sin plano de escala, como el ep. 1): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
 - JavaScript: si hay Node, saca los `<script>` de `galeria.html` a un archivo y pásale `node --check`.
 - Probar la web a mano sin gastar: `.venv\Scripts\python herramientas\demo_sin_gastar.py`. Trabaja sobre una copia de los datos en `%TEMP%`, usa el puerto 8799 y un Gemini falso, que también finge los lotes (terminan en unos 40 s). Con `--no-abrir` no abre el navegador del creador; en `.claude/launch.json` está como «demo-sin-gastar», para el navegador integrado. Para que el navegador lea el HTML nuevo, recarga de verdad (cambiar solo el `#` no recarga).
 - Si algo falla al arrancar: `diagnostico.bat`, que escribe `diagnostico.txt`.
@@ -59,6 +59,7 @@ programa/
   escenas.py           lee el CSV de escenas (leer_escenas → Fila) y sus avisos
   guion.py             lee guion-epNN.csv (plano a plano, solo para leer la historia al revisar)
   episodios.py         carpeta de un episodio, estado.json (actual, aprobada, redo), esperas;
+                       _con_planos_de_escala añade las filas E01-L03-E (modo plano_escala, no van en el CSV);
                        episodio.json (canal, título), copiar_estilo y migrar_estilo_por_episodio
                        (una sola vez, con la marca episodios/.estilo-por-episodio)
   trabajos.py          cola y hilos de generación en segundo plano (Gestor)
@@ -93,7 +94,7 @@ docs-proyecto/         copias de los documentos del proyecto de claude.ai (ver m
 ## Datos y formatos
 
 - **CSV de escenas** (`episodios/epNN/escenas-epNN.csv`): `id,seccion,modo,fondo_hex,seg,escena_en,en_edicion,entorno,elementos`. El contrato completo está en `docs-proyecto/02-guia-de-guiones.md` y `docs-proyecto/06-programa-de-imagenes.md`.
-  - Modos que se generan: `escena`, `primer_plano`, `objeto`, `fondo`, `entorno` (ids `E01-L01`) y `elemento` (ids `E01-O01`; la O es una letra).
+  - Modos que se generan: `escena`, `primer_plano`, `objeto`, `fondo`, `entorno` (ids `E01-L01`) y `elemento` (ids `E01-O01`; la O es una letra). Con bloques que traen PLANO DE ESCALA, el programa añade tras cada entorno con Gus una fila `E01-L01-E` (modo `plano_escala`), de la que esperan sus escenas con Gus. Un CSV no puede traer ese modo.
   - No se generan `solo_texto` ni `repetir:<id>`.
   - «same shot as E01-008, but…» se genera como edición de esa imagen aprobada.
   - Si cambia el formato del CSV, se cambia a la vez en la 02 y en la 06.
@@ -102,7 +103,7 @@ docs-proyecto/         copias de los documentos del proyecto de claude.ai (ver m
   - `tipo` en el `.json`: `nueva`, `derivada`, `correccion`, `subida` o `prueba`.
   - Otros campos: `prompt`, `prompt_editado`, `instruccion`, `referencias`, `uso` (tokens), `coste_estimado_usd`, `interaction_id` y `origen` (`laboratorio:…`, `subida:…`).
 - **`estado.json`**, por escena: `actual` (la versión en uso), `aprobada` y `redo` (está en la Redo list hasta que se aprueba).
-- Referencias de cada episodio en `episodios/<ep>/refs/`: `gus-master`, `gus-turnaround`, `fernando`, `estilo/`, `elementos/` (mochila, salón, móvil) y `anteriores/`. Las de `refs/` (raíz) son las comunes de antes de la 0.7: se quedan como copia y la web ya no las usa.
+- Referencias de cada episodio en `episodios/<ep>/refs/`: `gus-master`, `gus-turnaround`, `fernando`, `estilo/`, `elementos/` (mochila, salón, móvil) y `anteriores/`. Las de `refs/` (raíz) son las comunes de 21 Days In: solo se usan para copiarlas a un episodio nuevo con los últimos bloques.
 - `episodios/<ep>/episodio.json`: `canal` y `titulo`. Sin `bloques-prompt.toml` en su carpeta, un episodio está «sin estilo» y no se genera.
 - `episodios/<ep>/lotes-google.json`: los lotes enviados (estado, nombre en Google, ids, imágenes guardadas y fallos). Una escena de un lote pendiente sale en la web con `trabajo.estado = "lote"`. Las imágenes por lotes llevan `por_lotes: true` y cuestan la mitad (`precios.DESCUENTO_LOTES`). El modo por lotes no se ha probado aún con Google de verdad.
 - API de Gemini: modelo `gemini-nano-banana-2.1`.
@@ -152,6 +153,7 @@ El canal se organiza en un proyecto de claude.ai con varios chats (Guiones, Voz,
   - Composición fija y prompt base.
   - Ojo: las fotos de la ESA no valen para la miniatura.
   - Pregúntale qué quiere exactamente antes de construirla.
+- **Plano de escala** (0.9.0, 30/10/2026): es para el siguiente episodio; el ep. 1 no se rehace. Probado con 15 imágenes, con filas del CSV antiguo. Falta probar, en el Laboratorio del siguiente episodio, las filas nuevas del chat de Guiones y el modo `objeto` con el ENTORNO nuevo. Los entornos fijos (el salón) no llevan plano.
 - **Gran cambio de la web** (pedido el 29/10/2026, con capturas de otra web como referencia): la 0.7.0 es la primera parte. El creador irá mandando más puntos. Importar estilos de otros canales: lo decidirá él.
 - El resto, en la ficha 06, apartado «Pendiente».
 - Git desde el 29/10/2026 (Git está en `C:\Program Files\Git\cmd\git.exe`, quizá fuera del PATH), con el repositorio privado `LucianIlisei/programa-imagenes` en GitHub (rama `main`). Haz un commit por cambio que llegue al creador; súbelo (`git push`) solo si te lo pide. `.gitignore` deja fuera `.env`, `.venv`, imágenes, Laboratorios, pruebas, estudio y archivos de estado.

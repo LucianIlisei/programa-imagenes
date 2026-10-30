@@ -23,12 +23,13 @@ from .archivos import (
 )
 from .config import Config
 from .episodios import Episodio
-from .escenas import MODOS_BIBLIOTECA, MODOS_CON_ENTORNO, MODOS_GENERABLES, MODOS_REFERENCIA, Fila
+from .escenas import MODO_PLANO_ESCALA, MODOS_BIBLIOTECA, MODOS_CON_ENTORNO, MODOS_GENERABLES, MODOS_REFERENCIA, Fila
 from .gemini import ErrorFatal, ErrorPeticion, Resultado, llamar, parte_imagen, parte_texto
 from .precios import precio_imagen
 from .prompts import Bloques, cargar, construir_prompt, nombre_elemento_video, tipo_elemento_video
 
 _RE_ID = re.compile(r"\b[A-Z]{1,4}\d{0,3}-\d{3}\b")
+_RE_MEDIDA = re.compile(r"\b\d+(?:[.,]\d+)?\s?(?:cm|m)\b", re.IGNORECASE)  # «75 cm», «2 m»
 # Formato de imagen de cada modo (el resto, el de Ajustes: 16:9). Los elementos son
 # fichas de referencia, como la mochila o el móvil.
 FORMATO_POR_MODO = {"elemento": "1:1"}
@@ -135,12 +136,29 @@ def _es_de_personaje(cfg: Config, ruta: Path) -> bool:
     return ruta in (cfg.gus_maestra, cfg.gus_hoja)
 
 
+def _montar_plano_escala(cfg: Config, fondo_hex: str, extra: str, b: Bloques, entorno: Entorno | None) -> Montaje:
+    """El plano de escala edita la imagen aprobada del entorno (la primera adjunta) y añade a Gus."""
+    if not cfg.gus_maestra.exists():
+        raise ErrorFatal(f"Falta la imagen maestra de Gus: {cfg.gus_maestra}")
+    gus = [cfg.gus_maestra] + ([cfg.gus_hoja] if cfg.adjuntar_hoja_de_vistas and cfg.gus_hoja.exists() else [])
+    refs = ([entorno.imagen] if entorno and entorno.imagen else []) + gus
+    previstas = [r.name for r in refs]
+    if entorno and not entorno.imagen:
+        previstas.insert(0, f"entorno {entorno.id} (cuando lo apruebes)")
+    prompt, usados = construir_prompt(MODO_PLANO_ESCALA, "", fondo_hex, extra, b)
+    return Montaje(prompt, usados, refs, [], previstas, {"personajes": len(gus), "objetos": 1, "total": len(previstas)})
+
+
 def montar(cfg: Config, modo: str, escena_en: str, fondo_hex: str, extra: str = "", bloques: Bloques | None = None,
-           entorno: Entorno | None = None, elementos: list[ElementoVideo] | tuple = ()) -> Montaje:
+           entorno: Entorno | None = None, elementos: list[ElementoVideo] | tuple = (),
+           plano: tuple[str, Path | None] | None = None) -> Montaje:
     """Prompt completo e imágenes que se adjuntan (personajes, elementos fijos, elementos
-    del episodio y entorno). Un elemento o entorno del episodio sin imagen todavía cuenta
-    en el prompt («cuando lo apruebes»): así la web enseña el prompt con el que se generará."""
+    del episodio, entorno y su plano de escala). Un elemento, entorno o plano del episodio sin
+    imagen todavía cuenta en el prompt («cuando lo apruebes»): así la web enseña el prompt con
+    el que se generará. `plano` = (id del plano de escala, su imagen)."""
     b = bloques or bloques_de(cfg)
+    if modo == MODO_PLANO_ESCALA:
+        return _montar_plano_escala(cfg, fondo_hex, extra, b, entorno)
     refs, avisos, solo_estilo = referencias_y_estilo(cfg, modo, escena_en, b)
     if modo in MODOS_REFERENCIA:
         elementos = ()
@@ -196,6 +214,14 @@ def montar(cfg: Config, modo: str, escena_en: str, fondo_hex: str, extra: str = 
                 con_entorno = True  # el prompt ya cuenta con él: se genera cuando esté aprobado
             else:
                 avisos.append(f"aún no hay imagen de «{entorno.nombre}»: créala en Estilo → Elementos fijos")
+    escala = False
+    if plano is not None and con_entorno:
+        escala = True
+        if plano[1] is not None:
+            refs.append(plano[1])
+            previstas.append(f"{plano[0]}: {plano[1].name}")
+        else:
+            previstas.append(f"plano de escala {plano[0]} (cuando lo apruebes)")
     total = len(previstas)
     de_objeto = total - de_personaje
     if de_personaje > limite_personajes:
@@ -206,7 +232,7 @@ def montar(cfg: Config, modo: str, escena_en: str, fondo_hex: str, extra: str = 
     if total > limite_total:
         avisos.append(f"adjunta {total} imágenes y la API admite {limite_total} por petición: quita alguna")
     prompt, usados = construir_prompt(modo, escena_en, fondo_hex, extra, b, elementos=objetos, entorno=con_entorno,
-                                      solo_estilo=solo_estilo, elementos_video=elementos_video)
+                                      solo_estilo=solo_estilo, elementos_video=elementos_video, escala=escala)
     return Montaje(prompt, usados, refs, avisos, previstas, {"personajes": de_personaje, "objetos": de_objeto, "total": total})
 
 
@@ -231,7 +257,7 @@ def bloque_pegado(escena_en: str, b: Bloques) -> str | None:
 def entorno_de(ep: Episodio, cfg: Config, fila: Fila, b: Bloques, estado: dict | None = None) -> tuple[Entorno | None, str | None]:
     """(entorno de la escena, aviso). Un entorno del episodio solo trae imagen cuando está aprobado."""
     eid = fila.entorno
-    if not eid or fila.modo not in MODOS_CON_ENTORNO:
+    if not eid or not (fila.modo in MODOS_CON_ENTORNO or fila.es_plano_escala):
         return None, None
     if eid in ep.ids:
         return Entorno(eid, ep.fila(eid).en_edicion or eid, ep.aprobada(eid, estado), True), None
@@ -239,6 +265,14 @@ def entorno_de(ep: Episodio, cfg: Config, fila: Fila, b: Bloques, estado: dict |
     if el is not None and el.tipo == "entorno":
         return Entorno(el.id, el.nombre, cfg.imagen_elemento(el.id), False), None
     return None, f"el entorno «{eid}» no existe (ni en este CSV ni en los elementos fijos): se genera sin entorno"
+
+
+def plano_de(ep: Episodio, fila: Fila, estado: dict | None = None, imagen_de=None) -> tuple[str, Path | None] | None:
+    """(id del plano de escala que lleva la escena, su imagen; por defecto, la aprobada)."""
+    if not fila.plano_escala:
+        return None
+    imagen_de = imagen_de or (lambda x: ep.aprobada(x, estado))
+    return fila.plano_escala, imagen_de(fila.plano_escala)
 
 
 def elementos_de(ep: Episodio, cfg: Config, fila: Fila, b: Bloques, estado: dict | None = None,
@@ -403,7 +437,10 @@ def preparar_escena(ep: Episodio, cfg: Config, id_: str, extra: str = "", prompt
     faltan = [e.id for e in elementos if e.imagen is None]
     if faltan:
         raise ValueError(f"{fila.id} usa {', '.join(faltan)}: apruébalo antes.")
-    m = montar(cfg, fila.modo, fila.escena_en, fila.fondo_hex, "" if prompt else extra, b, entorno, elementos)
+    plano = plano_de(ep, fila)
+    if plano is not None and plano[1] is None:
+        raise ValueError(f"{fila.id} lleva el plano de escala {plano[0]}: apruébalo antes.")
+    m = montar(cfg, fila.modo, fila.escena_en, fila.fondo_hex, "" if prompt else extra, b, entorno, elementos, plano)
     texto = prompt or m.prompt
     meta.update(
         tipo="nueva", prompt=texto, extra="" if prompt else extra.strip(), prompt_editado=bool(prompt),
@@ -411,6 +448,7 @@ def preparar_escena(ep: Episodio, cfg: Config, id_: str, extra: str = "", prompt
         referencias=[r.name for r in m.refs], fecha_guia=b.fecha_guia,
         entorno=(f"{entorno.id}: {entorno.imagen.name}" if entorno and entorno.imagen else None),
         elementos=[f"{e.id}: {e.imagen.name}" for e in elementos if e.imagen],
+        plano_escala=f"{plano[0]}: {plano[1].name}" if plano else None,
     )
     return Peticion(fila, tamano, formato, meta, m.refs, texto)
 
@@ -512,6 +550,7 @@ class ContextoLab:
     entorno: Entorno | None = None
     elementos: list[ElementoVideo] = field(default_factory=list)
     avisos: list[str] = field(default_factory=list)
+    plano: tuple[str, Path | None] | None = None
 
     @property
     def clave(self) -> str:
@@ -552,10 +591,17 @@ def contexto_lab(ep: Episodio, cfg: Config, id_: str, b: Bloques | None = None) 
     if entorno is not None and entorno.del_episodio:
         entorno.imagen = imagen(entorno.id)
         if entorno.imagen is None:
+            if fila.es_plano_escala:
+                raise ValueError(f"{fila.id} edita la imagen de {entorno.id} ({entorno.nombre}): genérala antes aquí.")
             ctx.avisos.append(f"aún no hay imagen de {entorno.id} ({entorno.nombre}): genérala antes aquí; "
                               "de momento la prueba va sin entorno")
             entorno = None
     ctx.entorno = entorno
+    plano = plano_de(ep, fila, estado, imagen_de=imagen)
+    if plano is not None and plano[1] is None:
+        ctx.avisos.append(f"aún no hay imagen del plano de escala {plano[0]}: genérala antes aquí; de momento la prueba va sin ella")
+        plano = None
+    ctx.plano = plano
     for el in elementos_de(ep, cfg, fila, b, estado, imagen_de=imagen):
         if el.imagen is None:
             ctx.avisos.append(f"aún no hay imagen de {el.id} ({el.titulo}): genérala antes aquí; de momento la prueba va sin él")
@@ -568,7 +614,7 @@ def montar_lab(cfg: Config, modo: str, escena_en: str, fondo_hex: str, extra: st
                ctx: ContextoLab | None = None) -> Montaje:
     if ctx is None:
         return montar(cfg, modo, escena_en, fondo_hex, extra, b)
-    m = montar(cfg, modo, escena_en, fondo_hex, extra, b, ctx.entorno, ctx.elementos)
+    m = montar(cfg, modo, escena_en, fondo_hex, extra, b, ctx.entorno, ctx.elementos, ctx.plano)
     m.avisos = ctx.avisos + m.avisos
     return m
 
@@ -578,7 +624,7 @@ def generar_prueba(
     aviso=print, dormir=time.sleep, ctx: ContextoLab | None = None,
 ) -> Path:
     """Laboratorio: una imagen suelta, fuera de cualquier episodio (o una fila de un episodio, con `ctx`)."""
-    if modo not in MODOS_GENERABLES and modo not in MODOS_BIBLIOTECA:
+    if modo not in MODOS_GENERABLES and modo not in MODOS_BIBLIOTECA and not (modo == MODO_PLANO_ESCALA and ctx is not None):
         raise ValueError(f"Modo «{modo}» no válido.")
     if modo in MODOS_GENERABLES and not (escena_en or "").strip():
         raise ValueError("Escribe la descripción de la escena (en inglés).")
@@ -599,7 +645,8 @@ def generar_prueba(
                 referencias=[r.name for r in refs], fecha_guia=b.fecha_guia)
     if ctx is not None:
         meta.update(fila=ctx.clave, entorno=(f"{ctx.entorno.id}: {ctx.entorno.imagen.name}" if ctx.entorno and ctx.entorno.imagen else None),
-                    elementos=[f"{e.id}: {e.imagen.name}" for e in ctx.elementos])
+                    elementos=[f"{e.id}: {e.imagen.name}" for e in ctx.elementos],
+                    plano_escala=f"{ctx.plano[0]}: {ctx.plano[1].name}" if ctx.plano else None)
     return guardar(cfg.carpeta_pruebas, stem, res, meta)
 
 
@@ -631,14 +678,32 @@ def _version(p: Path) -> dict:
     }
 
 
+def _avisos_de_continuidad(fila: Fila, b: Bloques, con_fernando: set[str]) -> list[str]:
+    """Lo que debería decir una escena en un entorno (solo con los bloques del plano de escala):
+    una medida de Gus con algo del sitio y, si Fernando vive allí, dónde está."""
+    if "plano_escala" not in b.bloques or fila.modo != "escena" or not fila.plano_escala:
+        return []
+    avisos = []
+    if not _RE_MEDIDA.search(fila.escena_en):
+        avisos.append("no da ninguna medida de Gus con algo del sitio (por ejemplo, mesa de 75 cm o puerta de 2 m)")
+    if fila.entorno in con_fernando and not b.sale("fernando", fila.escena_en):
+        avisos.append("no dice dónde está Fernando, y otras escenas de este sitio sí lo nombran: si no se nombra, no sale")
+    return avisos
+
+
 def plan(ep: Episodio, cfg: Config) -> list[dict]:
     b = bloques_de(cfg)
     estado = ep.leer_estado()
     usan: dict[str, list[str]] = {}
+    con_fernando: set[str] = set()  # entornos donde alguna escena nombra a Fernando
     for fila in ep.filas:
-        for x in [fila.entorno, *fila.elementos]:
+        if fila.es_plano_escala:
+            continue
+        for x in [fila.entorno, fila.plano_escala, *fila.elementos]:
             if x:
                 usan.setdefault(x, []).append(fila.id)
+        if fila.entorno and b.sale("fernando", fila.escena_en):
+            con_fernando.add(fila.entorno)
     filas = []
     for fila in ep.filas:
         d = {
@@ -652,8 +717,11 @@ def plan(ep: Episodio, cfg: Config) -> list[dict]:
             "usan_elemento": usan.get(fila.id, []) if fila.es_elemento else [],
             "tipo_elemento": tipo_elemento_video(fila.escena_en, b) if fila.es_elemento else None,
             "espera_a": None, "esperas": [], "cuenta": {}, "redo": False,
+            "es_plano_escala": fila.es_plano_escala, "plano_escala": fila.plano_escala,
+            "usan_plano": usan.get(fila.id, []) if fila.es_plano_escala else [],
         }
         entorno = None
+        plano = None
         elementos: list[ElementoVideo] = []
         if fila.es_generable:
             dep = ep.dependencia(fila)
@@ -663,9 +731,11 @@ def plan(ep: Episodio, cfg: Config) -> list[dict]:
             else:
                 entorno, aviso_entorno = entorno_de(ep, cfg, fila, b, estado)
                 elementos = elementos_de(ep, cfg, fila, b, estado)
-                m = montar(cfg, fila.modo, fila.escena_en, fila.fondo_hex, "", b, entorno, elementos)
+                plano = plano_de(ep, fila, estado)
+                m = montar(cfg, fila.modo, fila.escena_en, fila.fondo_hex, "", b, entorno, elementos, plano)
                 d["prompt"], d["bloques"], d["cuenta"] = m.prompt, m.bloques, m.cuenta
                 d["referencias"], d["avisos"] = m.previstas, m.avisos + ([aviso_entorno] if aviso_entorno else [])
+                d["avisos"] += _avisos_de_continuidad(fila, b, con_fernando)
             faltan = [x for x in ep.esperas(fila) if ep.aprobada(x, estado) is None]
             d["espera_a"] = faltan[0] if faltan else None
             d["esperas"] = faltan
@@ -688,7 +758,7 @@ def plan(ep: Episodio, cfg: Config) -> list[dict]:
                 meta = leer_json(registro_de(actual))
                 if meta.get("tipo") == "nueva" and meta.get("prompt") and not meta.get("prompt_editado"):
                     ahora_prompt = montar(cfg, fila.modo, fila.escena_en, fila.fondo_hex, meta.get("extra", ""), b, entorno,
-                                          elementos).prompt
+                                          elementos, plano).prompt
                     d["prompt_cambiado"] = " ".join(ahora_prompt.split()) != " ".join(meta["prompt"].split())
         elif fila.modo == "solo_texto":
             d["estado"] = "solo_texto"

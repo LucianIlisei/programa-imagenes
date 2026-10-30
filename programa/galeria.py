@@ -83,6 +83,8 @@ HUELLA = _huella_del_codigo()
 PRUEBA_CLAVE = "A small green fern in a terracotta pot, simple flat illustration with thick black outlines, plain light background."
 # Grupos de imágenes de un episodio («refs:ep01»…): de dónde salen en su carpeta.
 GRUPOS_DE_EPISODIO = ("lab", "refs", "estilo", "elementos")
+# «Copiar el estilo de» esto: el de la carpeta del programa (la copia al día de la Guía visual).
+ESTILO_BASE = "__base__"
 
 
 def grupo_lab(nombre: str) -> str:
@@ -253,6 +255,7 @@ class App:
             "carpeta_episodios": str(self.cfg.carpeta_episodios),
             "episodios": episodios,
             "canales": sorted({e["canal"] for e in episodios if e.get("canal")}, key=str.lower),
+            "estilo_base": tiene_estilo(self.cfg.raiz),
             "en_marcha": sum(activos.values()),  # episodios, Laboratorios y Estudio
             "migracion": self.migracion,
         }
@@ -265,7 +268,7 @@ class App:
         nuevo = not (carpeta / "episodio.json").exists()
         origen = None
         if nuevo and estilo_de:
-            origen = self.episodio(estilo_de).carpeta
+            origen = self._origen_estilo(estilo_de)
             if not tiene_estilo(origen):
                 raise ValueError(f"{estilo_de} no tiene estilo que copiar.")
         ep = crear_episodio(self.cfg, nombre, archivo, texto)
@@ -280,8 +283,13 @@ class App:
 
     def copiar_estilo_ep(self, nombre: str, desde: str) -> dict:
         ep = self.episodio(nombre)
-        copiar_estilo(self.episodio(desde).carpeta, ep.carpeta)
+        copiar_estilo(self._origen_estilo(desde), ep.carpeta)
         return {"ok": True}
+
+    def _origen_estilo(self, desde: str) -> Path:
+        """De dónde se copia un estilo: un episodio o, con ESTILO_BASE, el de la carpeta del programa
+        (bloques-prompt.toml y refs/), que es la copia al día de la Guía visual de 21 Days In."""
+        return self.cfg.raiz if desde == ESTILO_BASE else self.episodio(desde).carpeta
 
     # -- episodio ----------------------------------------------------------
     def _base_ep(self, ep: Episodio) -> dict:
@@ -302,7 +310,7 @@ class App:
             filas = plan(ep, cfg)
         except (ErrorBloques, ErrorFatal) as exc:
             return {**self._base_ep(ep), "sin_estilo": str(exc), "con_estilo": self._con_estilo(ep.nombre),
-                    "escenas": len(ep.filas)}
+                    "estilo_base": tiene_estilo(self.cfg.raiz), "escenas": len(ep.filas)}
         del_guion = {pl.id: pl for pl in ep.guion if pl.es_ilustracion}
         lotes = por_lotes.leer(ep)
         en_lote = por_lotes.en_lote(ep, lotes)
@@ -877,7 +885,7 @@ class App:
         ep = self.episodio(nombre)
         if not ep.tiene_estilo:
             return {"nombre": ep.nombre, "sin_estilo": True, "con_estilo": self._con_estilo(ep.nombre),
-                    "carpeta": str(ep.carpeta), "firma": "sin estilo"}
+                    "estilo_base": tiene_estilo(self.cfg.raiz), "carpeta": str(ep.carpeta), "firma": "sin estilo"}
         cfg = self.cfg_de(ep)
         b = bloques_de(cfg)
         estilo = []

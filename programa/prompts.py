@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import RAIZ
+from .escenas import MODO_PLANO_ESCALA
 
 RUTA_POR_DEFECTO = RAIZ / "bloques-prompt.toml"
 MODOS_CON_PLANTILLA = ("escena", "primer_plano", "objeto", "fondo", "entorno")
@@ -41,6 +42,10 @@ def nombre_bloque(clave: str) -> str:
         return "SOLO ESTILO"
     if clave == "gus_fernando":
         return "GUS y FERNANDO"
+    if clave == "gus_escena_entorno":
+        return "GUS en escena con entorno"
+    if clave == "plano_escala":
+        return "PLANO DE ESCALA"
     if clave == "elemento_video":
         return "ELEMENTO DEL VÍDEO"
     if clave == "ropa_gus":
@@ -204,19 +209,24 @@ def nombre_elemento_video(escena_en: str) -> str:
 def construir_prompt(
     modo: str, escena_en: str, fondo_hex: str, extra: str = "", bloques: Bloques | None = None,
     elementos: list[str] | tuple[str, ...] = (), entorno: bool = False, solo_estilo: bool = False,
-    elementos_video: list[tuple[str, str, str]] | tuple = (),
+    elementos_video: list[tuple[str, str, str]] | tuple = (), escala: bool = False,
 ) -> tuple[str, list[str]]:
     """Devuelve (prompt, nombres de los bloques usados).
 
     `elementos`: ids de los objetos fijos cuya imagen se adjunta (añaden su frase).
     `elementos_video`: (id, tipo, nombre) de los elementos del episodio que se adjuntan (añaden su frase).
     `entorno`: se adjunta la imagen de un entorno (añade el bloque ENTORNO y el fondo pasa a ser solo el color).
+    `escala`: se adjunta también el plano de escala de ese entorno (añade el bloque ESCALA).
     `solo_estilo`: no sale Gus y su imagen (u otras escenas) va solo como ejemplo de estilo."""
     b = bloques or cargar()
     if modo in MODOS_PLANTILLA_OPCIONAL and modo not in b.plantillas:
         raise ErrorBloques(f"{b.ruta.name} no tiene la plantilla «{modo}»: actualiza los bloques de la Guía visual.")
     if modo in b.biblioteca:
         partes, usados = [b.biblioteca[modo]], [modo]
+    elif modo == MODO_PLANO_ESCALA:
+        if "plano_escala" not in b.bloques:
+            raise ErrorBloques(f"{b.ruta.name} no tiene el bloque PLANO DE ESCALA: actualiza los bloques de la Guía visual.")
+        partes, usados = [b.bloques["plano_escala"], b.bloques["style"]], [nombre_bloque("plano_escala"), "STYLE"]
     elif modo in b.plantillas:
         plantilla = modo
         if solo_estilo and f"{modo}_solo_estilo" in b.plantillas:  # sin «exact reference for character»
@@ -231,6 +241,8 @@ def construir_prompt(
             partes.append(b.bloques[quien])
             usados.append(quien.upper())
             solo_en_modo = f"{quien}_{modo}"
+            if entorno and f"{solo_en_modo}_entorno" in b.bloques:  # con entorno, el tamaño lo da el sitio
+                solo_en_modo += "_entorno"
             if solo_en_modo in b.bloques:
                 partes.append(b.bloques[solo_en_modo])
                 usados.append(nombre_bloque(solo_en_modo))
@@ -250,6 +262,9 @@ def construir_prompt(
         if entorno and "entorno" in b.bloques:
             partes.append(b.bloques["entorno"])
             usados.append("ENTORNO")
+            if escala and "escala" in b.bloques:
+                partes.append(b.bloques["escala"])
+                usados.append("ESCALA")
         fondo = b.fondo_por_modo.get(modo, "background")
         if entorno and "background_entorno" in b.bloques:
             fondo = "background_entorno"

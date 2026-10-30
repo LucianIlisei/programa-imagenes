@@ -1,4 +1,4 @@
-# Imágenes-Lucian (v0.8.0)
+# Imágenes-Lucian (v0.9.0)
 
 Una web en tu ordenador para hacer las ilustraciones de cada episodio: lee el CSV de escenas, te enseña los prompts y lo que va a costar, genera **una imagen por escena** cuando lo apruebas, te deja aprobar, corregir o regenerar cada una y exporta las aprobadas para el montaje. No publica nada.
 
@@ -23,7 +23,7 @@ A la izquierda está el menú (en el móvil, arriba):
 
 ## Un episodio
 
-1. **Añade el episodio.** Descarga el CSV del proyecto (`claude/escenas-ep02.csv`) y, en la web, pulsa «Añadir episodio». Elige el CSV y escribe el canal y, si quieres, el título del vídeo. En **Estilo** elige «Copiar el de ep01» (o el episodio que quieras) para que lleve sus referencias y sus bloques. También vale crear a mano la carpeta `episodios\ep02\` y meter el CSV dentro.
+1. **Añade el episodio.** Descarga el CSV del proyecto (`claude/escenas-ep02.csv`) y, en la web, pulsa «Añadir episodio». Elige el CSV y escribe el canal y, si quieres, el título del vídeo. En **Estilo** deja «21 Days In, con los últimos bloques de la Guía visual» (o elige otro episodio) para que lleve sus referencias y sus bloques. También vale crear a mano la carpeta `episodios\ep02\` y meter el CSV dentro.
 2. **Prompts y coste.** La web enseña el prompt de cada escena, los bloques que lleva, las imágenes que adjunta y el coste total. Si está bien, pulsa **«Aprobar y generar»**. Se genera una imagen por escena; puedes pararlo cuando quieras y, si se corta, al volver a pulsar solo hace lo que falta. Si no tienes prisa, pulsa **«Por lotes, a mitad de precio»** (ver «Por lotes» más abajo).
 3. **Revisión.** Cada imagen hay que aprobarla. Ábrela y elige:
    - **Aprobar** (o la tecla `A`): pasa sola a la siguiente pendiente.
@@ -47,6 +47,10 @@ Con «cambiar canal y título», debajo del nombre del episodio, puedes corregir
 
 Al pulsar «Aprobar y generar» se hacen primero los entornos (vacíos) y los elementos (solos, en 1:1). Cada escena espera a que estén aprobados su entorno y todos sus elementos, y entonces se genera sola con sus imágenes adjuntas, para que todo cuadre. Si un elemento es ropa de Gus, se adjunta también su imagen maestra. Ni los entornos ni los elementos se exportan. Para probarlos antes sin gastar en todo el episodio, usa su **Laboratorio**.
 
+**Plano de escala** (desde la 0.9, en los episodios que empiezan con los últimos bloques; el ep. 1 sigue como estaba). Sirve para que Gus no cambie de tamaño ni se muevan las cosas entre imágenes del mismo sitio. Cuando apruebas un entorno en el que sale Gus, se genera solo su plano de escala (`E02-L03-E`): el entorno con Gus de pie, en una pose neutra. Mira que Gus tenga buen tamaño y apruébalo. Entonces se generan las escenas de ese sitio con Gus, con el entorno y el plano adjuntos. Las escenas sin Gus solo esperan al entorno. No se exporta y cuesta como una imagen más. El salón y los otros entornos fijos no llevan plano de escala de momento.
+
+Además, en **Prompts y coste** salen dos avisos, sin gastar nada: una escena con Gus en un entorno que no da ninguna medida (mesa de 75 cm, puerta de 2 m), y una escena que no dice dónde está Fernando en un sitio donde otras sí lo nombran. Si no se nombra, Fernando no sale.
+
 **Guion.** Si en la carpeta del episodio está también `guion-ep02.csv` (lo crea el chat de Guiones; se sube con el mismo botón «Añadir episodio»), en «Revisión → Todo el guion» ves la historia entera plano a plano: las ilustraciones con su imagen y las fotos, motion y artículos con un hueco que dice qué son. Cada plano lleva la frase que suena, y al abrir una imagen ves su frase con la de antes y la de después, para comprobar que cuadra.
 
 Las escenas que son corrección de otra (en el ep. 1, E01-061: «same shot as E01-060») se generan solas cuando apruebas la escena de la que salen.
@@ -58,7 +62,7 @@ Google hace las mismas imágenes, con el mismo modelo y las mismas referencias, 
 - En **Prompts y coste** verás los dos precios. Pulsa **«Por lotes, a mitad de precio»** y confirma. **La primera vez, deja marcado «Mandar solo 3, para probar»**: así compruebas con poco gasto que todo va bien.
 - El programa sube tus referencias a Google (no cuesta nada) y manda las escenas en un lote. Después mira cada 5 minutos, gratis, cómo va, y **recoge las imágenes solo**. Si cierras la ventana negra, sigue al volver a abrir `imagenes.bat`. Con «Comprobar ahora» lo mira en el momento.
 - Mientras tanto, esas escenas salen **«En lote»**: no se pueden regenerar ni sustituir. Puedes ir aprobando las demás.
-- Solo van las escenas que ya se pueden hacer. Las que esperan a otra imagen (su entorno, sus elementos o la escena de la que salen) **no se generan solas** en este modo: cuando apruebes lo que necesitan, vuelve a Prompts y mándalas en otro lote.
+- Solo van las escenas que ya se pueden hacer. Las que esperan a otra imagen (su entorno, su plano de escala, sus elementos o la escena de la que salen) **no se generan solas** en este modo: cuando apruebes lo que necesitan, vuelve a Prompts y mándalas en otro lote.
 - Al terminar sale un aviso con las imágenes nuevas y las que han fallado. Las que fallan se pueden mandar en otro lote o pulsar «Reintentar» (al momento, a precio normal). Pulsa «Entendido» para quitar el aviso.
 - **«Cancelar lote»:** Google deja de hacer las que faltan. Las que ya estén hechas se recogen y se cobran, a mitad de precio.
 - Si el lote no llega a enviarse (sin conexión, la clave…), sale el motivo y no se cobra nada.
@@ -87,11 +91,11 @@ Google hace las mismas imágenes, con el mismo modelo y las mismas referencias, 
 programa-imagenes\
   imagenes.bat           doble clic para abrir la web
   instalar.bat           reinstala o actualiza lo necesario (lo llama imagenes.bat)
-  bloques-prompt.toml    la copia de la Guía visual de 21 Days In (lo actualiza Claude); de aquí salieron
-                         los bloques de los episodios del canal
+  bloques-prompt.toml    la copia de la Guía visual de 21 Days In (lo actualiza Claude); de aquí salen
+                         los bloques de los episodios nuevos del canal
   config.toml            ajustes (se cambian desde la web)
   .env                   tu clave (no se comparte)
-  refs\                  las referencias comunes de antes de la 0.7 (se quedan como copia)
+  refs\                  las referencias comunes de 21 Days In: de aquí salen las de los episodios nuevos
   episodios\
     ep01\                escenas-ep01.csv, episodio.json (canal y título),
                          bloques-prompt.toml y refs\ (su estilo), laboratorio\,

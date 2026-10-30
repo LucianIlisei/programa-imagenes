@@ -767,13 +767,15 @@ function pintarInicio() {
   ponerEn("#ini-pie", `Precio actual: ${dineroImg(d.precio)} por imagen (${esc(d.modelo)}, ${esc(d.tamano)})${d.gasto && d.gasto.media_por_tamano[d.tamano] ? `; de media, con referencias y razonamiento, te está costando ${dineroImg(d.gasto.media_por_tamano[d.tamano])}` : ""}. El coste de cada episodio incluye su Laboratorio. Programa v${esc(d.version)}.`);
   programar(refrescarInicio, d.en_marcha ? 3000 : 15000);
 }
+const ESTILO_BASE = "__base__", TEXTO_ESTILO_BASE = "21 Days In, con los últimos bloques de la Guía visual";
 function abrirNuevo() {
   const d = $("#nuevo"); $("#n-archivo").value = ""; $("#n-nombre").value = ""; $("#n-titulo").value = ""; $("#n-error").hidden = true;
   const conEstilo = (GLOBAL ? GLOBAL.episodios : []).filter((e) => !e.error && !e.sin_estilo);
   const recientes = conEstilo.slice().sort((a, b) => String(b.actividad || "").localeCompare(String(a.actividad || "")));
   $("#n-canal").value = recientes.length ? recientes[0].canal || "" : "";
-  $("#n-estilo").innerHTML = `<option value="">No copiar ninguno (se lo pongo después)</option>${conEstilo.map((e) => `<option value="${esc(e.nombre)}">Copiar el de ${esc(nombreEp(e))}${e.canal ? ` (${esc(e.canal)})` : ""}</option>`).join("")}`;
-  $("#n-estilo").value = recientes.length ? recientes[0].nombre : "";
+  const base = !!(GLOBAL && GLOBAL.estilo_base);
+  $("#n-estilo").innerHTML = `${base ? `<option value="${ESTILO_BASE}">${TEXTO_ESTILO_BASE}</option>` : ""}<option value="">No copiar ninguno (se lo pongo después)</option>${conEstilo.map((e) => `<option value="${esc(e.nombre)}">Copiar el de ${esc(nombreEp(e))}${e.canal ? ` (${esc(e.canal)})` : ""}</option>`).join("")}`;
+  $("#n-estilo").value = base ? ESTILO_BASE : recientes.length ? recientes[0].nombre : "";
   $("#n-archivo").onchange = () => {
     const f = $("#n-archivo").files[0]; if (!f) return;
     const m = f.name.match(/ep\d+/i); $("#n-nombre").value = m ? m[0].toLowerCase() : f.name.replace(/\.csv$/i, "").replace(/^escenas[-_ ]*/i, "");
@@ -812,7 +814,7 @@ function chipsFila(f) {
   return `<span class="chip">${esc(f.modo.replace("_", " "))}</span>${f.fondo_hex ? `<span class="chip"><span class="muestra" style="background:${esc(f.fondo_hex)}"></span>${esc(f.fondo_hex)}</span>` : ""}${f.seg ? `<span class="chip">${esc(f.seg)} s</span>` : ""}${f.entorno ? `<span class="chip" title="Pasa en este entorno">entorno: ${esc(f.entorno)}</span>` : ""}${f.es_entorno ? `<span class="chip" title="Escenas que pasan aquí">lo usan ${plural(f.usan_entorno.length, "escena", "escenas")}</span>` : ""}${(f.elementos || []).length ? `<span class="chip" title="Elementos del episodio que salen aquí">elementos: ${esc(f.elementos.join(", "))}</span>` : ""}${f.es_elemento ? `<span class="chip">${esc(TIPO_ELEMENTO[f.tipo_elemento] || "elemento")}</span><span class="chip" title="Escenas que lo citan">lo usan ${plural(f.usan_elemento.length, "escena", "escenas")}</span>` : ""}`;
 }
 const TIPO_ELEMENTO = { ropa: "ropa de Gus", personaje: "personaje", objeto: "objeto" };
-const queEs = (id) => { const x = EP.d && EP.d.filas.find((y) => y.id === id); return x && x.es_entorno ? `el entorno ${id}` : x && x.es_elemento ? `el elemento ${id}` : id; };
+const queEs = (id) => { const x = EP.d && EP.d.filas.find((y) => y.id === id); return x && x.es_entorno ? `el entorno ${id}` : x && x.es_elemento ? `el elemento ${id}` : x && x.es_plano_escala ? `el plano de escala ${id}` : id; };
 const lista = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : xs.join("");
 const esperaTexto = (f) => { const xs = (f.esperas || []).length ? f.esperas : [f.espera_a || f.depende_de]; return lista(xs.filter(Boolean).map(queEs)); };
 async function cargarEp() { EP.d = await api(`/api/ep/${encodeURIComponent(EP.nombre)}`); return EP.d; }
@@ -999,7 +1001,12 @@ function htmlPrompts() {
       continue;
     }
     const abierto = EP.verTodos || EP.abiertos.has(f.id);
-    const nota = f.es_entorno
+    const conPlano = f.es_entorno && d.filas.some((x) => x.es_plano_escala && x.entorno === f.id);
+    const nota = f.es_plano_escala
+      ? `<div class="peq" style="margin-top:6px"><b>Plano de escala:</b> el entorno ${esc(f.entorno)} con Gus de pie, para que tenga el mismo tamaño en todas las escenas de este sitio. Se genera cuando apruebes el entorno y, cuando lo apruebes, ${f.usan_plano.length ? `las ${plural(f.usan_plano.length, "escena", "escenas")} con Gus lo llevarán adjunto` : "las escenas con Gus lo llevarán adjunto"}. No se exporta.</div>`
+      : conPlano
+      ? `<div class="peq" style="margin-top:6px"><b>Entorno:</b> se genera primero, vacío y sin personajes. Cuando lo apruebes, se genera su plano de escala (y las escenas sin Gus). Las ${plural(f.usan_entorno.length, "escena", "escenas")} que pasan aquí lo llevarán adjunto. No se exporta.</div>`
+      : f.es_entorno
       ? `<div class="peq" style="margin-top:6px"><b>Entorno:</b> se genera primero, vacío y sin personajes. Cuando lo apruebes, ${f.usan_entorno.length ? `se generan solas las ${plural(f.usan_entorno.length, "escena", "escenas")} que pasan aquí (cuando tengan también sus elementos aprobados), con esta imagen adjunta` : "las escenas que lo usen lo llevarán adjunto"}. No se exporta.</div>`
       : f.es_elemento
       ? `<div class="peq" style="margin-top:6px"><b>Elemento (${esc(TIPO_ELEMENTO[f.tipo_elemento] || "")}):</b> se genera primero, solo y en 1:1. Cuando lo apruebes, ${f.usan_elemento.length ? `las ${plural(f.usan_elemento.length, "escena", "escenas")} que lo citan lo llevarán adjunto y se generan solas cuando tengan aprobado todo lo que necesitan` : "las escenas que lo citen lo llevarán adjunto"}. ${f.tipo_elemento === "ropa" ? "Como es ropa de Gus, en esas escenas va también su imagen maestra. " : ""}No se exporta.</div>`
@@ -1125,7 +1132,7 @@ function celda(f) {
 // sin los entornos (esos se aprueban en la cuadrícula). Lo que editas o regeneras pasa a la redo list.
 const SB = { id: null, datos: false };
 function framesSB() {
-  const fs = EP.d.filas.filter((f) => f.generable && !f.es_entorno);
+  const fs = EP.d.filas.filter((f) => f.generable && !f.es_entorno && !f.es_plano_escala);
   return [...fs.filter((f) => f.es_elemento), ...fs.filter((f) => !f.es_elemento)];
 }
 const porRevisarSB = (f) => f.estado !== "aprobada" && !f.redo;
@@ -1158,7 +1165,7 @@ function marcoSB(f) {
   if (f.error) return `<div class="sb-vacio"><b>Falló:</b> ${esc(f.error.error.slice(0, 200))}<br><button data-reintentar="${esc(f.id)}" style="margin-top:10px">Reintentar</button></div>`;
   if (f.estado === "espera") {
     const botones = (f.esperas || []).map((x) => {
-      const o = EP.d.filas.find((y) => y.id === x), enSB = o && !o.es_entorno;
+      const o = EP.d.filas.find((y) => y.id === x), enSB = o && !o.es_entorno && !o.es_plano_escala;
       return `<button ${enSB ? `data-sb-ir="${esc(x)}"` : `data-abrir-id="${esc(x)}"`} style="margin:4px">Ver ${esc(queEs(x))}</button>`;
     }).join("");
     return `<div class="sb-vacio">Aún no tiene imagen: se hace sola cuando apruebes <b class="mono">${esc(esperaTexto(f))}</b>.<div style="margin-top:10px">${botones}</div></div>`;
@@ -1242,7 +1249,7 @@ document.addEventListener("keydown", (ev) => {
 
 // Redo list: las que has editado, regenerado o sustituido y aún no has aprobado.
 function htmlRedo() {
-  const d = EP.d, orden = framesSB().concat(d.filas.filter((f) => f.es_entorno));
+  const d = EP.d, orden = framesSB().concat(d.filas.filter((f) => f.es_entorno || f.es_plano_escala));
   const items = orden.filter((f) => f.redo);
   const cab = `<div class="sb-barra"><a class="boton" href="#/ep/${encodeURIComponent(d.nombre)}/storyboard">← Storyboard</a>
     <div class="cuenta"><b>Redo list</b> · ${items.length ? plural(items.length, "imagen por revisar otra vez", "imágenes por revisar otra vez") : "vacía"}
@@ -1546,6 +1553,7 @@ async function vistaLab() {
   try { labDatos = await api(rutaEp("lab")); }
   catch (e) { if (poner(cab + `<div class="aviso error"><b>No puedo abrir el Laboratorio.</b> ${esc(e.message)}</div>`)) enlazarCabeceraEp(); return; }
   const modos = [["escena", "Escena"], ["primer_plano", "Primer plano"], ["objeto", "Objeto"], ["fondo", "Fondo vacío"], ["entorno", "Entorno (lugar que se repite)"], ["elemento", "Elemento (objeto, ropa o personaje que se repite)"], ["hoja_expresiones", "Hoja de expresiones de Gus"], ["hoja_fernando", "Estados de Fernando"]];
+  if (LABF.modo === "plano_escala") modos.push(["plano_escala", "Plano de escala"]);  // solo cargando esa fila del episodio
   poner(`${cab}<div class="pila"><div><h2 style="margin:0">Laboratorio</h2><p class="suave" style="margin:4px 0 0">Para probar prompts de este episodio, con su estilo, antes de generarlo. Las pruebas se guardan en <span class="mono">${esc(EP.d.carpeta)}\\laboratorio</span> y cuentan en lo gastado del episodio.</p></div>
     <div class="dos-col">
       <div class="tarjeta">
@@ -1890,7 +1898,7 @@ function vistaSinEstilo(cab, d) {
   poner(`${cab}<div class="pila" style="max-width:860px">
     <div class="tarjeta pila"><h2>Este episodio todavía no tiene estilo</h2>
       <p style="margin:0">El estilo son las referencias (imagen maestra, hoja de vistas, Fernando, referencias de estilo y elementos fijos) y los bloques de prompt con los que se montan sus imágenes. Cada episodio lleva el suyo dentro de su carpeta.</p>
-      ${d.con_estilo.length ? `<div class="fila-flex"><label for="es-desde" style="margin:0">Copiar el estilo de</label><select id="es-desde">${d.con_estilo.map((n) => `<option value="${esc(n)}">${esc(n === "biblioteca" ? "Biblioteca" : n)}</option>`).join("")}</select><button class="primario" id="es-copiar">Copiar</button></div>
+      ${d.con_estilo.length || d.estilo_base ? `<div class="fila-flex"><label for="es-desde" style="margin:0">Copiar el estilo de</label><select id="es-desde">${d.estilo_base ? `<option value="${ESTILO_BASE}">${TEXTO_ESTILO_BASE}</option>` : ""}${d.con_estilo.map((n) => `<option value="${esc(n)}">${esc(n === "biblioteca" ? "Biblioteca" : n)}</option>`).join("")}</select><button class="primario" id="es-copiar">Copiar</button></div>
         <p class="peq suave" style="margin:0">Se copian sus bloques y sus referencias (sin las versiones anteriores). Después puedes cambiarlos solo en este episodio.</p>` : '<p class="peq suave" style="margin:0">Ningún otro episodio tiene estilo para copiarlo.</p>'}
       <p class="peq suave" style="margin:0">También puedes ponerlo a mano: copia <span class="mono">bloques-prompt.toml</span> y la carpeta <span class="mono">refs</span> dentro de <span class="mono">${esc(d.carpeta)}</span>. Esta página lo detecta sola.</p></div></div>`);
   enlazarCabeceraEp();

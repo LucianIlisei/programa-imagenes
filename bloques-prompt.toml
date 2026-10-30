@@ -6,7 +6,7 @@
 # actualiza este archivo y el programa lo usa al momento, sin reiniciar.
 # Si lo cambias a mano, cambia también la Guía visual.
 
-fecha_guia = "22/10/2026 (Gus más pequeño en el plano general)"
+fecha_guia = "30/10/2026 (plano de escala y tamaño de Gus con entorno)"
 
 # Bloques que aún no están en la Guía visual (propuestas sin aprobar).
 # Un bloque llamado <personaje>_<modo> (por ejemplo gus_escena) solo se añade
@@ -27,6 +27,11 @@ gus_escena = '''
 Unless the scene says otherwise, this is a medium-wide shot, not a close-up: Gus's whole body, from the top of his beanie to his feet, takes up about 40% of the image height and never more than half of it, with plenty of empty space above his head and below his feet. He keeps his real size of about 80 cm, so the furniture and objects around him look big next to him and can be cut off by the edges of the image.
 '''
 
+# Sustituye a gus_escena cuando la escena pasa en un entorno: el tamaño lo da el sitio, no la imagen.
+gus_escena_entorno = '''
+Gus's size comes from the place, not from the frame: he is about 80 cm tall, so he reaches just above a 75 cm table and to about 40% of the height of a 2 m door. Keep him at this size even if he looks small in the image.
+'''
+
 # Solo en el modo primer_plano y cuando sale Gus (va justo detrás de GUS).
 gus_primer_plano = '''
 Unless the scene says otherwise, show Gus from the chest up, big in the frame.
@@ -38,7 +43,7 @@ Fernando is the potted fern in the attached reference image; keep him identical:
 
 # Cuando salen Gus y Fernando juntos (va justo detrás de FERNANDO).
 gus_fernando = '''
-Fernando is much smaller than Gus: with his pot he is less than half of Gus's height.
+Fernando is much smaller than Gus: with his pot he is less than half of Gus's height, and his pot is smaller than Gus's head.
 '''
 
 humans = '''
@@ -63,7 +68,18 @@ Any attached image of the capybara or of other scenes is only an example of the 
 # o un elemento fijo de tipo entorno como el salón), se adjunta su imagen y
 # se añade este bloque justo antes de BACKGROUND.
 entorno = '''
-This scene takes place in the place shown in the attached reference image with no characters: keep the same layout and the same objects with the same colors, seen from a similar angle. Move the camera closer or further away if the scene needs it, but never change the size of the furniture compared with the characters. Only the background color can change, as described below.
+This scene takes place in the place shown in the attached reference image with no characters: keep the same layout and the same objects with the same colors and in the same positions, even if the description does not mention them. Keep the same camera and framing as that image, even if a shot size is mentioned above, unless the description itself asks for a closer or different view. Do not move, resize or remove anything in this place. Only the background color can change, as described below.
+'''
+
+# Cuando se adjunta el plano de escala de ese entorno (va justo detrás de ENTORNO).
+escala = '''
+The image with Gus standing in this place only shows how big he is compared with the place: keep that size relationship in this scene. Do not copy his pose, position or clothes from that image: they come only from the description.
+'''
+
+# Prompt del plano de escala de un entorno: edita su imagen aprobada y añade a Gus (detrás va STYLE).
+# Si un episodio tiene este bloque, cada entorno donde sale Gus lleva su plano de escala.
+plano_escala = '''
+Edit the first attached image: add Gus, the capybara in the other attached images, standing on the ground facing the viewer with his arms relaxed, right next to the door (or, if there is no door, next to the largest piece of furniture). He is about 80 cm tall: he reaches just above a 75 cm table and to about 40% of the height of a 2 m door. If the door or the furniture is too small to compare, move the camera closer. Change nothing else in the place. No other characters.
 '''
 
 # Fondo de los primeros planos (aprobado el 22/10/2026; los objetos van con BACKGROUND desde el 22/10/2026).

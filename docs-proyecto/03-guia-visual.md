@@ -1,6 +1,6 @@
 # Guía visual — 21 Days In
 
-> La leen los chats del Programa de imágenes y de Miniaturas. Última actualización: 22 de octubre de 2026 (colores de los elementos del ep. 1).
+> La leen los chats del Programa de imágenes y de Miniaturas. Última actualización: 30 de octubre de 2026 (plano de escala y tamaño de Gus con entorno).
 > Se actualiza cada vez que se aprueba un estilo, un personaje, un color o una miniatura. Los prompts van siempre en inglés.
 
 **Imágenes de referencia.** La imagen maestra de Gus (`gus-master.jpg`, 2400×1792, fondo crema) y la hoja de vistas (`gus-turnaround.jpg`, Higgsfield, con marca de agua) están en los archivos de este proyecto y en la [Biblia completa](https://claude.ai/artifact/HjB1AgAUB1EoVr8FiLUgnr), sección "Estilo visual". Se adjuntan en **todas** las peticiones en las que sale Gus. El 21/10/2026 se decidió quitar la sombra de debajo de los pies. Ese mismo día el creador hizo en el Estudio del programa versiones nuevas sin sombra y **sin marca de agua**, a partir de la imagen original de Gemini, y las puso en `refs\` con el mismo nombre: la imagen maestra (896×1200) y la hoja de vistas (1584×672, 21:9). Falta subirlas también a los archivos del proyecto.
@@ -126,7 +126,7 @@ Fernando también es fijo, pero tiene su propio bloque y su referencia (`refs\fe
 
 Cómo funcionan en el programa:
 - Al pulsar «Aprobar y generar», se generan primero los entornos, vacíos y sin personajes.
-- Cuando el creador aprueba un entorno, se generan solas las escenas que pasan allí, con su imagen adjunta y el bloque ENTORNO.
+- Cuando el creador aprueba un entorno, se genera solo su **plano de escala** (el entorno con Gus de pie, en una pose neutra), si en ese sitio sale Gus. Cuando lo aprueba, se generan solas las escenas que pasan allí, con las dos imágenes adjuntas y los bloques ENTORNO y ESCALA. Las escenas sin Gus solo llevan el entorno. Desde el 30/10/2026; los episodios con bloques anteriores siguen como antes.
 - Los objetos y su sitio se mantienen, pero el color de fondo puede cambiar con los días.
 - Los entornos son referencias: no se exportan para el montaje.
 
@@ -187,6 +187,11 @@ Gus is the capybara in the attached reference images; keep him identical. Chubby
 Unless the scene says otherwise, this is a medium-wide shot, not a close-up: Gus's whole body, from the top of his beanie to his feet, takes up about 40% of the image height and never more than half of it, with plenty of empty space above his head and below his feet. He keeps his real size of about 80 cm, so the furniture and objects around him look big next to him and can be cut off by the edges of the image.
 ```
 
+**GUS en escena con entorno** (sustituye a GUS en escena cuando la escena pasa en un entorno):
+```
+Gus's size comes from the place, not from the frame: he is about 80 cm tall, so he reaches just above a 75 cm table and to about 40% of the height of a 2 m door. Keep him at this size even if he looks small in the image.
+```
+
 **GUS en primer plano** (solo en el modo `primer_plano` cuando sale Gus; va justo detrás de GUS):
 ```
 Unless the scene says otherwise, show Gus from the chest up, big in the frame.
@@ -214,12 +219,22 @@ The background is one flat solid color ({bg_hex}) with no objects or shapes, and
 
 **ENTORNO** (cuando la escena pasa en un entorno del episodio o en un entorno fijo, como el salón; va justo antes de BACKGROUND):
 ```
-This scene takes place in the place shown in the attached reference image with no characters: keep the same layout and the same objects with the same colors, seen from a similar angle. Move the camera closer or further away if the scene needs it, but never change the size of the furniture compared with the characters. Only the background color can change, as described below.
+This scene takes place in the place shown in the attached reference image with no characters: keep the same layout and the same objects with the same colors and in the same positions, even if the description does not mention them. Keep the same camera and framing as that image, even if a shot size is mentioned above, unless the description itself asks for a closer or different view. Do not move, resize or remove anything in this place. Only the background color can change, as described below.
+```
+
+**ESCALA** (cuando se adjunta el plano de escala de ese entorno; va justo detrás de ENTORNO):
+```
+The image with Gus standing in this place only shows how big he is compared with the place: keep that size relationship in this scene. Do not copy his pose, position or clothes from that image: they come only from the description.
+```
+
+**PLANO DE ESCALA** (el prompt de ese plano: edita la imagen aprobada del entorno, con la imagen maestra de Gus y su hoja de vistas adjuntas; detrás va STYLE):
+```
+Edit the first attached image: add Gus, the capybara in the other attached images, standing on the ground facing the viewer with his arms relaxed, right next to the door (or, if there is no door, next to the largest piece of furniture). He is about 80 cm tall: he reaches just above a 75 cm table and to about 40% of the height of a 2 m door. If the door or the furniture is too small to compare, move the camera closer. Change nothing else in the place. No other characters.
 ```
 
 **GUS y FERNANDO** (cuando salen los dos; va justo detrás de FERNANDO):
 ```
-Fernando is much smaller than Gus: with his pot he is less than half of Gus's height.
+Fernando is much smaller than Gus: with his pot he is less than half of Gus's height, and his pot is smaller than Gus's head.
 ```
 
 **HUMANS** (cuando salen personas):
@@ -247,7 +262,7 @@ Any attached image of the capybara or of other scenes is only an example of the 
 
 En los modos `objeto`, `fondo` y `entorno` (sus plantillas dicen «no characters») no se añaden GUS ni HUMANS aunque la descripción diga «Gus's station bedroom» o «Gus's phone»: la imagen maestra va solo por el estilo, con SOLO ESTILO. Fernando sí, porque puede ser el objeto protagonista (decidido el 22/10/2026).
 
-Orden completo de los bloques: plantilla, STYLE, SOLO ESTILO, GUS, GUS en escena o en primer plano, FERNANDO, GUS y FERNANDO, HUMANS, las frases de los elementos fijos que se adjuntan, las de los elementos de cada vídeo (ELEMENTO DEL VÍDEO o ROPA DE GUS), ENTORNO y el fondo que toque (BACKGROUND, BACKGROUND con entorno o BACKGROUND sin objetos).
+Orden completo de los bloques: plantilla, STYLE, SOLO ESTILO, GUS, GUS en escena (GUS en escena con entorno, si hay entorno) o en primer plano, FERNANDO, GUS y FERNANDO, HUMANS, las frases de los elementos fijos que se adjuntan, las de los elementos de cada vídeo (ELEMENTO DEL VÍDEO o ROPA DE GUS), ENTORNO, ESCALA y el fondo que toque (BACKGROUND, BACKGROUND con entorno o BACKGROUND sin objetos).
 
 **Biblioteca** (una sola vez; la hoja de expresiones con la imagen maestra adjunta):
 ```
@@ -277,6 +292,13 @@ Hoja de estados de Fernando: el prompt de «Fernando, referencia» (cuatro estad
 - Marcas de agua de Higgsfield u otras en imágenes finales.
 
 ## Aprobados (un bloque por estilo o personaje, con fecha)
+
+### Plano de escala y tamaño de Gus con entorno — aprobado el 30/10/2026
+- Descripción: en el ep. 1, Gus cambiaba de tamaño de una imagen a otra del mismo sitio y algunos muebles se movían. La causa estaba en los bloques: GUS en escena pedía un 40 % de la altura de la imagen, y en una habitación con la puerta al 60 % eso hace a Gus mucho más grande que sus 80 cm; y ENTORNO permitía mover la cámara. Ahora, con entorno, el tamaño lo da el sitio, la cámara y los objetos se quedan como en el entorno, y cada entorno donde sale Gus lleva un **plano de escala**, que el creador aprueba una vez: el entorno con Gus de pie, en una pose neutra.
+- Prompt: bloques ENTORNO y GUS y FERNANDO cambiados; bloques nuevos GUS en escena con entorno, ESCALA y PLANO DE ESCALA (textos completos en «Prompt base para imágenes»).
+- Se usa para: **los episodios siguientes**. El ep. 1 se queda con sus bloques y no se rehace. El creador acepta que Gus no cuadre exacto con la puerta: el dibujo es animado.
+- Probado el 30/10/2026 con 15 imágenes a 1K: la habitación y la sala de botas del ep. 1 se mantienen. Gus aún cambia algo de tamaño cuando la acción pasa cerca de la cámara.
+- Para los entornos siguientes: las puertas, a ras de suelo o con su escalera, y de 2 m; y los colores de lo importante, escritos en la descripción. Con la puerta nueva, E01-073 cuadró de escala, pero las torres perdieron el color porque la descripción no lo decía.
 
 ### Gus más pequeño en el plano general — aprobado el 22/10/2026
 - Descripción: en la prueba de E01-004 (Gus junto a un conejillo de indias diminuto, sin muebles alrededor), Gus ocupaba casi toda la altura de la imagen. El creador lo quiere un 30 % más pequeño. Con «la mitad de la altura y nunca más del 60 %» mejoró, pero lo pidió un poco más pequeño (19:11), así que queda en: Gus entero ocupa más o menos el 40 % de la altura y nunca más de la mitad, con aire por encima de la cabeza y por debajo de los pies. Solo puede salir muy grande en un primer plano. La causa era la frase «frame the shot closer instead of making him bigger»: sin muebles con los que compararlo, Gemini acercaba la cámara hasta llenar la pantalla.

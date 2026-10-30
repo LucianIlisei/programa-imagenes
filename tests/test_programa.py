@@ -7,6 +7,7 @@ import datetime
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -92,12 +93,18 @@ class ClienteFalso:
         )
 
 
-def entorno() -> tuple[Path, Config]:
+def entorno(plano_escala: bool = False) -> tuple[Path, Config]:
+    """Carpeta temporal del programa. Sin `plano_escala`, sus bloques no traen ese bloque:
+    es el caso de un episodio como el ep. 1, con bloques de antes del 30/10/2026."""
     tmp = Path(tempfile.mkdtemp(prefix="imagenes-"))
     (tmp / "refs").mkdir()
     for nombre in ("gus-master.jpg", "gus-turnaround.jpg"):
         shutil.copy(RAIZ / "refs" / nombre, tmp / "refs" / nombre)
-    shutil.copy(RAIZ / "bloques-prompt.toml", tmp / "bloques-prompt.toml")
+    texto = (RAIZ / "bloques-prompt.toml").read_text(encoding="utf-8")
+    if not plano_escala:
+        texto, n = re.subn(r"^plano_escala = '''.*?'''\n", "", texto, flags=re.S | re.M)
+        assert n == 1
+    (tmp / "bloques-prompt.toml").write_text(texto, encoding="utf-8")
     (tmp / "episodios" / "ep01").mkdir(parents=True)
     shutil.copy(CSV_EP01, tmp / "episodios" / "ep01" / "escenas-ep01.csv")
     # Solo el CSV: el estilo que la 0.7 le copió a la biblioteca de verdad no cuenta en las pruebas.

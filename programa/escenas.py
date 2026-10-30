@@ -22,7 +22,9 @@ COLUMNA_ENTORNO = "entorno"
 COLUMNA_ELEMENTOS = "elementos"
 MODO_ENTORNO = "entorno"
 MODO_ELEMENTO = "elemento"
-MODOS_REFERENCIA = {MODO_ENTORNO, MODO_ELEMENTO}  # se generan primero y no se exportan
+# Plano de escala de un entorno: no va en el CSV, lo añade el programa (ver episodios.py).
+MODO_PLANO_ESCALA = "plano_escala"
+MODOS_REFERENCIA = {MODO_ENTORNO, MODO_ELEMENTO, MODO_PLANO_ESCALA}  # se generan primero y no se exportan
 MODOS_GENERABLES = {"escena", "primer_plano", "objeto", "fondo", MODO_ENTORNO, MODO_ELEMENTO}
 MODOS_CON_ENTORNO = {"escena", "fondo", "objeto"}  # en el resto, la columna «entorno» no se usa
 MODOS_BIBLIOTECA = {"hoja_expresiones", "hoja_fernando"}
@@ -56,10 +58,15 @@ class Fila:
     entorno: str = ""
     linea: int = 0
     elementos: list[str] = field(default_factory=list)
+    plano_escala: str = ""  # el plano de escala de su entorno, si esta escena lo lleva adjunto
 
     @property
     def es_entorno(self) -> bool:
         return self.modo == MODO_ENTORNO
+
+    @property
+    def es_plano_escala(self) -> bool:
+        return self.modo == MODO_PLANO_ESCALA
 
     @property
     def es_elemento(self) -> bool:
@@ -72,7 +79,7 @@ class Fila:
 
     @property
     def es_generable(self) -> bool:
-        return self.modo in MODOS_GENERABLES or self.modo in MODOS_BIBLIOTECA
+        return self.modo in MODOS_GENERABLES or self.modo in MODOS_BIBLIOTECA or self.es_plano_escala
 
     @property
     def repite(self) -> str | None:
@@ -150,6 +157,8 @@ def leer_escenas(ruta: Path, modos_extra: set[str] | None = None) -> tuple[list[
             fila.fondo_hex = "#" + fila.fondo_hex.lstrip("#").upper()
         elif fila.modo != "solo_texto" or fila.fondo_hex:
             errores.append(f"{fila.id}: fondo_hex «{fila.fondo_hex}» no es un color #RRGGBB")
+        if fila.es_plano_escala:
+            errores.append(f"{fila.id}: el modo {MODO_PLANO_ESCALA} no va en el CSV: lo añade el programa")
         if fila.repite is None and fila.modo not in modos_validos:
             avisos.append(f"{fila.id}: modo «{fila.modo}» desconocido; no se genera")
         if fila.es_generable and fila.modo not in MODOS_BIBLIOTECA and not fila.escena_en:

@@ -25,8 +25,9 @@ from pathlib import Path
 
 from .archivos import ahora, escribir_json, escribir_seguro, leer_json, versiones_de
 from .config import Config
-from .escenas import MODOS_BIBLIOTECA, ErrorCSV, Fila, leer_escenas
+from .escenas import MODO_PLANO_ESCALA, MODOS_BIBLIOTECA, ErrorCSV, Fila, leer_escenas
 from .guion import ErrorGuion, Plano, avisos_del_guion, buscar_guion, es_archivo_de_guion, leer_guion, leer_guion_texto
+from .prompts import ErrorBloques, cargar
 
 _RE_NOMBRE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\- ]{0,40}$")
 ARCHIVO_DATOS = "episodio.json"
@@ -119,14 +120,14 @@ class Episodio:
 
     def esperas(self, fila: Fila) -> list[str]:
         """Lo que hay que aprobar antes de generar esta escena: la escena de la que
-        sale («same shot as …»), el entorno del episodio en el que pasa y todos los
-        elementos del episodio que cita."""
+        sale («same shot as …»), el entorno del episodio en el que pasa, su plano de
+        escala y todos los elementos del episodio que cita."""
         salida = []
         dep = self.dependencia(fila)
         if dep:
             salida.append(dep)
         ids = self.ids
-        for x in [fila.entorno, *fila.elementos]:
+        for x in [fila.entorno, fila.plano_escala, *fila.elementos]:
             if x and x in ids and x not in salida:
                 salida.append(x)
         return salida
@@ -262,6 +263,33 @@ def buscar_csv(carpeta: Path) -> tuple[Path | None, list[str]]:
     return elegido, [f"Hay {len(csvs)} archivos .csv en la carpeta; uso {elegido.name}."]
 
 
+def _con_planos_de_escala(filas: list[Fila], carpeta: Path) -> list[Fila]:
+    """Si los bloques del episodio traen PLANO DE ESCALA, cada entorno del CSV en el que sale Gus
+    lleva su plano de escala detrás (E01-L03 → E01-L03-E) y sus escenas con Gus lo citan. Los
+    episodios con bloques anteriores siguen igual. El salón y los demás entornos fijos no lo llevan."""
+    try:
+        b = cargar(carpeta / ARCHIVO_BLOQUES) if tiene_estilo(carpeta) else None
+    except ErrorBloques:
+        return filas  # el error ya lo enseña la página del episodio
+    if b is None or "plano_escala" not in b.bloques:
+        return filas
+    entornos = {f.id for f in filas if f.es_entorno}
+    ids = {f.id for f in filas}
+    usados = set()
+    for f in filas:
+        sale_de_otra = f.depende_de in ids  # «same shot as…»: edita esa imagen, no necesita el plano
+        if f.modo == "escena" and f.entorno in entornos and not sale_de_otra and b.sale("gus", f.escena_en):
+            f.plano_escala = f"{f.entorno}-E"
+            usados.add(f.entorno)
+    salida = []
+    for f in filas:
+        salida.append(f)
+        if f.id in usados:
+            salida.append(Fila(id=f"{f.id}-E", seccion=f.seccion, modo=MODO_PLANO_ESCALA, fondo_hex=f.fondo_hex, seg="",
+                               escena_en=f.escena_en, en_edicion=f"Plano de escala: {f.en_edicion or f.id}", entorno=f.id))
+    return salida
+
+
 def abrir_episodio(cfg: Config, nombre: str) -> Episodio:
     nombre = nombre_valido(nombre)
     carpeta = cfg.carpeta_episodios / nombre
@@ -280,7 +308,8 @@ def abrir_episodio(cfg: Config, nombre: str) -> Episodio:
             avisos_csv = avisos_csv + avisos_del_guion(guion, ilustraciones)
         except ErrorGuion as exc:  # un guion roto no impide trabajar con las escenas
             avisos_csv = avisos_csv + [f"guion: {exc}"]
-    return Episodio(nombre=nombre, carpeta=carpeta, csv=csv, filas=filas, avisos=avisos + avisos_csv, guion=guion)
+    return Episodio(nombre=nombre, carpeta=carpeta, csv=csv, filas=_con_planos_de_escala(filas, carpeta),
+                    avisos=avisos + avisos_csv, guion=guion)
 
 
 def _orden(nombre: str):
