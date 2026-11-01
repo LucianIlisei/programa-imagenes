@@ -1,6 +1,6 @@
 # Guía visual — 21 Days In
 
-> La leen los chats del Programa de imágenes y de Miniaturas. Última actualización: 30 de octubre de 2026 (plano de escala y tamaño de Gus con entorno).
+> La leen los chats del Programa de imágenes y de Miniaturas. Última actualización: 31 de octubre de 2026 (siluetas con la ropa de color; cambio pedido por el creador en el chat de Guiones). Antes, el 30/10/2026: plano de escala y tamaño de Gus con entorno.
 > Se actualiza cada vez que se aprueba un estilo, un personaje, un color o una miniatura. Los prompts van siempre en inglés.
 
 **Imágenes de referencia.** La imagen maestra de Gus (`gus-master.jpg`, 2400×1792, fondo crema) y la hoja de vistas (`gus-turnaround.jpg`, Higgsfield, con marca de agua) están en los archivos de este proyecto y en la [Biblia completa](https://claude.ai/artifact/HjB1AgAUB1EoVr8FiLUgnr), sección "Estilo visual". Se adjuntan en **todas** las peticiones en las que sale Gus. El 21/10/2026 se decidió quitar la sombra de debajo de los pies. Ese mismo día el creador hizo en el Estudio del programa versiones nuevas sin sombra y **sin marca de agua**, a partir de la imagen original de Gemini, y las puso en `refs\` con el mismo nombre: la imagen maestra (896×1200) y la hoja de vistas (1584×672, 21:9). Falta subirlas también a los archivos del proyecto.
@@ -76,7 +76,7 @@ Hoja de estados, adjuntando ya la referencia de Fernando. Incluye un cuarto esta
 Using the attached image as the exact reference, draw this same potted fern four times side by side, evenly spaced, all the same size and standing on the same ground line, on a flat pale cream background (#F4EBCF): 1) healthy, exactly like the reference; 2) wilting: the fronds drooping over the rim, two of them turning yellow-brown; 3) almost dead: only two limp brown fronds and one small green one left; 4) bushy, with twice as many fronds, in the same pot and at the same size, about 35 cm tall. Same crude meme style: very thick black outlines, flat colors, no shading, no shadow, no face, no text.
 ```
 
-**Humanos:** siluetas simples sin cara, de un solo gris oscuro y contorno grueso. Casi no salen; cuando salen, un adulto mide unos 1,7 m, algo más del doble que Gus. Las personas reales solo aparecen en fotos reales.
+**Humanos:** siluetas simples sin cara, con contorno grueso. La cabeza, la cara y las manos son de un solo gris oscuro, sin rasgos. La ropa, el gorro y los zapatos van en sus propios colores planos, los que diga la escena (desde el 31/10/2026). Casi no salen; cuando salen, un adulto mide unos 1,7 m, algo más del doble que Gus. Las personas reales solo aparecen en fotos reales.
 
 **Elementos de edición** (se montan en edición, no se piden a Gemini): contador de días en una esquina fija como calendario de hojas; marcador "Gus thinks / Reality"; medidor de snacks; medidor de Fernando (verde, amarillo, rojo); textos rotulados a mano en negro, a veces tachados en rojo; fotos reales como polaroid pegada con celo o con borde dibujado; subrayado amarillo de rotulador sobre artículos.
 
@@ -239,7 +239,7 @@ Fernando is much smaller than Gus: with his pot he is less than half of Gus's he
 
 **HUMANS** (cuando salen personas):
 ```
-Humans appear only as simple faceless silhouettes in one flat dark grey color with thick black outlines. Adults are about 1.7 m tall.
+Humans appear only as simple faceless silhouettes: the head, the face and the hands are one flat dark grey color with no facial features. Their clothes, hats and shoes are simple flat shapes in their own flat colors, as the scene describes; if the scene does not say, they wear plain clothes in one muted flat color. Thick black outlines. Adults are about 1.7 m tall.
 ```
 
 **SOLO ESTILO** (cuando no sale Gus y su imagen, u otras escenas de referencia, se adjuntan solo como ejemplo de estilo; va justo detrás de STYLE):
@@ -292,6 +292,13 @@ Hoja de estados de Fernando: el prompt de «Fernando, referencia» (cuatro estad
 - Marcas de agua de Higgsfield u otras en imágenes finales.
 
 ## Aprobados (un bloque por estilo o personaje, con fecha)
+
+### Siluetas con la ropa de color — aprobado el 31/10/2026
+- Descripción: las personas siguen siendo siluetas sin cara, con la cabeza, la cara y las manos de un solo gris oscuro, pero la ropa, el gorro y los zapatos van en color plano. Lo pidió el creador el 31/10/2026: «que los personajes que salen tengan la misma fisionomía, así negros, pero que la ropa que tengan sea de color». Antes eran todas de un solo gris oscuro, también la ropa. Solo se veían en color los detalles que pedía la fila, como la gorra roja del repartidor o los calcetines de rayas del compañero.
+- Prompt: bloque HUMANS (texto completo en «Prompt base para imágenes»). Antes decía: «Humans appear only as simple faceless silhouettes in one flat dark grey color with thick black outlines. Adults are about 1.7 m tall.».
+- Se usa para: el ep. 2 en adelante. El chat de Guiones lo escribió el 31/10/2026 en `bloques-prompt.toml`, en la carpeta del programa y en la del ep. 2, con la fecha «31/10/2026 (siluetas con la ropa de color)». El ep. 1 se queda como está.
+- En el CSV, cada fila dice de qué color va la ropa: los marineros, «in navy-blue coveralls»; en la litera, «in a grey T-shirt». Los personajes que se repiten son elementos con su ropa: en el ep. 2, el compañero, el repartidor, el capitán y el cocinero. Las escenas antiguas «in greys» siguen solo en grises.
+- Pendiente de probar en el Laboratorio.
 
 ### Plano de escala y tamaño de Gus con entorno — aprobado el 30/10/2026
 - Descripción: en el ep. 1, Gus cambiaba de tamaño de una imagen a otra del mismo sitio y algunos muebles se movían. La causa estaba en los bloques: GUS en escena pedía un 40 % de la altura de la imagen, y en una habitación con la puerta al 60 % eso hace a Gus mucho más grande que sus 80 cm; y ENTORNO permitía mover la cámara. Ahora, con entorno, el tamaño lo da el sitio, la cámara y los objetos se quedan como en el entorno, y cada entorno donde sale Gus lleva un **plano de escala**, que el creador aprueba una vez: el entorno con Gus de pie, en una pose neutra.

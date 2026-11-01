@@ -6,7 +6,7 @@
 # actualiza este archivo y el programa lo usa al momento, sin reiniciar.
 # Si lo cambias a mano, cambia también la Guía visual.
 
-fecha_guia = "30/10/2026 (plano de escala y tamaño de Gus con entorno)"
+fecha_guia = "31/10/2026 (siluetas con la ropa de color)"
 
 # Bloques que aún no están en la Guía visual (propuestas sin aprobar).
 # Un bloque llamado <personaje>_<modo> (por ejemplo gus_escena) solo se añade
@@ -47,7 +47,7 @@ Fernando is much smaller than Gus: with his pot he is less than half of Gus's he
 '''
 
 humans = '''
-Humans appear only as simple faceless silhouettes in one flat dark grey color with thick black outlines. Adults are about 1.7 m tall.
+Humans appear only as simple faceless silhouettes: the head, the face and the hands are one flat dark grey color with no facial features. Their clothes, hats and shoes are simple flat shapes in their own flat colors, as the scene describes; if the scene does not say, they wear plain clothes in one muted flat color. Thick black outlines. Adults are about 1.7 m tall.
 '''
 
 background = '''
