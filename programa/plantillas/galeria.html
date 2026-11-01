@@ -694,7 +694,9 @@ function hace(iso) {
   return `hace ${plural(Math.round(dia / 30), "mes", "meses")}`;
 }
 async function vistaInicio() {
-  GLOBAL = await api("/api/inicio");
+  const mia = vista, tenia = !!GLOBAL;  // si ya hay datos se enseñan al momento, y detrás se ponen al día
+  if (!tenia) GLOBAL = await api("/api/inicio");
+  if (mia !== vista) return;
   poner(`<div class="pila">
     <div id="ini-avisos"></div>
     <div class="fila-flex entre"><div><h1>Episodios</h1><div class="suave peq" style="margin-top:4px">Cada episodio es una carpeta con su CSV, su estilo y sus imágenes, en <span class="mono">${esc(GLOBAL.carpeta_episodios)}</span></div></div>
@@ -715,6 +717,7 @@ async function vistaInicio() {
   $("#ini-canal").onchange = (ev) => { INI.canal = ev.target.value; pintarInicio(); };
   $("#b-nuevo").onclick = abrirNuevo;
   pintarInicio();
+  if (tenia) refrescarInicio().catch(() => {});
 }
 async function refrescarInicio() { GLOBAL = await api("/api/inicio"); pintarInicio(); }
 function pintarInicio() {
@@ -806,7 +809,8 @@ function abrirNuevo() {
 }
 
 /* ---------------------------------------------------------------- episodio */
-const EP = { nombre: null, d: null, paso: null, filtro: null, abiertos: new Set(), verTodos: false };
+const EP = { nombre: null, d: null, paso: null, filtro: null, abiertos: new Set(), verTodos: false, cambios: 0, enVuelo: 0 };
+const CACHE_EP = {};  // lo último que se sabe de cada episodio, para enseñarlo sin esperar
 const etiquetaEstado = {
   aprobada: ["Aprobada", "e-aprobada"], pendiente: ["Por aprobar", "e-pendiente"], sin_imagen: ["Sin imagen", "e-sin"],
   espera: ["En espera", "e-sin"], no_se_genera: ["No se genera", "e-sin"], solo_texto: ["Solo texto", "e-sin"], repetir: ["Repetida", "e-sin"],
@@ -825,11 +829,27 @@ const TIPO_ELEMENTO = { ropa: "ropa de Gus", personaje: "personaje", objeto: "ob
 const queEs = (id) => { const x = EP.d && EP.d.filas.find((y) => y.id === id); return x && x.es_entorno ? `el entorno ${id}` : x && x.es_elemento ? `el elemento ${id}` : x && x.es_plano_escala ? `el plano de escala ${id}` : id; };
 const lista = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : xs.join("");
 const esperaTexto = (f) => { const xs = (f.esperas || []).length ? f.esperas : [f.espera_a || f.depende_de]; return lista(xs.filter(Boolean).map(queEs)); };
-async function cargarEp() { EP.d = await api(`/api/ep/${encodeURIComponent(EP.nombre)}`); return EP.d; }
+async function cargarEp() {
+  const nombre = EP.nombre, marca = EP.cambios;
+  const d = await api(`/api/ep/${encodeURIComponent(nombre)}`);
+  if (marca !== EP.cambios || EP.enVuelo) return EP.d;  // mientras tanto has aprobado algo: esta respuesta ya es vieja
+  CACHE_EP[nombre] = d;
+  if (EP.nombre === nombre) EP.d = d;
+  return d;
+}
+// Pone al día el episodio y lo repinta, si sigues en esa misma página.
+function recargarEp() {
+  const mia = vista;
+  return cargarEp().then(() => { if (mia === vista && partes()[0] === "ep" && EP.paso !== "lab" && EP.paso !== "estilo") renderEp(); });
+}
 async function vistaEpisodio(nombre, paso) {
-  if (EP.nombre !== nombre) { EP.nombre = nombre; EP.d = null; EP.filtro = null; EP.abiertos = new Set(); EP.verTodos = false; }
+  if (EP.nombre !== nombre) { EP.nombre = nombre; EP.d = CACHE_EP[nombre] || null; EP.filtro = null; EP.abiertos = new Set(); EP.verTodos = false; }
   // El Laboratorio y el Estilo solo usan la cabecera: si el episodio ya está cargado, no se espera a recargarlo.
   if ((paso === "lab" || paso === "estilo") && EP.d && EP.d.nombre === nombre) { EP.paso = paso; return paso === "lab" ? vistaLab() : vistaEstilo(); }
+  if (EP.d && EP.d.nombre === nombre && paso) {  // lo que ya se tiene, al momento; detrás se pone al día
+    EP.paso = paso; renderEp(); programar(recargarEp, 50);
+    return;
+  }
   const mia = vista;
   let d;
   try { d = await cargarEp(); } catch (e) {
@@ -882,7 +902,8 @@ function abrirBorrarEp(nombre, d) {
     si.disabled = true;
     try {
       await api(`/api/ep/${encodeURIComponent(nombre)}/borrar`, { confirmacion: campo.value });
-      dlg.close(); EP.nombre = null; EP.d = null;
+      dlg.close(); EP.nombre = null; EP.d = null; delete CACHE_EP[nombre];
+      if (GLOBAL) GLOBAL.episodios = GLOBAL.episodios.filter((e) => e.nombre !== nombre);
       toast(`${nombre} está ahora en la papelera`);
       location.hash = "#/"; refrescarGlobal();
     } catch (e) { $("#db-error").textContent = e.message; $("#db-error").hidden = false; si.disabled = false; }
@@ -906,7 +927,7 @@ function renderEp() {
   const d = EP.d, r = d.resumen, paso = EP.paso;
   if (d.sin_estilo) {
     if (poner(cabeceraEp(d) + avisoSinEstilo(d))) enlazarCabeceraEp();
-    programar(async () => { await cargarEp(); renderEp(); }, 15000);
+    programar(recargarEp, 15000);
     return;
   }
   const ocupados = d.filas.filter((f) => f.trabajo && f.trabajo.estado !== "lote").length;
@@ -928,7 +949,7 @@ function renderEp() {
   if (cambio) { enlazarCabeceraEp(); enlazarEp(); if (paso === "storyboard") enlazarStoryboard(); if (paso === "redo") enlazarRedo(); }
   if ($("#visor").open) actualizarVisor();
   const activo = ocupados > 0 || (d.lote && !d.lote.terminado) || (d.lotes_google || []).some((l) => l.estado === "preparando");
-  programar(async () => { await cargarEp(); renderEp(); }, activo ? 2000 : 15000);
+  programar(recargarEp, activo ? 2000 : 15000);
 }
 /* lotes de Google (Batch API): mitad de precio, hasta 24 h */
 const ESTADO_GOOGLE = { PENDING: "en cola en Google", RUNNING: "Google lo está haciendo", SUCCEEDED: "terminado: recogiendo las imágenes…" };
@@ -993,9 +1014,33 @@ function enlazarEp() {
   const ex = $("#b-exportar"); if (ex) ex.onclick = exportarEp;
   $$("[data-abrir-carpeta]").forEach((x) => (x.onclick = async () => { try { await api(`/api/ep/${encodeURIComponent(EP.nombre)}/abrir`, { cual: x.dataset.abrirCarpeta }); } catch (e) { toast(e.message, true); } }));
 }
-async function refrescarEp() { await cargarEp(); renderEp(); }
+async function refrescarEp() { await recargarEp(); }
+// Aprobar no espera al servidor: se ve en el acto y, si falla, se deshace y se avisa.
+function aprobarYa(f, mensaje = `${f.id} aprobada`) {
+  const r = EP.d.resumen, nombre = EP.nombre, antes = { estado: f.estado, aprobada: f.aprobada, redo: f.redo };
+  f.estado = "aprobada"; f.aprobada = f.actual; f.redo = false;
+  r.aprobadas++; if (antes.estado === "pendiente") r.pendientes--; if (antes.redo) r.redo--;
+  EP.enVuelo++; EP.cambios++;
+  api(`/api/ep/${encodeURIComponent(nombre)}/aprobar`, { id: f.id })
+    .then((res) => toast(res.siguientes && res.siguientes.length ? `${mensaje} · generando ${res.siguientes.join(", ")}` : mensaje))
+    .catch((e) => toast(`No se ha podido aprobar ${f.id}: ${e.message}`, true))
+    .finally(() => { EP.enVuelo--; if (!EP.enVuelo && EP.nombre === nombre) recargarEp().catch(() => {}); });
+}
+// Deja en la memoria del navegador las imágenes en grande de las escenas de al lado, para que salgan al momento.
+const PRECARGADAS = new Set();
+function precargarVecinas(lista, id) {
+  const i = lista.findIndex((f) => f.id === id);
+  for (const paso of [1, 2, -1]) {
+    const f = lista[(i + paso + lista.length) % lista.length];
+    if (f && f.actual) {
+      const url = img(EP.nombre, f.actual);
+      if (!PRECARGADAS.has(url)) { PRECARGADAS.add(url); new Image().src = url; }
+    }
+  }
+}
 async function accion(nombre, datos, mensaje) {
-  try { const r = await api(`/api/ep/${encodeURIComponent(EP.nombre)}/${nombre}`, datos); if (mensaje) toast(mensaje); await refrescarEp(); return r; }
+  if (mensaje) toast(mensaje);  // al momento; si falla, lo sustituye el error
+  try { const r = await api(`/api/ep/${encodeURIComponent(EP.nombre)}/${nombre}`, datos); await refrescarEp(); return r; }
   catch (e) { toast(e.message, true); throw e; }
 }
 
@@ -1246,17 +1291,14 @@ function htmlStoryboard() {
     </div>
     <div class="sb-tira" id="sb-tira">${tira}</div>`;
 }
-function irSB(id) { SB.id = id; renderEp(); }
+function irSB(id) { SB.id = id; renderEp(); precargarVecinas(framesSB(), id); }
 function moverSB(paso) { const fs = framesSB(), i = fs.findIndex((f) => f.id === SB.id); if (i < 0) return; irSB(fs[(i + paso + fs.length) % fs.length].id); }
-async function aprobarSB() {
+function aprobarSB() {
   const f = EP.d.filas.find((x) => x.id === SB.id); if (!f || !f.actual || f.trabajo || f.estado === "aprobada") return;
-  try {
-    const r = await api(`/api/ep/${encodeURIComponent(EP.nombre)}/aprobar`, { id: f.id });
-    toast(r.siguientes && r.siguientes.length ? `${f.id} aprobada · generando ${r.siguientes.join(", ")}` : `${f.id} aprobada`);
-    await cargarEp();
-    const sig = siguienteSB(f.id); if (sig) SB.id = sig;
-    renderEp();
-  } catch (e) { toast(e.message, true); }
+  aprobarYa(f);
+  const sig = siguienteSB(f.id); if (sig) SB.id = sig;
+  renderEp();
+  precargarVecinas(framesSB(), SB.id);
 }
 function enlazarStoryboard() {
   const on = (sel, fn) => { const b = $(sel); if (b) b.onclick = fn; };
@@ -1307,7 +1349,7 @@ function htmlRedo() {
   }).join("")}</div>`;
 }
 function enlazarRedo() {
-  $$("[data-redo-aprobar]").forEach((b) => (b.onclick = () => accion("aprobar", { id: b.dataset.redoAprobar }, `${b.dataset.redoAprobar} aprobada: sale de la redo list`).catch(() => {})));
+  $$("[data-redo-aprobar]").forEach((b) => (b.onclick = () => { const f = EP.d.filas.find((x) => x.id === b.dataset.redoAprobar); if (f && f.actual && !f.trabajo) { aprobarYa(f, `${f.id} aprobada: sale de la redo list`); renderEp(); } }));
   $$("[data-redo-accion]").forEach((b) => (b.onclick = () => abrirAccion(b.dataset.redoAccion, EP.d.filas.find((x) => x.id === b.dataset.id))));
 }
 
@@ -1411,6 +1453,7 @@ function etiquetaVersion(v, i) {
 }
 function actualizarVisor() {
   const f = filaVis(); if (!f) { $("#visor").close(); return; }
+  precargarVecinas(generables(), f.id);
   const lista = generables(), pos = lista.findIndex((x) => x.id === f.id);
   $("#v-pos").textContent = `${pos + 1} de ${lista.length}`;
   const ocupado = !!f.trabajo;
@@ -1532,17 +1575,13 @@ function enlazarVisor(f, viendo) {
   on("#v-sinfondo", () => accion("sinfondo", { archivo: viendo }, "Copia sin fondo creada"));
   $$("[data-version]").forEach((b) => (b.onclick = () => { VIS.archivo = b.dataset.version === f.actual ? null : b.dataset.version; actualizarVisor(); }));
 }
-async function aprobarVis() {
-  const f = filaVis(); if (!f) return;
-  try {
-    const r = await api(`/api/ep/${encodeURIComponent(EP.nombre)}/aprobar`, { id: f.id });
-    toast(r.siguientes && r.siguientes.length ? `${f.id} aprobada · generando ${r.siguientes.join(", ")}` : `${f.id} aprobada`);
-    await cargarEp();
-    const lista = generables(), i = lista.findIndex((x) => x.id === f.id);
-    const siguiente = [...lista.slice(i + 1), ...lista.slice(0, i)].find((x) => x.estado === "pendiente" && !x.trabajo);
-    if (siguiente) { VIS.id = siguiente.id; VIS.archivo = null; $("#v-instr").value = ""; $("#v-extra").value = ""; }
-    renderEp(); actualizarVisor();
-  } catch (e) { toast(e.message, true); }
+function aprobarVis() {
+  const f = filaVis(); if (!f || !f.actual || f.trabajo) return;
+  aprobarYa(f);
+  const lista = generables(), i = lista.findIndex((x) => x.id === f.id);
+  const siguiente = [...lista.slice(i + 1), ...lista.slice(0, i)].find((x) => x.estado === "pendiente" && !x.trabajo);
+  if (siguiente) { VIS.id = siguiente.id; VIS.archivo = null; $("#v-instr").value = ""; $("#v-extra").value = ""; }
+  renderEp(); actualizarVisor();
 }
 function moverVisor(paso) {
   const lista = generables(); const i = lista.findIndex((x) => x.id === VIS.id);

@@ -20,7 +20,7 @@ from urllib.parse import unquote, urlparse
 
 from . import VERSION
 from .archivos import (
-    EXTENSIONES_IMAGEN, analizar_nombre, escribir_json, leer_json, registrar_error, registro_de, siguiente_variante, sin_fondo_de,
+    EXTENSIONES_IMAGEN, analizar_nombre, con_foto, escribir_json, leer_json, registrar_error, registro_de, siguiente_variante, sin_fondo_de,
 )
 from .config import (
     MODELOS_CONOCIDOS,
@@ -44,6 +44,7 @@ from .generar import (
     bloques_de,
     contexto_lab,
     corregir_escena,
+    estados_de,
     generar_escena,
     generar_prueba,
     subir_escena,
@@ -198,7 +199,7 @@ class App:
 
     # -- inicio ------------------------------------------------------------
     def resumen_ep(self, ep: Episodio, filas: list[dict] | None = None) -> dict:
-        filas = filas if filas is not None else plan(ep, self.cfg_de(ep))
+        filas = filas if filas is not None else estados_de(ep, self.cfg_de(ep))
         cuenta = {"generables": 0, "sin_imagen": 0, "espera": 0, "pendientes": 0, "aprobadas": 0, "no_se_genera": 0, "redo": 0}
         for f in filas:
             if not f["generable"]:
@@ -222,6 +223,7 @@ class App:
         fechas += [p.stat().st_mtime for p in carpeta.glob("*.csv")]
         return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(max(fechas))) if fechas else ""
 
+    @con_foto
     def inicio(self) -> dict:
         episodios = []
         activos = self.gestor.activos()
@@ -318,6 +320,7 @@ class App:
             "es_biblioteca": ep.es_biblioteca, "avisos": ep.avisos, **ep.datos, "moneda": moneda.para_la_web(self.cfg),
         }
 
+    @con_foto
     def estado_ep(self, nombre: str) -> dict:
         ep = self.episodio(nombre)
         cfg = self.cfg_de(ep)
@@ -1083,6 +1086,7 @@ def crear_manejador(app: App):
 
     class Manejador(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        disable_nagle_algorithm = True  # sin esto, cada respuesta puede esperar a Windows unos milisegundos de más
 
         def log_message(self, *args):
             pass

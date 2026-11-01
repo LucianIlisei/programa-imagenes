@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from .archivos import ahora, escribir_json, escribir_seguro, leer_json, versiones_de
+from .archivos import ahora, escribir_json, escribir_seguro, existe, leer_json, versiones_de
 from .config import Config
 from .escenas import MODO_PLANO_ESCALA, MODOS_BIBLIOTECA, ErrorCSV, Fila, leer_escenas
 from .guion import ErrorGuion, Plano, avisos_del_guion, buscar_guion, es_archivo_de_guion, leer_guion, leer_guion_texto
@@ -156,7 +156,7 @@ class Episodio:
         """La versión en uso: la última creada, salvo que elijas otra del historial."""
         estado = estado if estado is not None else self.leer_estado()
         nombre = (estado["escenas"].get(id_) or {}).get("actual")
-        if nombre and (self.imagenes / nombre).exists():
+        if nombre and existe(self.imagenes / nombre):
             return self.imagenes / nombre
         versiones = self.versiones(id_)
         return versiones[-1] if versiones else None

@@ -1,6 +1,6 @@
 # Programa de imágenes — 21 Days In
 
-Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.9.1** (`programa/__init__.py`).
+Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.9.2** (`programa/__init__.py`).
 
 ## Cómo trabajar con el creador
 
@@ -27,7 +27,7 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 - Abrir el programa: doble clic en `imagenes.bat` (instala `.venv` la primera vez y abre http://127.0.0.1:8765). La ventana negra tiene que quedarse abierta.
 - **Cambios en `galeria.html`:** basta con F5 en el navegador, porque la página se lee en cada petición.
 - **Cambios en Python:** hay que cerrar la ventana negra y abrir otra vez `imagenes.bat`. Una versión nueva cierra sola la anterior.
-- Pruebas (sin gastar; hoy son 107, las de los lotes en `tests/test_lotes.py`, las del plano de escala en `tests/test_plano_escala.py` y las de borrar en `tests/test_borrar_episodio.py`; `entorno()` de `test_programa.py` usa por defecto bloques sin plano de escala, como el ep. 1): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
+- Pruebas (sin gastar; hoy son 116, las de los lotes en `tests/test_lotes.py`, las del plano de escala en `tests/test_plano_escala.py`, las de borrar en `tests/test_borrar_episodio.py` y las de rapidez en `tests/test_rapidez.py`; `entorno()` de `test_programa.py` usa por defecto bloques sin plano de escala, como el ep. 1): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
 - JavaScript: si hay Node, saca los `<script>` de `galeria.html` a un archivo y pásale `node --check`.
 - Probar la web a mano sin gastar: `.venv\Scripts\python herramientas\demo_sin_gastar.py`. Trabaja sobre una copia de los datos en `%TEMP%`, usa el puerto 8799 y un Gemini falso, que también finge los lotes (terminan en unos 40 s). Con `--no-abrir` no abre el navegador del creador; en `.claude/launch.json` está como «demo-sin-gastar», para el navegador integrado. Para que el navegador lea el HTML nuevo, recarga de verdad (cambiar solo el `#` no recarga).
 - Si algo falla al arrancar: `diagnostico.bat`, que escribe `diagnostico.txt`.
@@ -69,7 +69,9 @@ programa/
   estudio.py           página Estudio (sin reglas del canal); leer_subida() valida imágenes subidas
   exportar.py          exportación para el montaje y lista-montaje.csv
   gasto.py, precios.py, moneda.py   lo gastado (tokens × tarifa), precios y euros (BCE + ajuste con saldo)
-  config.py, archivos.py, fondo.py  ajustes, utilidades de archivos, quitar fondo
+  config.py, archivos.py, fondo.py  ajustes, utilidades de archivos, quitar fondo.
+                       archivos.foto()/con_foto: dentro de una petición de lectura, cada archivo se mira una
+                       vez (usa existe(), leer_json() y versiones_de(), no ruta.exists(), en lo que pinta la web)
 tests/                 test_programa.py (cliente falso ClienteFalso, entorno() con carpeta temporal);
                        fixtures/ con CSV de ejemplo y la sección de prompts de la Guía
 herramientas/demo_sin_gastar.py   web con Gemini falso
@@ -85,6 +87,7 @@ docs-proyecto/         copias de los documentos del proyecto de claude.ai (ver m
   - `#/imagenes` (el Estudio; `#/estudio` también vale) y `#/ajustes`. `#/lab` y `#/estilo` llevan a `#/`.
 - `pintar()` elige la vista. `poner(html)` solo cambia el DOM si el HTML es distinto, porque las vistas se repintan con un sondeo (`programar()`, cada 2–15 s). Por eso, lo que el creador escribe va en diálogos (`<dialog>`) o en elementos que no se repintan (`ponerEn(sel, html)` repinta solo una parte).
 - `api(ruta, cuerpo)` hace las peticiones. `accion(nombre, datos, mensaje)` llama a las acciones de un episodio y refresca.
+- **Tiene que responder al momento:** `vistaEpisodio` y `vistaInicio` pintan lo último que saben (`CACHE_EP`, `GLOBAL`) y se ponen al día detrás con `recargarEp()`, que no repinta si ya has cambiado de página. `aprobarYa(f)` aplica el cambio antes de que conteste el servidor; `cargarEp` descarta las respuestas viejas (`EP.cambios`, `EP.enVuelo`). No pongas esperas al servidor delante de lo que el creador ve.
 - Visor de imágenes: `#visor`, con `abrirVisor(id)` y `actualizarVisor()`. Diálogo común de Editar, Regenerar y Editar el prompt: `#d-accion`, con `abrirAccion()`.
 - **Colores, siempre con las variables del tema** (`--fondo`, `--papel`, `--tinta`, `--suave`, `--linea`, `--salvia-osc`, `--ambar`, `--hueco`, `--campo`, `--sobre-tinta`, `--sobre-salvia`…), nunca con hex sueltos:
   - El modo oscuro redefine esas variables en `@media (prefers-color-scheme: dark)` y en `:root[data-tema="oscuro"]`.

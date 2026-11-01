@@ -7,13 +7,55 @@ import os
 import re
 import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime
+from functools import wraps
 from pathlib import Path
 
 EXTENSIONES_IMAGEN = (".png", ".jpg", ".jpeg", ".webp")
 _RE_VARIANTE = re.compile(r"^(?P<id>.+?)_v(?P<v>\d+)(?:_c(?P<c>\d+))?$")
 
 cerrojo_log = threading.RLock()
+_hilo = threading.local()
+
+
+@contextmanager
+def foto():
+    """Mientras dura, este hilo mira cada archivo una sola vez: una página con 200 escenas
+    preguntaría miles de veces por los mismos. Solo sirve para leer lo que se enseña en una
+    petición; los demás hilos no se ven afectados y, si este hilo escribe algo, se olvida todo."""
+    if getattr(_hilo, "foto", None) is not None:  # ya estaba dentro de otra
+        yield
+        return
+    _hilo.foto = _foto_vacia()
+    try:
+        yield
+    finally:
+        _hilo.foto = None
+
+
+def con_foto(funcion):
+    """Decorador: toda la función trabaja dentro de una foto()."""
+    @wraps(funcion)
+    def envuelta(*args, **kwargs):
+        with foto():
+            return funcion(*args, **kwargs)
+    return envuelta
+
+
+def _foto_vacia() -> dict:
+    return {"existe": {}, "json": {}, "carpetas": {}}
+
+
+def existe(ruta: Path) -> bool:
+    """Como ruta.exists(), pero dentro de una foto() solo lo pregunta una vez."""
+    f = getattr(_hilo, "foto", None)
+    if f is None:
+        return ruta.exists()
+    clave = str(ruta)
+    if clave not in f["existe"]:
+        f["existe"][clave] = ruta.exists()
+    return f["existe"][clave]
 
 
 def ahora() -> str:
@@ -22,6 +64,8 @@ def ahora() -> str:
 
 def escribir_seguro(ruta: Path, datos: bytes) -> None:
     """Escribe en .tmp y renombra: un corte a medias nunca deja un archivo «hecho»."""
+    if getattr(_hilo, "foto", None) is not None:
+        _hilo.foto = _foto_vacia()  # lo que se recordaba puede haber dejado de valer
     ruta.parent.mkdir(parents=True, exist_ok=True)
     tmp = ruta.with_name(ruta.name + ".tmp")
     tmp.write_bytes(datos)
@@ -33,6 +77,16 @@ def escribir_json(ruta: Path, datos: dict) -> None:
 
 
 def leer_json(ruta: Path) -> dict:
+    f = getattr(_hilo, "foto", None)
+    if f is None:
+        return _leer_json(ruta)
+    clave = str(ruta)
+    if clave not in f["json"]:
+        f["json"][clave] = _leer_json(ruta)
+    return f["json"][clave]
+
+
+def _leer_json(ruta: Path) -> dict:
     # En Windows, leer un archivo justo cuando escribir_seguro lo sustituye da «acceso denegado»
     # durante un instante: se reintenta un poco antes de dar el error.
     for intento in range(8):
@@ -63,20 +117,30 @@ def imagen_existente(carpeta: Path, stem: str) -> Path | None:
     return None
 
 
-def versiones_de(carpeta: Path, id_: str) -> list[Path]:
-    """Todas las imágenes de una escena (v1, v1_c1, v2…), en orden de creación."""
+def _versiones_por_id(carpeta: Path, patron: str) -> dict[str, list[Path]]:
+    """Las imágenes de la carpeta que cumplen el patrón, por escena y en orden de creación."""
     if not carpeta.exists():
-        return []
-    encontradas = []
-    for p in carpeta.glob(f"{id_}_v*"):
+        return {}
+    por_id: dict[str, list[tuple]] = {}
+    for p in carpeta.glob(patron):
         if p.suffix.lower() not in EXTENSIONES_IMAGEN or p.stem.endswith("_sinfondo"):
             continue
         info = analizar_nombre(p.name)
-        if info and info[0] == id_:
+        if info:
             fecha = leer_json(registro_de(p)).get("fecha") or ""
-            encontradas.append((fecha, info[1], info[2], p))
-    encontradas.sort(key=lambda t: (t[0] or "~", t[1], t[2]))
-    return [p for *_, p in encontradas]
+            por_id.setdefault(info[0], []).append((fecha, info[1], info[2], p))
+    return {id_: [p for *_, p in sorted(v, key=lambda t: (t[0] or "~", t[1], t[2]))] for id_, v in por_id.items()}
+
+
+def versiones_de(carpeta: Path, id_: str) -> list[Path]:
+    """Todas las imágenes de una escena (v1, v1_c1, v2…), en orden de creación."""
+    f = getattr(_hilo, "foto", None)
+    if f is None:
+        return _versiones_por_id(carpeta, f"{id_}_v*").get(id_, [])
+    clave = str(carpeta)
+    if clave not in f["carpetas"]:  # dentro de una foto, la carpeta se recorre una sola vez
+        f["carpetas"][clave] = _versiones_por_id(carpeta, "*_v*")
+    return list(f["carpetas"][clave].get(id_, []))
 
 
 def siguiente_variante(carpeta: Path, id_: str) -> int:

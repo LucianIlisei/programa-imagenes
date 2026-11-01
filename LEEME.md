@@ -1,4 +1,4 @@
-# Imágenes-Lucian (v0.9.1)
+# Imágenes-Lucian (v0.9.2)
 
 Una web en tu ordenador para hacer las ilustraciones de cada episodio: lee el CSV de escenas, te enseña los prompts y lo que va a costar, genera **una imagen por escena** cuando lo apruebas, te deja aprobar, corregir o regenerar cada una y exporta las aprobadas para el montaje. No publica nada.
 
@@ -26,7 +26,7 @@ A la izquierda está el menú (en el móvil, arriba):
 1. **Añade el episodio.** Descarga el CSV del proyecto (`claude/escenas-ep02.csv`) y, en la web, pulsa «Añadir episodio». Elige el CSV y escribe el canal y, si quieres, el título del vídeo. En **Estilo** deja «21 Days In, con los últimos bloques de la Guía visual» (o elige otro episodio) para que lleve sus referencias y sus bloques. También vale crear a mano la carpeta `episodios\ep02\` y meter el CSV dentro.
 2. **Prompts y coste.** La web enseña el prompt de cada escena, los bloques que lleva, las imágenes que adjunta y el coste total. Si está bien, pulsa **«Aprobar y generar»**. Se genera una imagen por escena; puedes pararlo cuando quieras y, si se corta, al volver a pulsar solo hace lo que falta. Si no tienes prisa, pulsa **«Por lotes, a mitad de precio»** (ver «Por lotes» más abajo).
 3. **Revisión.** Cada imagen hay que aprobarla. Ábrela y elige:
-   - **Aprobar** (o la tecla `A`): pasa sola a la siguiente pendiente.
+   - **Aprobar** (o la tecla `A`): pasa sola a la siguiente pendiente, al momento. Si el programa no pudiera guardarlo, la imagen vuelve a «Por aprobar» y sale un aviso.
    - **Corregir esta imagen:** escribe el cambio en inglés (o pulsa una de las correcciones habituales). Se hace sobre la misma imagen.
    - **Regenerar:** una imagen nueva desde cero con el mismo prompt, con una indicación extra opcional.
    - **Editar el prompt:** sale el prompt completo que se envió; lo cambias y se hace una imagen nueva con ese texto exacto y las mismas imágenes adjuntas. Solo para esa versión: el CSV no cambia («Volver al prompt del CSV» lo deja como estaba). En el historial sale como «Prompt editado».

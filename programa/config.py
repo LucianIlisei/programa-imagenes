@@ -7,6 +7,8 @@ import tomllib
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from .archivos import existe
+
 RAIZ = Path(__file__).resolve().parent.parent
 
 TAMANOS_VALIDOS = ("1K", "2K", "4K")
@@ -41,11 +43,11 @@ class Config:
         """Como ruta(), pero si no existe vale el mismo nombre con otra extensión
         (por ejemplo, gus-master.png en lugar de gus-master.jpg)."""
         p = self.ruta(clave, defecto)
-        if p.exists():
+        if existe(p):
             return p
         for ext in (".png", ".jpg", ".jpeg", ".webp"):
             otra = p.with_suffix(ext)
-            if otra.exists():
+            if existe(otra):
                 return otra
         return p
 
@@ -73,7 +75,7 @@ class Config:
     def imagen_elemento(self, id_: str) -> Path | None:
         for ext in (".png", ".jpg", ".jpeg", ".webp"):
             p = self.carpeta_elementos / f"{id_}{ext}"
-            if p.exists():
+            if existe(p):
                 return p
         return None
 

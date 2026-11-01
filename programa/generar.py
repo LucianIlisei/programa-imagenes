@@ -16,6 +16,7 @@ from .archivos import (
     analizar_nombre,
     escribir_json,
     escribir_seguro,
+    existe,
     leer_json,
     registro_de,
     siguiente_correccion,
@@ -52,7 +53,7 @@ def bloques_de(cfg: Config) -> Bloques:
 # --------------------------------------------------------------------------
 def imagenes_de_estilo(cfg: Config) -> list[Path]:
     carpeta = cfg.carpeta_estilo
-    if not carpeta.exists():
+    if not existe(carpeta):
         return []
     archivos = sorted(p for p in carpeta.iterdir() if p.suffix.lower() in EXTENSIONES_IMAGEN)
     return archivos[: cfg.max_referencias_estilo]
@@ -61,10 +62,10 @@ def imagenes_de_estilo(cfg: Config) -> list[Path]:
 def referencias_y_estilo(cfg: Config, modo: str, escena_en: str, bloques: Bloques | None = None) -> tuple[list[Path], list[str], bool]:
     """(imágenes que se adjuntan, avisos, si alguna va solo como ejemplo de estilo en una escena sin Gus)."""
     b = bloques or bloques_de(cfg)
-    if not cfg.gus_maestra.exists():
+    if not existe(cfg.gus_maestra):
         raise ErrorFatal(f"Falta la imagen maestra de Gus: {cfg.gus_maestra}")
     if modo == "hoja_fernando":
-        if cfg.fernando.exists():
+        if existe(cfg.fernando):
             return [cfg.fernando], [], False
         return [cfg.gus_maestra], ["aún no hay referencia de Fernando: se adjunta la imagen maestra de Gus para el estilo"], False
     if modo in MODOS_BIBLIOTECA:
@@ -76,10 +77,10 @@ def referencias_y_estilo(cfg: Config, modo: str, escena_en: str, bloques: Bloque
     gus = "gus" in presentes
     if gus:
         refs.append(cfg.gus_maestra)
-        if cfg.adjuntar_hoja_de_vistas and cfg.gus_hoja.exists():
+        if cfg.adjuntar_hoja_de_vistas and existe(cfg.gus_hoja):
             refs.append(cfg.gus_hoja)
     if "fernando" in presentes:
-        if cfg.fernando.exists():
+        if existe(cfg.fernando):
             refs.append(cfg.fernando)
         else:
             avisos.append("aún no hay referencia de Fernando (refs/fernando.png)")
@@ -138,9 +139,9 @@ def _es_de_personaje(cfg: Config, ruta: Path) -> bool:
 
 def _montar_plano_escala(cfg: Config, fondo_hex: str, extra: str, b: Bloques, entorno: Entorno | None) -> Montaje:
     """El plano de escala edita la imagen aprobada del entorno (la primera adjunta) y añade a Gus."""
-    if not cfg.gus_maestra.exists():
+    if not existe(cfg.gus_maestra):
         raise ErrorFatal(f"Falta la imagen maestra de Gus: {cfg.gus_maestra}")
-    gus = [cfg.gus_maestra] + ([cfg.gus_hoja] if cfg.adjuntar_hoja_de_vistas and cfg.gus_hoja.exists() else [])
+    gus = [cfg.gus_maestra] + ([cfg.gus_hoja] if cfg.adjuntar_hoja_de_vistas and existe(cfg.gus_hoja) else [])
     refs = ([entorno.imagen] if entorno and entorno.imagen else []) + gus
     previstas = [r.name for r in refs]
     if entorno and not entorno.imagen:
@@ -348,7 +349,7 @@ def entrada_edicion(cfg: Config, base: Path, instruccion: str) -> tuple[list[Pat
     refs = [base]
     if b.sale("gus", meta_base.get("escena_en", "")) or b.sale("gus", instruccion):
         refs.append(cfg.gus_maestra)
-        if cfg.adjuntar_hoja_de_vistas and cfg.gus_hoja.exists():
+        if cfg.adjuntar_hoja_de_vistas and existe(cfg.gus_hoja):
             refs.append(cfg.gus_hoja)
     texto = (
         "The first attached image is the image to edit; any other attached images are character "
@@ -765,6 +766,32 @@ def plan(ep: Episodio, cfg: Config) -> list[dict]:
         elif fila.repite:
             d["estado"] = "repetir"
         filas.append(d)
+    return filas
+
+
+def estados_de(ep: Episodio, cfg: Config) -> list[dict]:
+    """Solo el estado de cada fila (lo que necesita la lista de episodios), sin montar los
+    prompts como plan(): así la lista no tarda más por tener más episodios o más escenas.
+    Avisa de los mismos fallos del estilo que plan()."""
+    bloques_de(cfg)
+    estado = ep.leer_estado()
+    filas = []
+    for fila in ep.filas:
+        if not fila.es_generable:
+            filas.append({"generable": False, "estado": "no_se_genera", "redo": False})
+            continue
+        if not existe(cfg.gus_maestra):
+            raise ErrorFatal(f"Falta la imagen maestra de Gus: {cfg.gus_maestra}")
+        aprobada = ep.aprobada(fila.id, estado)
+        if aprobada:
+            valor = "aprobada"
+        elif ep.actual(fila.id, estado):
+            valor = "pendiente"
+        elif any(ep.aprobada(x, estado) is None for x in ep.esperas(fila)):
+            valor = "espera"
+        else:
+            valor = "sin_imagen"
+        filas.append({"generable": True, "estado": valor, "redo": bool(not aprobada and ep.en_redo(fila.id, estado))})
     return filas
 
 
