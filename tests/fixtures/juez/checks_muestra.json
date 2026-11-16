@@ -1,0 +1,35 @@
+{
+  "escena_11": {
+    "vista": "three_quarter",
+    "brazos_levantados": 0,
+    "gesto": "thumbs up with one hand at chest height, away from the body",
+    "zona_roja": "ninguna",
+    "manchas_rojas_esperadas": 0,
+    "rojo_max": 0.0,
+    "posicion_personaje": "right",
+    "encuadre": "full_body_ok"
+  },
+  "escena_12": {
+    "vista": "front",
+    "brazos_levantados": 1,
+    "lado_brazo_levantado_en_imagen": "left",
+    "palma": "down",
+    "otro_brazo": "hand resting on top of the opposite shoulder near the neck",
+    "zona_roja": "deltoides lateral: tapa redondeada de la parte exterior del hombro del brazo levantado, sin bajar por el brazo",
+    "manchas_rojas_esperadas": 1,
+    "rojo_max": 0.05,
+    "posicion_personaje": "center",
+    "encuadre": "full_body_ok"
+  },
+  "escena_13": {
+    "vista": "back",
+    "brazos_levantados": 1,
+    "lado_brazo_levantado_en_imagen": "right",
+    "palma": "open",
+    "zona_roja": "trapecio: rombo desde la base del cráneo hasta mitad de la espalda entre omóplatos + parte alta de ambos hombros",
+    "manchas_rojas_esperadas": 1,
+    "rojo_max": 0.1,
+    "posicion_personaje": "center",
+    "encuadre": "full_body_ok"
+  }
+}
