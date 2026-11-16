@@ -1,6 +1,6 @@
 # Guía visual — 21 Days In
 
-> La leen los chats del Programa de imágenes y de Miniaturas. Última actualización: 31 de octubre de 2026 (siluetas con la ropa de color; cambio pedido por el creador en el chat de Guiones). Antes, el 30/10/2026: plano de escala y tamaño de Gus con entorno.
+> La leen los chats del Programa de imágenes y de Miniaturas. Última actualización: 9 de noviembre de 2026 (colores de maqueta en 2D en prueba para el ep. 2; el estilo maqueta en 3D se descarta). Antes, el 6/11/2026 (guía de miniaturas nueva, dada por el creador en el chat de Guiones, y el concepto «NO SUN» del ep. 2). Antes, el 31/10/2026: siluetas con la ropa de color; cambio pedido por el creador en el chat de Guiones. Antes, el 30/10/2026: plano de escala y tamaño de Gus con entorno.
 > Se actualiza cada vez que se aprueba un estilo, un personaje, un color o una miniatura. Los prompts van siempre en inglés.
 
 **Imágenes de referencia.** La imagen maestra de Gus (`gus-master.jpg`, 2400×1792, fondo crema) y la hoja de vistas (`gus-turnaround.jpg`, Higgsfield, con marca de agua) están en los archivos de este proyecto y en la [Biblia completa](https://claude.ai/artifact/HjB1AgAUB1EoVr8FiLUgnr), sección "Estilo visual". Se adjuntan en **todas** las peticiones en las que sale Gus. El 21/10/2026 se decidió quitar la sombra de debajo de los pies. Ese mismo día el creador hizo en el Estudio del programa versiones nuevas sin sombra y **sin marca de agua**, a partir de la imagen original de Gemini, y las puso en `refs\` con el mismo nombre: la imagen maestra (896×1200) y la hoja de vistas (1584×672, 21:9). Falta subirlas también a los archivos del proyecto.
@@ -155,6 +155,134 @@ Cómo funcionan en el programa:
 
 ## Miniaturas: estilo y composición
 
+**Guía de miniaturas** (dada por el creador el 6/11/2026, «apply to every thumbnail I ask for»; sustituye a la composición de antes, que queda abajo):
+
+- **Formato:** 16:9.
+- **Dibujo:** 2D plano con aspecto hecho a mano, contorno negro grueso y limpio, colores planos e intensos y un sombreado de celuloide sencillo. Sin 3D, sin aspecto realista y sin texturas de foto. Es más pulido que el de las escenas del vídeo, que siguen con su estilo meme sin sombras ni brillos.
+- **Cámara:** vista alta en tres cuartos, desde arriba, como si se mirara un mundo pequeño.
+- **Color:** la escena es oscura (azul marino profundo, carbón, casi negro). Solo uno o dos elementos son vivos y saturados, y son los que cuentan la historia: agua que brilla en turquesa y azul, un líquido de neón, ventanas naranjas o una aurora verde. Los brillos son formas planas y brillantes con un halo suave. Mucho contraste entre lo oscuro y lo vivo.
+- **Composición:** una sola acción principal, donde apunta la flecha. El personaje es pequeño pero se ve bien, para que el sitio parezca grande. Mucho espacio para el texto y nada recargado.
+- **Personajes:** monos, con caras sencillas y expresivas. Nunca personas reales, mascotas que existan ni personajes con copyright.
+- **Texto:** una o dos palabras en inglés, enormes, blancas, en una sans-serif muy gruesa, arriba a la derecha. Completa el título del vídeo y nunca lo repite. Sin números, salvo que el creador confirme que están comprobados. El «21» del parche de Gus es parte del personaje.
+- **Flecha:** una sola, blanca y dibujada a mano, que apunta al detalle clave.
+- **Nunca:** logotipos, banderas, marcas, más texto, sangre ni caras reales.
+- **Ejemplo** (el creador, 6/11/2026): el ep. 1 en este estilo, con «ALONE». Concordia de noche con las ventanas naranjas, una aurora verde arriba, agua turquesa entre el hielo a la derecha y Gus pequeño en el centro, con la chaqueta azul marino, la bufanda roja y escarcha en el hocico; la flecha sale del texto y apunta a Gus.
+  - **Correcciones para que cuadre con la realidad y con el vídeo** (chat de Guiones, 6/11/2026, pedidas por el creador): la base eran barracones alargados y en el vídeo Concordia son dos torres redondas unidas por una pasarela, sobre patas; en Dome C no hay mar, agua, rocas ni montañas, solo nieve plana; y fuera de la base Gus lleva el traje polar (E01-O02). Las cosas vivas quedan en la aurora y las ventanas naranjas. Prompt de edición, con la miniatura adjunta:
+    ```
+    Edit the attached thumbnail. Keep the same drawing style, the same high three-quarter camera, the same dark night colors, the green aurora at the top, the white "ALONE" text and the white arrow exactly as they are. Change only these things, so the place looks like the real Concordia station at Dome C, in Antarctica:
+
+    1. Replace the long arched huts on the left with Concordia station: two big round towers, three floors tall, side by side and joined by a short covered walkway, standing on short legs above the snow. Their walls are white with a red band around the bottom, which look pale blue-grey in the dark, with rows of small square windows glowing warm orange and one heavy door at the bottom of one tower. Keep the station in the same place on the left and at about the same size.
+    2. Replace all the open water, the ice cliffs and the floating ice blocks on the right with flat snow. Dome C is a flat, endless snow plateau more than 1,000 km from the sea: there is no water anywhere.
+    3. Remove the rocks, the dark rocky ground and the slopes. The ground everywhere is flat dark blue-grey snow with low wind-carved ridges, all the way to a flat, empty horizon with no mountains and no hills.
+    4. Let the green of the aurora reflect softly on the snow, so the aurora and the orange windows are the only vivid colors.
+    5. Gus stays in the same place and at the same small size, with the same face and the same frost on his snout, but he wears his polar outfit: a huge puffy mustard-yellow parka that reaches his knees, with his round cream "21" patch on the chest, thick dark grey mittens and chunky dark grey snow boots, and his orange beanie with the headlamp. No red scarf.
+
+    Do not change anything else. No new text, letters or numbers, except the "21" on Gus's patch.
+    ```
+- **Dónde se hacen:** en Imágenes, sin las reglas de ningún episodio (los bloques STYLE y BACKGROUND de las escenas prohíben las sombras y los brillos). Se adjuntan solo la imagen maestra de Gus, la de Fernando y una miniatura ya hecha en este estilo, como ejemplo de estilo (elegido por el creador el 6/11/2026); los elementos del episodio van descritos con palabras en el prompt. YouTube admite miniaturas de hasta 2 MB: se exporta en JPG de 1280×720 o más.
+
+- **Lo que gusta al creador** (6/11/2026): la miniatura del submarino abierto como una casa de muñecas, con un solo cuarto encendido, le encantó. La de Concordia corregida, con las torres enteras sobre la nieve plana, le pareció más simple y menos divertida que la primera. Funciona mejor el sitio abierto por dentro, con muchos detalles pequeños a oscuras y una sola luz que cuenta la historia.
+- **Ep. 1 — concepto «casa de muñecas»** (6/11/2026): Concordia abierta por dentro, a oscuras, con solo el cuarto de Gus encendido y la lámpara sobre Fernando. **Descartado** por el creador: «muy aburrida de concepto». Lo que funciona en la del submarino no es solo el corte, sino el chiste: un póster de una ventana con sol en un sitio sin ventanas ni sol. **Cada miniatura necesita su chiste o su contraste**, no solo un sitio bonito.
+- **Ep. 1 — concepto «el té que se congela»** (chat de Guiones, 6/11/2026; propuesto, sin aprobar): Gus, pequeño, con el traje polar en la meseta de noche, acaba de lanzar al aire un termo de té hirviendo, y se convierte en una nube enorme de cristales de hielo que brilla. Él la mira con cara de pánico y asombro. Es el truco que sale en el vídeo (planos 121–126) y que hizo de verdad la médica de Concordia en 2024 (foto de la ESA). Texto «FROZEN»; «-84°C» solo si el creador lo confirma (−84,1 °C en julio de 2026, SnowBrains). Fernando no sale, porque fuera moriría. Se adjuntan Gus y la miniatura del submarino, solo por el estilo. Prompt:
+    ```
+    Create a 16:9 YouTube thumbnail. The attached image of Gus, the capybara, is the character reference: keep him identical (same face and body, orange beanie with a round headlamp). Use the attached submarine thumbnail only as a reference for the drawing style, the dark colors, the glow and the lettering: do not copy the submarine, the ocean or anything else from it.
+
+    Style: flat 2D cartoon with a hand-drawn look, thick clean black outlines, flat bold colors and simple cel shading. No 3D, no realistic rendering, no photo textures.
+
+    Camera: a high three-quarter top-down view, like looking down at a small world.
+
+    Scene: the Antarctic polar night on a flat, endless snow plateau: dark blue-grey snow with low wind-carved ridges all the way to a flat, empty horizon, with no mountains, no rocks and no water. Far behind, on the left, Concordia station, small: two round towers on short legs joined by a short covered walkway, with a few small windows glowing warm orange. In the middle of the image, on the snow, stands Gus, small but clearly visible, in his polar outfit: a huge puffy mustard-yellow parka that reaches his knees, with his round cream "21" patch on the chest, thick dark grey mittens, chunky dark grey snow boots and his orange beanie with the headlamp switched on. He has just thrown a whole thermos of boiling tea up into the air, and it has turned instantly into a huge exploding cloud of ice crystals: a big sparkling arc high above him, much bigger than Gus, drawn as bright flat icy white and turquoise shapes with a soft glowing halo, lit from below by the flat yellow beam of his headlamp. The empty thermos is still in his raised mitten. Gus looks up at the cloud with huge round eyes, tiny pupils and his mouth wide open, half amazed and half terrified, with frost on his snout and eyebrows.
+
+    Color: the scene is dark, in deep navy, charcoal and almost black. Only the glowing ice cloud and the small orange windows are vivid and saturated. Strong contrast between the dark night and the glowing ice cloud.
+
+    Composition: Gus and his exploding ice cloud are the one clear focus. Gus is small, so the frozen plateau feels huge. Leave the top right of the image as empty dark sky for the text. Nothing cluttered.
+
+    Text: in the top right, the word "FROZEN" in huge white heavy bold sans-serif letters. Exactly this word, nothing else.
+
+    Arrow: one white hand-drawn arrow that starts just below the text and points down at the exploding ice cloud above Gus.
+
+    No other text, letters or numbers anywhere, except the "21" on Gus's chest patch. No logos, no flags, no brand names, no real people, no gore.
+    ```
+
+Texto original del creador:
+
+```
+THUMBNAIL STYLE GUIDE — apply to every thumbnail I ask for
+
+Format: YouTube thumbnail, 16:9.
+
+Illustration: flat 2D cartoon, hand-drawn look, thick clean black outlines, flat bold colours, simple cel shading. No 3D, no realistic rendering, no photo textures.
+
+Camera: high 3/4 top-down view of the scene, like looking down at a small world.
+
+Colour rule: the scene is dark (deep navy, charcoal, almost black). Only one or two elements are vivid and saturated, and they carry the story: for example glowing water in turquoise and deep blue, a neon liquid, warm orange windows, or aurora green. Glows are drawn as bright flat shapes with a soft halo. Strong contrast between the dark scene and the vivid element.
+
+Composition: one clear main action placed where the arrow points. The subject or character is small but clearly visible, so the place feels big. Plenty of space for the text. Nothing cluttered.
+
+Characters: cute cartoon characters with simple expressive faces. Never real people, never existing mascots or copyrighted characters.
+
+Text: one or two words, in English, huge, white, heavy bold sans-serif, top right. The text completes the video title and never repeats it. No numbers unless I confirm they are verified.
+
+Arrow: one white hand-drawn arrow pointing at the key detail.
+
+Never: logos, flags, brand names, extra text, gore, real faces.
+```
+
+**Ep. 2 — concepto «NO SUN»** (chat de Guiones, 6/11/2026; **aprobado** por el creador el mismo día, «esta miniatura es perfecta», con un ojo de Gus mal: uno miraba a cámara y el otro al póster, a distinta altura. Se corrige editando la imagen con la imagen maestra de Gus adjunta y un prompt que solo cambia los ojos):
+- **La idea:** el submarino, largo y negro, cruza en diagonal el océano casi negro y está abierto por arriba como una casa de muñecas. Todo está a oscuras salvo un cuarto, el de las literas. Allí, Gus, pequeño, sentado en el borde de su litera y abrazado a Fernando mustio, mira lo único que brilla en toda la imagen: el póster de la ventana con sol (E02-O02). La flecha apunta a Gus y al póster.
+- **El texto:** «NO SUN», con el título *21 Days In a Nuclear Submarine*. Alternativa: «NO WINDOWS». Si el título final de YouTube habla del sol o de las ventanas, se cambia la palabra.
+- **Por qué:** es lo que cuenta el vídeo (sin ventanas ni sol, el póster es la única ventana) y lo que le pasa a Fernando, y el póster sale en el vídeo, así que la miniatura no promete nada que no esté.
+- **Referencias que se adjuntan** (elegido por el creador el 6/11/2026): solo la imagen maestra de Gus, la de Fernando y la miniatura «ALONE» del ep. 1, por el estilo. El submarino (como E02-O01) y el póster (como E02-O02) van descritos con palabras.
+- **Prompt:**
+  ```
+  Create a 16:9 YouTube thumbnail. The attached images are references: Gus, the capybara (keep him identical: same face and body, orange beanie with a round headlamp, plain navy-blue jacket with the round cream "21" patch), and Fernando, the small potted fern (keep him identical, but wilting). Use the attached Antarctic thumbnail only as a reference for the drawing style, the dark colors, the glow and the lettering: do not copy its place, its buildings, its objects or Gus's clothes from it.
+
+  Style: flat 2D cartoon with a hand-drawn look, thick clean black outlines, flat bold colors and simple cel shading. No 3D, no realistic rendering, no photo textures.
+
+  Camera: a high three-quarter top-down view, like looking down at a small world.
+
+  Scene: the deep ocean, almost black: deep navy that fades to near-black at the bottom, with a few small dark bubbles. A very long, slim nuclear submarine crosses the image diagonally, from the bottom left to the middle right. It is about ten times longer than it is tall: a dark charcoal hull with a rounded nose, a small sail with a rounded front and a flat top about a fifth of the way back from the nose, a short flat fin sticking out on each side of the sail, a long flat deck behind the sail and a narrow tail with a small cross-shaped set of fins and one propeller. No windows anywhere. The top of the hull is cut away like a dollhouse, so we look down into its tiny compartments: narrow corridors, stacks of three narrow enclosed bunks with navy-blue curtains, and grey pipes, all in dark charcoal and navy, all unlit.
+
+  Only one small compartment, a little left of center, is lit: the sleeping area. In it, Gus sits on the edge of his narrow bunk, small but clearly visible, hugging Fernando, who is about half his height, with his fronds drooping and wilting. Gus stares with big, sad, hopeful eyes at the only bright thing in the whole image: a square paper poster of a window taped flat to the steel wall, with a thick white frame and four square panes showing a bright blue sky and a round yellow sun, and a strip of tape on each corner. The poster glows: bright flat sun-yellow and sky-blue shapes with a soft warm halo that lights Gus's face and the little room in warm yellow. Everything else stays dark.
+
+  Color: the scene is dark, in deep navy, charcoal and almost black. Only the glowing poster and its warm light are vivid and saturated. Strong contrast between the dark ocean and the glowing poster.
+
+  Composition: the lit room with Gus is the one clear focus. Gus is small, so the ocean and the submarine feel huge. Leave the top right of the image as empty dark water for the text. Nothing cluttered.
+
+  Text: in the top right, the words "NO SUN" in huge white heavy bold sans-serif letters. Exactly these two words, nothing else.
+
+  Arrow: one white hand-drawn arrow that starts just below the text and points down at Gus and the glowing poster.
+
+  No other text, letters or numbers anywhere, except the "21" on Gus's chest patch. No logos, no flags, no brand names, no real people, no gore.
+  ```
+- **Si las letras salen mal:** se quita la frase del texto del prompt y «NO SUN» se pone en edición, con la misma letra blanca y gruesa.
+
+**Colores de maqueta en 2D (en prueba, 9/11/2026).** El creador trajo como referencia la miniatura de otro canal, una maqueta fotografiada con tilt-shift: costa oscura con pinos, agua turquesa y azul que brilla, un solo objeto rojo que destaca y el texto blanco enorme con una flecha. El primer prompt, «como una foto de una maqueta», salió en 3D y el creador no lo quiere: quiere esa composición y esos colores, con el rojo brillante, pero en 2D, con el estilo de esta guía. La referencia no se adjunta, porque es de otro canal: se describe con palabras. El rojo es la mochila de Gus. Se adjunta solo la imagen maestra de Gus. Para la prueba del ep. 2 (con «Probar y comparar», frente a «NO SUN»):
+  ```
+  Create a 16:9 YouTube thumbnail. The attached image of Gus, the capybara, is the character reference: keep him identical (same face and body, orange beanie with a round headlamp, plain navy-blue jacket with the round cream "21" patch).
+
+  Style: a flat 2D cartoon illustration with a hand-drawn look, thick clean black outlines, flat bold colors and simple cel shading, like a cartoon map seen from above. Not 3D, not a photo, not a miniature model, no realistic rendering, no photo textures, no tilt-shift blur.
+
+  Camera: a high three-quarter top-down view, like looking down at a small world.
+
+  Scene: a cold, dark forested coastline fills the top left and bottom right corners: dark rocks and rows of simple pine trees drawn as flat dark green and almost black shapes. Between them, a wide channel of glowing water: bright saturated turquoise near the shore and deep vivid blue in the middle, drawn as flat bright shapes with a soft glow, with simple white foam lines along the rocks. Next to a short dark grey pier, a very long, slim black nuclear submarine floats at the surface, running diagonally across the image: rounded nose, small black sail with a short flat fin on each side, a long flat deck behind the sail and a cross-shaped tail. No windows, no markings, no numbers on the hull. On the deck, a round hatch is open.
+
+  The main action, a little left of center: Gus, small but clearly visible, is stuck halfway into the open hatch. Only the top half of his body sticks out, his paws pushing on the deck and his face in full panic, because his big backpack is wedged in the hatch. The backpack is bright, saturated red, the only red thing in the whole image, with a soft red glow around it so it pops against the dark deck.
+
+  Light: a low, warm late-afternoon sun from the right, drawn as a few flat golden glints on the water: the last sunlight Gus will see for 21 days.
+
+  Color: dark forest and rocks in near-black greens and charcoal, glowing turquoise and deep blue water, and one bright red accent, the backpack. Strong contrast.
+
+  Composition: Gus and the red backpack in the hatch are the one clear focus. The submarine is huge next to him. Leave the top right of the image as open water or dark forest, clear for the text. Nothing cluttered.
+
+  Text: in the top right, the words "GOODBYE SUN" in huge white heavy bold sans-serif letters. Exactly these two words, nothing else.
+
+  Arrow: one white hand-drawn arrow that starts just below the text and points down at Gus stuck in the hatch.
+
+  No other text, letters or numbers anywhere, except the "21" on Gus's chest patch. No logos, no flags, no brand names, no markings on the submarine, no real people.
+  ```
+
+**Antes (hasta el 5/11/2026):**
 - Gus grande en primer plano a la derecha, con cara exagerada (pánico, congelado, asco).
 - Fondo plano y saturado con un solo objeto que sugiere el lugar.
 - Hueco a la izquierda para como mucho cuatro palabras rotuladas a mano, añadidas en edición.
