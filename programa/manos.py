@@ -125,9 +125,12 @@ def cajas(pts: dict, manos: dict, ancho: int, alto: int, factor: float = FACTOR_
     return res
 
 
-def ancho_antebrazo(im: Image.Image, codo, muneca, t: float = 0.35) -> float | None:
-    """Cuánto mide de ancho el antebrazo (la piel azul) a un `t` del camino muñeca→codo."""
-    px = im.convert("RGB").load()
+def tramo_antebrazo(im: Image.Image, codo, muneca, t: float = 0.35,
+                    buscar: float = 0.0) -> tuple[tuple[float, float], float] | None:
+    """El tramo de piel azul que cruza el antebrazo a un `t` del camino muñeca→codo: (su centro, su ancho).
+    Si en la línea codo-muñeca no hay piel (DWPose a veces pone los puntos un poco fuera del brazo), con
+    `buscar` > 0 se busca la piel más cercana de lado, hasta `buscar` veces el largo del antebrazo."""
+    px = (im if im.mode == "RGB" else im.convert("RGB")).load()
     w, h = im.size
     ex, ey = codo
     wx, wy = muneca
@@ -141,15 +144,92 @@ def ancho_antebrazo(im: Image.Image, codo, muneca, t: float = 0.35) -> float | N
         x, y = int(round(cx + k * paso * nx)), int(round(cy + k * paso * ny))
         return 0 <= x < w and 0 <= y < h and pintar._es_azul(*px[x, y][:3])
 
+    k0 = 0
     if not azul(0):
-        return None
-    i = 0
-    while i > -n and azul(i - 1):
+        tope = int(buscar * largo / paso)
+        k0 = next((s * k for k in range(1, tope + 1) for s in (1, -1) if azul(s * k)), None)
+        if k0 is None:
+            return None
+    i = k0
+    while i > k0 - n and azul(i - 1):
         i -= 1
-    j = 0
-    while j < n and azul(j + 1):
+    j = k0
+    while j < k0 + n and azul(j + 1):
         j += 1
-    return (j - i + 1) * paso
+    medio = (i + j) / 2 * paso
+    return (cx + medio * nx, cy + medio * ny), (j - i + 1) * paso
+
+
+def ancho_antebrazo(im: Image.Image, codo, muneca, t: float = 0.35) -> float | None:
+    """Cuánto mide de ancho el antebrazo (la piel azul) a un `t` del camino muñeca→codo."""
+    tr = tramo_antebrazo(im, codo, muneca, t)
+    return tr[1] if tr else None
+
+
+# Dónde se mide el antebrazo para ponerle la mano (en fracciones del largo, desde la muñeca hacia el codo).
+# Más cerca de 0,1 el material viejo suele tapar la muñeca; más allá de 0,6 el brazo ya se ensancha hacia el codo.
+EJE_TS = tuple(round(0.10 + 0.05 * i, 2) for i in range(11))   # 0,10 … 0,60
+ANCHO_TS = (0.10, 0.15, 0.20, 0.25)                             # el ancho «de muñeca»
+
+
+def eje_antebrazo(im: Image.Image, codo, muneca) -> tuple[tuple[float, float], tuple[float, float], float] | None:
+    """El antebrazo tal como está dibujado: (muñeca sobre su eje, codo sobre su eje, ancho en la muñeca).
+
+    DWPose da el codo y la muñeca aproximados (a veces unos px fuera del centro del brazo) y el antebrazo de los
+    dibujos se estrecha hacia la muñeca: medido a 0,35 del largo salía un 25-40 % más ancho que en la muñeca, la
+    mano de la biblioteca quedaba demasiado grande y su antebrazo más gordo y un poco de lado que el del personaje
+    (se veía el escalón: «la mano se nota pegada», 17/11/2026). Aquí se mide el centro del brazo en varios
+    puntos, se ajusta una recta y la muñeca se lleva a esa recta (sin moverla a lo largo del brazo); el ancho es
+    el de cerca de la muñeca, el mismo sitio donde se mide el de la biblioteca. None si no se puede medir bien."""
+    largo = math.dist(codo, muneca)
+    if largo < 8:
+        return None
+    rgb = im.convert("RGB")
+    medidas = []
+    for t in EJE_TS:
+        tr = tramo_antebrazo(rgb, codo, muneca, t, buscar=0.15)
+        if tr and 3 <= tr[1] <= 0.8 * largo:
+            medidas.append((t, tr[0], tr[1]))
+    if len(medidas) < 4:
+        return None
+
+    def ajustar(ms):
+        n = len(ms)
+        mt = sum(m[0] for m in ms) / n
+        var = sum((m[0] - mt) ** 2 for m in ms) or 1e-9
+        res = []
+        for c in (0, 1):
+            mc = sum(m[1][c] for m in ms) / n
+            b = sum((m[0] - mt) * (m[1][c] - mc) for m in ms) / var
+            res.append((mc - b * mt, b))
+        return res  # x(t) = a0 + b0·t, y(t) = a1 + b1·t
+
+    rx, ry = ajustar(medidas)
+    # fuera las medidas que se apartan mucho de la recta (un trozo de pesa vieja, la ropa) y se vuelve a ajustar
+    tol = max(2.0, 0.25 * sorted(m[2] for m in medidas)[len(medidas) // 2])
+    buenas = [m for m in medidas if math.dist(m[1], (rx[0] + rx[1] * m[0], ry[0] + ry[1] * m[0])) <= tol]
+    if len(buenas) < 4:
+        return None
+    rx, ry = ajustar(buenas)
+    nueva_muneca = (rx[0], ry[0])
+    hacia_codo = (rx[1], ry[1])  # derivada respecto a t: de la muñeca al codo, un largo entero
+    n = math.hypot(*hacia_codo)
+    if n < 1e-6:
+        return None
+    nuevo_codo = (nueva_muneca[0] + hacia_codo[0] / n * largo, nueva_muneca[1] + hacia_codo[1] / n * largo)
+    anchos = sorted(m[2] for m in buenas if m[0] <= max(ANCHO_TS) + 1e-9)
+    if len(anchos) >= 2:
+        ancho = anchos[len(anchos) // 2]
+    else:
+        ancho = sorted(m[2] for m in buenas)[0]
+    # si la corrección es enorme, algo se ha medido mal: mejor los puntos de DWPose
+    giro = abs(math.degrees(math.atan2(hacia_codo[1], hacia_codo[0]) -
+                            math.atan2(codo[1] - muneca[1], codo[0] - muneca[0])))
+    giro = min(giro, 360 - giro)
+    if math.dist(nueva_muneca, muneca) > max(1.0 * ancho, 0.25 * largo) or giro > 25:
+        return None
+    return (round(nueva_muneca[0], 1), round(nueva_muneca[1], 1)), \
+           (round(nuevo_codo[0], 1), round(nuevo_codo[1], 1)), float(ancho)
 
 
 # --------------------------------------------------------------------------
@@ -407,17 +487,57 @@ def _primer_plano(ref: Image.Image, fondo_ref: tuple | None = None, muneca: tupl
     return primer
 
 
+def mascara_mano_vieja(recorte: Image.Image, muneca: tuple[float, float], direccion: tuple[float, float],
+                       margen: float = 0.0) -> Image.Image:
+    """La mano vieja: los trozos de piel azul de la muñeca hacia fuera (y `margen` px hacia el codo) que quedan
+    enteros cerca del centro del recorte, un poco ampliados para llevarse su contorno. Un trozo que se sale de esa
+    zona no es la mano (con el disco sin más, entraba también un trozo de pierna, 17/11/2026); y los dedos que
+    asoman por encima del mango son un trozo aparte del puño, así que no basta con lo unido a la muñeca."""
+    rec = recorte.convert("RGB")
+    w, h = rec.size
+    P = 256
+    k = P / w
+    disco = Image.new("L", (P, P), 0)
+    rad = 0.32 * P
+    ImageDraw.Draw(disco).ellipse([P / 2 - rad, P / 2 - rad, P / 2 + rad, P / 2 + rad], fill=255)
+    azul = mascara_azul(rec.resize((P, P), Image.BILINEAR))
+    semi = _semiplano((P, P), (muneca[0] * k, muneca[1] * k), direccion, margen * k)
+    m = ImageChops.multiply(azul, semi.point(lambda v: 255 if v >= 128 else 0))
+    sale = Image.new("L", (P, P), 0)
+    for _ in range(200):  # cada vuelta, un trozo de piel
+        datos = m.tobytes()
+        i = datos.find(b"\xff")
+        if i < 0:
+            break
+        semilla = (i % P, i // P)
+        ImageDraw.floodfill(m, semilla, 100)
+        trozo = m.point(lambda v: 255 if v == 100 else 0)
+        area = trozo.histogram()[255]
+        dentro = ImageChops.multiply(trozo, disco).histogram()[255]
+        if area >= 6 and dentro >= 0.9 * area:
+            sale = ImageChops.lighter(sale, trozo)
+        ImageDraw.floodfill(m, semilla, 50)  # visto
+    sale = sale.filter(ImageFilter.MaxFilter(max(3, (P // 64) | 1)))
+    sale = ImageChops.multiply(sale, semi)
+    return sale.resize(rec.size, Image.BILINEAR).point(lambda v: 255 if v >= 128 else 0)
+
+
 def collage(recorte: Image.Image, referencia: Image.Image, fondo_ref: tuple | None = None,
             muneca: tuple[float, float] | None = None, direccion: tuple[float, float] | None = None,
             margen: float = 0.0) -> Image.Image:
     """El recorte (ya agrandado, del tamaño de la referencia) con la mancuerna vieja tapada (con lo que hay a sus
     lados: fondo o ropa) y, encima, lo que no es fondo de la referencia alineada: la mano y la mancuerna nuevas.
     Con `muneca` (en píxeles del recorte) y `direccion` (del codo a la muñeca), solo se pone lo que queda de la
-    muñeca hacia la mano (y `margen` px más hacia el codo): el antebrazo se queda el del personaje.
+    muñeca hacia la mano (y `margen` px más hacia el codo): el antebrazo se queda el del personaje; y se tapa
+    también la mano vieja (17/11/2026: con la mano de la biblioteca a su tamaño de verdad, los dedos viejos que
+    asomaban por encima del mango quedaban sueltos en el collage).
     Es la «image 1» de FLUX: así ya no tiene una mancuerna vieja que copiar."""
     rec = recorte.convert("RGB")
     ref = referencia.convert("RGB").resize(rec.size, Image.LANCZOS)
-    out = rellenar(rec, mascara_material_viejo(rec))
+    tapar = mascara_material_viejo(rec)
+    if muneca and direccion:
+        tapar = ImageChops.lighter(tapar, mascara_mano_vieja(rec, muneca, direccion))
+    out = rellenar(rec, tapar)
     primer = _primer_plano(ref, fondo_ref, muneca, direccion, margen)
     primer = primer.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1))
     out.paste(ref, (0, 0), primer)
@@ -425,23 +545,28 @@ def collage(recorte: Image.Image, referencia: Image.Image, fondo_ref: tuple | No
 
 
 def zona_de_cambio(recorte: Image.Image, referencia: Image.Image, muneca=None, direccion=None,
-                   margen: float = 0.0) -> Image.Image:
+                   margen: float = 0.0, margen_pesa: float | None = None) -> Image.Image:
     """Dónde puede cambiar algo al volver a pegar: la mancuerna y la mano viejas y las nuevas, con un margen. Lo demás
     (los shorts, el resto del brazo) se queda como estaba aunque FLUX lo haya redibujado un poco distinto
-    (17/11/2026: quedaba una mancha más oscura en los shorts)."""
+    (17/11/2026: quedaba una mancha más oscura en los shorts).
+    Con `margen_pesa` (px hacia el codo), lo nuevo que no es piel ni línea fina (la pesa) entra hasta ahí aunque la
+    zona de la mano acabe antes: así el antebrazo se queda el del personaje y la costura cae en la muñeca, pero la
+    pesa que pasa por detrás de la muñeca no se corta."""
     rec = recorte.convert("RGB")
     ref = referencia.convert("RGB").resize(rec.size, Image.LANCZOS)
     z = ImageChops.lighter(mascara_material_viejo(rec), _primer_plano(ref, None, muneca, direccion, margen))
     if muneca and direccion:
-        # la mano vieja (piel de la muñeca hacia fuera, cerca del centro): si no, quedaban dedos sueltos; sin el
-        # disco entraban también las piernas, que FLUX redibuja de otro azul (17/11/2026)
-        w, h = rec.size
-        disco = Image.new("L", rec.size, 0)
-        rad = 0.32 * min(w, h)
-        ImageDraw.Draw(disco).ellipse([w / 2 - rad, h / 2 - rad, w / 2 + rad, h / 2 + rad], fill=255)
-        vieja = ImageChops.multiply(ImageChops.multiply(mascara_azul(rec), disco),
-                                    _semiplano(rec.size, muneca, direccion, margen))
-        z = ImageChops.lighter(z, vieja)
+        # la mano vieja: si no, quedaban dedos sueltos
+        z = ImageChops.lighter(z, mascara_mano_vieja(rec, muneca, direccion, margen))
+        if margen_pesa and margen_pesa > margen:
+            P = 256
+            k = P / rec.width
+            peq = ref.resize((P, P), Image.BILINEAR)
+            pesa = _primer_plano(peq, None, (muneca[0] * k, muneca[1] * k), direccion, margen_pesa * k)
+            pesa = pesa.point(lambda v: 255 if v >= 128 else 0)
+            fuera = ImageChops.lighter(mascara_azul(peq).filter(ImageFilter.MaxFilter(5)), lineas_finas(peq))
+            pesa = ImageChops.subtract(pesa, fuera).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+            z = ImageChops.lighter(z, pesa.resize(rec.size, Image.BILINEAR))
     peq = z.resize((256, 256), Image.BILINEAR).filter(ImageFilter.MaxFilter(9))  # ≈ 3,5 % del lado
     return peq.resize(rec.size, Image.BILINEAR)
 
@@ -452,7 +577,12 @@ def preparar(im: Image.Image, mano: Mano, bib: ManoBiblioteca,
     donde se podrá pegar lo rehecho."""
     largo = math.dist(mano.codo, mano.muneca)
     if mano.ancho_antebrazo is None:
-        mano.ancho_antebrazo = ancho_antebrazo(im, mano.codo, mano.muneca) or round(0.3 * largo, 1)
+        eje = eje_antebrazo(im, mano.codo, mano.muneca)
+        if eje:
+            # la mano se pone sobre el antebrazo tal como está dibujado (centro y ancho de verdad)
+            mano.muneca, mano.codo, mano.ancho_antebrazo = eje
+        else:
+            mano.ancho_antebrazo = ancho_antebrazo(im, mano.codo, mano.muneca, 0.15) or round(0.25 * largo, 1)
     ref = referencia_alineada(bib, mano, mano.ancho_antebrazo, lado_px=lado_px, fondo=im.getpixel((4, 4)))
     x, y, lado = mano.caja
     recorte = im.crop((x, y, x + lado, y + lado)).resize(ref.size, Image.LANCZOS)
@@ -463,7 +593,10 @@ def preparar(im: Image.Image, mano: Mano, bib: ManoBiblioteca,
     # el antebrazo de la biblioteca entra un poco (0,8 anchos) para tapar el hueco de la muñeca vieja
     margen = 0.8 * mano.ancho_antebrazo * k
     col = collage(recorte, ref, muneca=muneca, direccion=direccion, margen=margen)
-    return col, ref, zona_de_cambio(recorte, ref, muneca=muneca, direccion=direccion, margen=margen)
+    # al pegar, la mano nueva solo desde la muñeca (la pesa, hasta el margen): con el margen entero, el antebrazo
+    # de FLUX (un poco más estrecho o torcido) entraba y el contorno quedaba cortado (BG04-002, 17/11/2026)
+    zona = zona_de_cambio(recorte, ref, muneca=muneca, direccion=direccion, margen=0.0, margen_pesa=margen)
+    return col, ref, zona
 
 
 # --------------------------------------------------------------------------
@@ -481,25 +614,230 @@ def _mediana_borde(im: Image.Image) -> tuple[int, int, int]:
 
 def igualar_fondo(nuevo: Image.Image, viejo: Image.Image, maximo: int = 40) -> Image.Image:
     """FLUX a veces devuelve el fondo un poco más claro o más gris: se corrige el tono de todo el recorte para que
-    el fondo coincida con el de la imagen (si la diferencia es pequeña; si es grande, el borde no es fondo)."""
+    el fondo coincida con el de la imagen (si la diferencia es pequeña; si es grande, el borde no es fondo).
+    Se multiplica cada canal (no se suma): sumando, el negro de las pesas se iba a azul marino (17/11/2026)."""
     mv, mn = _mediana_borde(viejo), _mediana_borde(nuevo)
-    delta = [a - b for a, b in zip(mv, mn)]
-    if all(d == 0 for d in delta) or any(abs(d) > maximo for d in delta):
+    if mv == mn or any(abs(a - b) > maximo for a, b in zip(mv, mn)):
         return nuevo
-    canales = [c.point(lambda v, d=d: max(0, min(255, v + d))) for c, d in zip(nuevo.split(), delta)]
+    canales = [c.point(lambda v, f=(a / b if b else 1.0): max(0, min(255, round(v * f))))
+               for c, a, b in zip(nuevo.split(), mv, mn)]
     return Image.merge("RGB", canales)
 
 
+def _fuera_de_zona(zona: Image.Image | None, tam: tuple[int, int]) -> Image.Image:
+    """Lo que queda fuera de la zona que se pega (blanco): ahí lo viejo y lo rehecho dibujan lo mismo."""
+    if zona is None:
+        return Image.new("L", tam, 255)
+    return zona.convert("L").resize(tam, Image.BILINEAR).point(lambda v: 255 if v < 32 else 0)
+
+
+def _curva_monotona(puntos: list[tuple[int, float, int]]) -> list[int]:
+    """Una curva 0-255 → 0-255 que no baja, a partir de (valor nuevo, valor viejo, cuántos): los puntos que se
+    contradicen se juntan (media ponderada) y entre puntos se interpola en línea recta. El 0 y el 255 se quedan
+    donde están: un color que no hay fuera de la zona (el negro de las pesas, si fuera solo hay brazo y fondo) no se
+    inventa (17/11/2026: con la diferencia del extremo, las pesas salían verdes)."""
+    peso = max(1, sum(n for _, _, n in puntos) // 100)
+    puntos = [(0, 0.0, peso)] + [p for p in puntos if 0 < p[0] < 255] + [(255, 255.0, peso)]
+    bloques: list[list[float]] = []  # [suma de pesos·valor, suma de pesos, primer v, último v]
+    for v, m, n in puntos:
+        bloques.append([m * n, n, v, v])
+        while len(bloques) > 1 and bloques[-2][0] / bloques[-2][1] > bloques[-1][0] / bloques[-1][1]:
+            b = bloques.pop()
+            bloques[-1][0] += b[0]
+            bloques[-1][1] += b[1]
+            bloques[-1][3] = b[3]
+    nodos = []
+    for s, n, v0, v1 in bloques:
+        nodos.append(((v0 + v1) / 2, s / n))
+    curva = []
+    for v in range(256):
+        if v <= nodos[0][0]:
+            y = v + nodos[0][1] - nodos[0][0]
+        elif v >= nodos[-1][0]:
+            y = v + nodos[-1][1] - nodos[-1][0]
+        else:
+            i = next(k for k in range(1, len(nodos)) if nodos[k][0] >= v)
+            (a, ya), (b, yb) = nodos[i - 1], nodos[i]
+            y = ya + (yb - ya) * (v - a) / (b - a) if b > a else yb
+        curva.append(max(0, min(255, round(y))))
+    for v in range(1, 256):  # por el redondeo de los extremos
+        curva[v] = max(curva[v], curva[v - 1])
+    return curva
+
+
+def igualar_tonos(nuevo: Image.Image, viejo: Image.Image, fuera: Image.Image, minimo: int = 1500) -> Image.Image:
+    """Lleva la claridad de lo rehecho a la de la imagen: una curva que dice qué luminancia vieja corresponde a cada
+    luminancia nueva, sacada de lo que está fuera de la zona (donde los dos dibujan lo mismo), y cada píxel se
+    multiplica (los tres canales por igual, así no cambia de color). FLUX devolvía a veces todo el recorte más
+    claro (los shorts a 119 de gris en vez de 84) y con igualar_fondo, que solo mira el fondo, lo pegado quedaba
+    como una mancha clara en los shorts (17/11/2026). Con una curva por canal, el negro de las pesas se iba a
+    rojizo o a verde. Si hay muy poco fuera de la zona, no se toca."""
+    nuevo = nuevo if nuevo.mode == "RGB" else nuevo.convert("RGB")
+    viejo = viejo if viejo.mode == "RGB" else viejo.convert("RGB")
+    f = fuera.convert("L").resize(nuevo.size, Image.NEAREST).tobytes()
+    if f.count(255) < minimo:
+        return nuevo
+    ln, lv = nuevo.convert("L").tobytes(), viejo.convert("L").tobytes()
+    paso = 2 if len(f) > 120_000 else 1
+    hist = [[0] * 256 for _ in range(256)]
+    for i in range(0, len(f), paso):
+        if f[i] == 255:
+            hist[ln[i]][lv[i]] += 1
+    # solo los valores que se repiten mucho (los colores lisos: fondo, piel, shorts): los pocos píxeles de un
+    # contorno que no cae justo en el mismo sitio daban parejas sin sentido (claro → oscuro) y torcían la curva
+    total = sum(map(sum, hist))
+    minimo_valor = max(30, total * 3 // 1000)
+    puntos = []
+    for v, fila in enumerate(hist):
+        n = sum(fila)
+        if n >= minimo_valor:
+            acum = 0
+            for o, k in enumerate(fila):
+                acum += k
+                if 2 * acum >= n:
+                    puntos.append((v, float(o), n))
+                    break
+    if len(puntos) < 2:
+        return nuevo
+    curva = _curva_monotona(puntos)
+    if all(abs(curva[v] - v) <= 1 for v in range(256)):
+        return nuevo
+    # tabla[L][v]: el valor v de un canal en un píxel de luminancia L, multiplicado por curva[L] / L
+    tablas = [bytes(min(255, round(v * (curva[L] / L if L else 1.0))) for v in range(256)) for L in range(256)]
+    datos = nuevo.tobytes()
+    out = bytearray(len(datos))
+    for i, L in enumerate(ln):
+        t = tablas[L]
+        j = 3 * i
+        out[j], out[j + 1], out[j + 2] = t[datos[j]], t[datos[j + 1]], t[datos[j + 2]]
+    return Image.frombytes("RGB", nuevo.size, bytes(out))
+
+
+LINEA_MAX = 110  # luminancia de lo que cuenta como línea (negro ≈ 0-40; piel ≈ 140-150; fondo ≈ 230)
+
+
+def lineas_finas(im: Image.Image) -> Image.Image:
+    """Las líneas oscuras de `im` (blanco), sin las manchas oscuras grandes (los shorts, el disco de una pesa)."""
+    oscuro = im.convert("L").point(lambda v: 255 if v < LINEA_MAX else 0)
+    return ImageChops.subtract(oscuro, oscuro.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.MaxFilter(7)))
+
+
+def grosor_lineas(im: Image.Image, donde: Image.Image) -> tuple[int, float] | None:
+    """(Área, grosor medio en px) de las líneas de `im` en lo blanco de `donde`: si una línea mide `g` de ancho y
+    `L` de largo, ocupa g·L y al comerle 1 px por cada lado pierde 2·L, así que g ≈ 2·área / lo perdido. Con
+    líneas de 1-2 px no sirve (desaparecen enteras: siempre da 2): para eso está el área."""
+    lin = ImageChops.multiply(lineas_finas(im), donde.convert("L").resize(im.size, Image.NEAREST))
+    a0 = lin.histogram()[255]
+    a1 = lin.filter(ImageFilter.MinFilter(3)).histogram()[255]
+    if a0 < 40:
+        return None
+    return a0, 2 * a0 / max(1, a0 - a1)
+
+
+def falta_grosor(nuevo: Image.Image, viejo: Image.Image, fuera: Image.Image) -> float:
+    """Cuántos px por lado les faltan a las líneas de lo rehecho para ser como las del personaje. FLUX dibuja el
+    recorte agrandado y luego se encoge: de frente, sus líneas quedaban de 1-2 px y las del personaje miden 3-4,
+    y en la costura del antebrazo la línea gruesa seguía fina, como partida (17/11/2026). Fuera de la zona los
+    dos dibujan las mismas líneas (igual de largas), así que el grosor de las nuevas sale de comparar las áreas.
+    Como mucho 1,5; 0 si no hace falta o no se puede medir."""
+    gv, gn = grosor_lineas(viejo, fuera), grosor_lineas(nuevo, fuera)
+    if not gv or not gn or gv[0] < 80:
+        return 0.0
+    falta = min(1.5, (gv[1] - gv[1] * gn[0] / gv[0]) / 2)
+    return round(falta, 1) if falta >= 0.25 else 0.0
+
+
+def engrosar_lineas(grande: Image.Image, lineas: Image.Image, falta: float, lado: int) -> Image.Image:
+    """Engorda `falta` px por lado (en px del recorte de `lado`) las líneas de lo que devuelve FLUX, en su tamaño
+    grande (así, al encogerlo, el borde queda suave): cerca de cada línea se pone el mínimo de los vecinos, que
+    lleva el negro hacia fuera con su mismo antialias. `lineas`: dónde están (lineas_finas, de cualquier tamaño)."""
+    k = grande.width / lado
+    r = max(1, round(falta * k))
+    cerca = lineas.convert("L").resize(grande.size, Image.BILINEAR).point(lambda v: 255 if v >= 64 else 0)
+    cerca = cerca.filter(ImageFilter.MaxFilter(2 * r + 1)).filter(ImageFilter.GaussianBlur(1))
+    out = grande.convert("RGB").copy()
+    out.paste(out.filter(ImageFilter.MinFilter(2 * r + 1)), (0, 0), cerca)
+    return out
+
+
+def registrar(viejo: Image.Image, nuevo: Image.Image, zona: Image.Image | None, radio: int | None = None
+              ) -> tuple[int, int]:
+    """Cuánto hay que mover lo rehecho para que case con lo viejo justo fuera de la zona que se pega (el antebrazo
+    que sigue, la ropa de al lado): FLUX a veces lo devuelve corrido unos px, y entonces en el borde de lo pegado
+    el contorno del brazo quedaba partido o doble («se nota pegada», 17/11/2026). Se comparan las líneas oscuras
+    en un anillo alrededor de la zona. (dx, dy) en px del recorte; (0, 0) si no mejora claramente."""
+    lado = viejo.width
+    radio = radio or max(2, lado // 40)
+    P = 256
+    if zona is None:
+        anillo = Image.new("L", (P, P), 255)
+    else:
+        z = zona.convert("L").resize((P, P), Image.BILINEAR).point(lambda v: 255 if v >= 64 else 0)
+        grande = z.filter(ImageFilter.MaxFilter(21)).filter(ImageFilter.MaxFilter(21))
+        anillo = ImageChops.subtract(grande, z)
+    anillo = anillo.resize((lado, lado), Image.NEAREST)
+    lineas = lambda im: im.convert("L").point(lambda v: 255 if v < 110 else 0).filter(ImageFilter.GaussianBlur(1.5))
+    lv, ln = lineas(viejo), lineas(nuevo)
+    r = radio
+    caja = (r, r, lado - r, lado - r)
+    peso = anillo.crop(caja)
+    total = sum(i * n for i, n in enumerate(peso.histogram())) or 1
+    base = lv.crop(caja)
+
+    def coste(dx, dy):
+        d = ImageChops.difference(base, ln.crop((r - dx, r - dy, lado - r - dx, lado - r - dy)))
+        d = ImageChops.multiply(d, peso)
+        return sum(i * n for i, n in enumerate(d.histogram())) / total
+
+    c0 = coste(0, 0)
+    mejor = (c0, 0, 0)
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if dx or dy:
+                c = coste(dx, dy)
+                if c < mejor[0]:
+                    mejor = (c, dx, dy)
+    if mejor[0] > 0.85 * c0:
+        return 0, 0
+    return mejor[1], mejor[2]
+
+
+def mover(im: Image.Image, dx: int, dy: int, relleno: Image.Image) -> Image.Image:
+    """`im` corrido (dx, dy); lo que queda al descubierto en el borde se toma de `relleno`."""
+    if not dx and not dy:
+        return im
+    out = relleno.copy()
+    out.paste(im, (dx, dy))
+    return out
+
+
 def pegar(im: Image.Image, rehecho: Image.Image, caja: tuple[int, int, int], umbral: int = UMBRAL_CAMBIO,
-          zona: Image.Image | None = None) -> tuple[Image.Image, int]:
+          zona: Image.Image | None = None, info: dict | None = None) -> tuple[Image.Image, int]:
     """Pega el recorte rehecho donde estaba, pero solo los píxeles que han cambiado de verdad (un poco
     ampliados y con borde suave), dentro de `zona` si se da (zona_de_cambio), y con el borde del cuadrado
-    difuminado. Devuelve la imagen y cuántos píxeles han cambiado."""
+    difuminado. Antes lo mueve unos px si hace falta para que el brazo case (registrar). Devuelve la imagen y
+    cuántos píxeles han cambiado; en `info` (si se da) apunta cuánto se movió."""
     x, y, lado = caja
     base = im.convert("RGB")
     viejo = base.crop((x, y, x + lado, y + lado))
-    nuevo = igualar_fondo(rehecho.convert("RGB").resize((lado, lado), Image.LANCZOS), viejo)
-    nuevo = igualar_piel(nuevo, viejo)  # a veces FLUX aclara la mano (BG04-002 de espaldas, 17/11/2026)
+    zona_l = zona.convert("L").resize((lado, lado), Image.BILINEAR) if zona is not None else None
+    fuera = _fuera_de_zona(zona_l, (lado, lado))
+    grande = rehecho.convert("RGB")
+
+    def encoger(grande):
+        nuevo = igualar_fondo(grande.resize((lado, lado), Image.LANCZOS), viejo)
+        nuevo = igualar_piel(nuevo, viejo)  # a veces FLUX aclara la mano (BG04-002 de espaldas, 17/11/2026)
+        return igualar_tonos(nuevo, viejo, fuera) if zona_l is not None else nuevo
+
+    nuevo = encoger(grande)
+    dx, dy = registrar(viejo, nuevo, zona_l)
+    falta = falta_grosor(mover(nuevo, dx, dy, viejo), viejo, fuera) if zona_l is not None else 0.0
+    if falta:
+        nuevo = encoger(engrosar_lineas(grande, lineas_finas(nuevo), falta, lado))
+    nuevo = mover(nuevo, dx, dy, viejo)
+    if info is not None:
+        info["desplazamiento"] = [dx, dy]
+        info["engorde_lineas"] = falta
     dif = ImageChops.difference(viejo, nuevo)
     r, g, b = dif.split()
     dif = ImageChops.lighter(ImageChops.lighter(r, g), b)
@@ -518,8 +856,8 @@ def pegar(im: Image.Image, rehecho: Image.Image, caja: tuple[int, int, int], umb
     ImageDraw.Draw(borde).rectangle([m, m, borde.width - 1 - m, borde.height - 1 - m], fill=255)
     borde = borde.filter(ImageFilter.GaussianBlur(m / 2)).crop((izq, arr, izq + lado, arr + lado))
     mascara = ImageChops.multiply(cambio, borde)
-    if zona is not None:
-        mascara = ImageChops.multiply(mascara, zona.convert("L").resize((lado, lado), Image.BILINEAR))
+    if zona_l is not None:
+        mascara = ImageChops.multiply(mascara, zona_l)
     out = base.copy()
     out.paste(nuevo, (x, y), mascara)
     return out, n

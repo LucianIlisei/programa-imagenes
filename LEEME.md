@@ -99,6 +99,15 @@ Para canales como el del personaje azul: cada imagen es el personaje haciendo un
 
 **Pasada de manos (desde la 0.10.3):** si el ejercicio lleva material (de momento, mancuernas) y en `biblioteca-poses\<canal>\manos\` hay una mano para ese material (`dumbbell.png`), al terminar cada escena el programa rehace las dos manos de la imagen elegida mirando esa mano: el puño cerrado en el mango y una pesa a cada lado. Tarda unos 15 segundos por mano. Para las escenas de espaldas usa `dumbbell_espalda.png` (el dorso de la mano y la mancuerna colgando, vista desde atrás); si no existe, usa la general. Vale lo mismo para cualquier vista: `dumbbell_<vista>.png`. La mano de referencia es un primer plano del personaje con el antebrazo entrando recto desde abajo o desde arriba (colgando); si la cambias, el programa vuelve a medirla solo. Para no hacerla, pon `pasada_manos = false` en `[generacion]` del `estilo-ejercicios.toml`.
 
+Desde la 0.10.4, la mano nueva se nota menos pegada:
+- se pone sobre el antebrazo tal como está dibujado, con su centro y su ancho de cerca de la muñeca;
+- lo que FLUX devuelve se iguala en claridad con la imagen, así no quedan manchas claras en los shorts;
+- sus líneas se engordan hasta el grosor de las del personaje;
+- el antebrazo se queda el del personaje hasta la muñeca (la costura cae ahí, donde empieza la mano), pero la pesa nueva entra entera;
+- si se ha corrido unos píxeles, se recoloca.
+
+Si no pasa ninguna candidata, la de más nota también pasa por las manos y el juez la vuelve a mirar: si con la mano nueva ya pasa, la escena no va a la Redo list. Cada vez que regeneras una escena se usan semillas nuevas: salen imágenes distintas y las candidatas de antes no se sobrescriben.
+
 Qué se puede cambiar (con el Bloc de notas):
 - `episodios\epNN\estilo-ejercicios.toml`: el personaje, las plantillas de los prompts, cuántas candidatas por escena (`semillas`), cuántas rondas, y si se pinta en dos pasadas.
 - `musculos.toml` (carpeta del programa): la zona roja de cada músculo en cada vista. Se describe por su **forma y posición** y diciendo lo que se queda azul (el modelo no sabe qué es «el trapecio»).

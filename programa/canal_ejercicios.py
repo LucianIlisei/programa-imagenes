@@ -7,16 +7,19 @@ salen de «musculos.toml» y las frases para reescribir prompts de «juez-reglas
 raíz, comunes a todos los canales).
 
 Por cada escena (generar_escena_ejercicio):
-  1. N semillas con la POSE y sin rojo: referencia del personaje en la vista pedida («image 1») y,
-     si la escena trae ejercicio, la foto de Free Exercise DB («image 2»).
-  2. Si la escena lleva músculo, una segunda pasada sobre cada una: «recolor only <zona>».
-     (Probado el 16/11/2026: la edición conserva pose y personaje y el rojo cae donde se pide.)
+  1. N semillas con la POSE y sin rojo: referencia del personaje en la vista pedida («image 1») y la pose
+     («image 2»: la de la biblioteca del canal si hay una aprobada; si no, la foto de Free Exercise DB).
+     Cada tanda (cada vez que se genera la escena) tiene sus semillas: regenerar da otras candidatas.
+  2. Si la escena lleva músculo, se pinta de rojo. Por defecto (pintado = "puntos", 0.10.1), DWPose da los
+     puntos del cuerpo y pintar.py pinta la zona de musculos.toml. Con pintado = "flux" (el modo antiguo),
+     una segunda pasada de FLUX sobre cada una: «recolor only <zona>».
   3. Juez de píxeles (barato) a todas; juez visual (Qwen3-VL) a las que pasan lo crítico.
   4. Se queda la mejor que pasa todo lo crítico. Si ninguna, se reescribe el prompt con las reglas y
      los fallos y se repite (como mucho `rondas` veces). Si aun así no hay ninguna, se usa la de más
      nota y la escena va a la Redo list para que la mire el creador.
   5. Pasada de manos (0.10.3, manos.py): si el ejercicio lleva material y la biblioteca del canal tiene una
      mano para ese material, se rehacen las manos de la elegida mirando esa mano, y se vuelve a pintar.
+     Desde la 0.10.4 también cuando no pasa ninguna (sobre la de más nota), y el juez la vuelve a mirar.
 Todas las candidatas se guardan en imagenes/candidatas/ (nunca se borran) y el informe de cada escena
 en juez/<id>.json; juez/informe.csv resume todas.
 """
@@ -443,9 +446,20 @@ def juzgar(comfy, estilo: Estilo, esc: Escena, candidatas: list[dict], calib: di
 # --------------------------------------------------------------------------
 # Generar
 # --------------------------------------------------------------------------
-def semillas(id_: str, ronda: int, n: int) -> list[int]:
+def semillas(id_: str, ronda: int, n: int, tanda: int = 1) -> list[int]:
+    """Las semillas de una ronda. Cada tanda (cada vez que se genera la escena) tiene las suyas: con las mismas,
+    regenerar daba otra vez las mismas candidatas y sus archivos pisaban los de antes (17/11/2026)."""
     base = int(hashlib.sha1(id_.encode()).hexdigest()[:6], 16) % 1_000_000
-    return [base + 1000 * ronda + 7 * i for i in range(n)]
+    return [base + 100_000 * (tanda - 1) + 1000 * ronda + 7 * i for i in range(n)]
+
+
+def tanda_nueva(ep, cand_dir: Path, id_: str, n: int) -> int:
+    """El número de la tanda que empieza: una más que las del informe del juez, y más aún si ya hay candidatas con
+    esas semillas (las candidatas no se sobrescriben nunca)."""
+    t = len((leer_json(carpeta_juez(ep) / f"{id_}.json") or {}).get("tandas") or []) + 1
+    while any((cand_dir / f"{id_}_r1_s{s}_pose.png").exists() for s in semillas(id_, 1, n, t)):
+        t += 1
+    return t
 
 
 def _subir(comfy, ruta: Path, sub: str) -> str:
@@ -597,10 +611,13 @@ def arreglar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, can
     out = im
     detalle = []
     for m, h, zona in zip(lista, rehechas, zonas):
+        info_pegar = {}
         with Image.open(io.BytesIO(h.datos)) as r:
-            out, n = manos.pegar(out, r.convert("RGB"), m.caja, zona=zona)
+            out, n = manos.pegar(out, r.convert("RGB"), m.caja, zona=zona, info=info_pegar)
         detalle.append({"lado": m.lado, "caja": list(m.caja), "cambiados": n,
-                        "ancho_antebrazo": m.ancho_antebrazo})
+                        "ancho_antebrazo": m.ancho_antebrazo, "muneca": [round(v, 1) for v in m.muneca],
+                        "desplazamiento": info_pegar.get("desplazamiento"),
+                        "engorde_lineas": info_pegar.get("engorde_lineas")})
     base = f"{fila.id}_r{ronda}_s{semilla}_manos"
     buf = io.BytesIO()
     out.save(buf, "PNG")
@@ -620,6 +637,21 @@ def arreglar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, can
     info = {"mano_biblioteca": ruta_mano.name, "manos": detalle, "archivo": archivo, "pose": f"{base}_pose.png",
             "segundos": segundos, "pintado": pintado}
     return Hecha(datos, None, "", round((c["hecha"].segundos or 0) + segundos, 1), c["hecha"].semilla), info
+
+
+def juzgar_arreglada(comfy, estilo: Estilo, esc: Escena, c: dict, hecha: Hecha, manos_info: dict, calib: dict,
+                     sub: str) -> dict:
+    """El juez otra vez, solo con la imagen que ha salido de la pasada de manos (la candidata `c` arreglada): se
+    sube a ComfyUI para el juez visual. Devuelve la candidata nueva con pasa, nota, veredicto y checks."""
+    nombre = Path(manos_info.get("archivo") or "manos.png").stem
+    cita = comfy.subir(hecha.datos, f"{nombre}-{hashlib.sha1(hecha.datos).hexdigest()[:10]}.png", sub)
+    salida = Salida(cita.rsplit("/", 1)[-1], cita.rsplit("/", 1)[0] if "/" in cita else "", "input")
+    otra = {"hecha": Hecha(hecha.datos, salida, hecha.prompt_id, hecha.segundos, hecha.semilla),
+            "checks_puntos": c.get("checks_puntos", [])}
+    if manos_info.get("pintado") is not None:
+        otra["pintado"] = manos_info["pintado"]
+    juzgar(comfy, estilo, esc, [otra], calib)
+    return otra
 
 
 def _resumen_candidata(c: dict, ronda: int) -> dict:
@@ -658,8 +690,10 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             raise ErrorComfy("A ComfyUI le falta el detector de poses (DWPose, del paquete comfyui_controlnet_aux), que "
                              "se usa para pintar el músculo. Instálalo desde el Manager de ComfyUI y reinícialo.")
         refs = [_subir(comfy, r, sub) for r in referencias_de(esc)]
+        tanda = tanda_nueva(ep, cand_dir, fila.id, estilo.semillas)
+        todas: list[tuple[dict, int]] = []  # todas las candidatas (completas, con sus puntos), por si no pasa ninguna
         for ronda in range(1, estilo.rondas + 1):
-            ss = semillas(fila.id, ronda, estilo.semillas)
+            ss = semillas(fila.id, ronda, estilo.semillas, tanda)
             aviso(f"  {fila.id}: ronda {ronda}, {len(ss)} semillas")
             pedidos = [dict(prompt=prompts["pose"], referencias=refs, semilla=s, ancho=estilo.ancho, alto=estilo.alto,
                             prefijo=f"{sub}/{fila.id}_r{ronda}_s{s}_pose", pasos=estilo.pasos) for s in ss]
@@ -686,6 +720,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                     escribir_seguro(cand_dir / nombre, h.datos)
                     c["hecha"], c["archivo"] = h, nombre
             juzgar(comfy, estilo, esc, candidatas, calib)
+            todas += [(c, ronda) for c in candidatas]
             buenas = sorted((c for c in candidatas if c["pasa"]), key=lambda c: -c["nota"])
             fallos = [x["id"] for c in candidatas for x in c["checks"] if not x["ok"]]
             info = {"ronda": ronda, "prompts": dict(prompts), "candidatas": [_resumen_candidata(c, ronda) for c in candidatas]}
@@ -697,14 +732,28 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             orden = sorted(dict.fromkeys(fallos), key=lambda f: -fallos.count(f))
             prompts, añadidas = reescribir(prompts, orden, esc, reglas)
             info["reescrito"] = añadidas
-            aviso(f"  {fila.id}: ninguna pasa en la ronda {ronda}; " + ("reescribo el prompt" if añadidas else "repito con otras semillas"))
+            if ronda < estilo.rondas:
+                aviso(f"  {fila.id}: ninguna pasa en la ronda {ronda}; " + ("reescribo el prompt" if añadidas else "repito con otras semillas"))
+            else:
+                aviso(f"  {fila.id}: ninguna pasa en la ronda {ronda}; me quedo con la de más nota")
         if elegida is None:  # la de más nota de todas, para revisar a mano
-            todas = [(c, r["ronda"]) for r in rondas for c in r["candidatas"]]
-            mejor = max(todas, key=lambda x: x[0]["nota"])
+            c, ronda_elegida = max(todas, key=lambda x: x[0]["nota"])
             revision_manual = True
-            cand_info, ronda_elegida = mejor
-            datos = (cand_dir / cand_info["archivo"]).read_bytes()
-            hecha = Hecha(datos, None, "", cand_info["segundos"], cand_info["semilla"])
+            cand_info = _resumen_candidata(c, ronda_elegida)
+            hecha = c["hecha"]
+            # La pasada de manos también: de frente, el juez solía rechazarlas todas por la palma, justo lo que
+            # arregla la mano de la biblioteca, y así no se hacía nunca (17/11/2026). Luego el juez la vuelve a mirar.
+            arreglo = arreglar_manos(comfy, cfg, estilo, esc, c, cand_dir, sub, fila, ronda_elegida, aviso)
+            if arreglo:
+                hecha, manos_info = arreglo
+                otra = juzgar_arreglada(comfy, estilo, esc, c, hecha, manos_info, calib, sub)
+                manos_info["juez_tras_manos"] = {"pasa": otra["pasa"], "nota": otra["nota"],
+                                                 "fallos": [x["id"] for x in otra["checks"] if not x["ok"]]}
+                aviso(f"  {fila.id}: tras la pasada de manos, " + ("ya pasa el juez" if otra["pasa"] else "sigue sin pasar"))
+                if otra["pasa"]:
+                    revision_manual = False
+                    cand_info = {**cand_info, "pasa": True, "nota": otra["nota"], "veredicto": otra["veredicto"],
+                                 "checks": otra["checks"], "respuesta_juez": otra.get("respuesta", "")}
         else:
             revision_manual = False
             c, ronda_elegida = elegida
@@ -715,7 +764,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                 hecha, manos_info = arreglo
     usado = rondas[ronda_elegida - 1]["prompts"]
     juez = {"nota": cand_info["nota"], "veredicto": cand_info["veredicto"], "pasa": cand_info["pasa"],
-            "rondas": len(rondas), "revision_manual": revision_manual, "candidata": cand_info["archivo"],
+            "rondas": len(rondas), "tanda": tanda, "revision_manual": revision_manual, "candidata": cand_info["archivo"],
             "checks": cand_info["checks"], "segundos_total": round(time.monotonic() - t0, 1)}
     ruta = _guardar_version(ep, cfg, fila, estilo, hecha, {
         "tipo": "nueva", "prompt": usado["pose"], "prompt_pintar": usado.get("pintar"),

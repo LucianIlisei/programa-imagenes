@@ -671,6 +671,76 @@ class PruebaBucle(unittest.TestCase):
         self.assertEqual(c2.manos_pedidas, [])
         self.assertIsNone(json.loads(ruta2.with_suffix(".json").read_text(encoding="utf-8"))["manos"])
 
+    def test_pasada_de_manos_aunque_no_pase_ninguna(self):
+        """0.10.4: si no pasa ninguna (de frente, casi siempre por la palma), la de más nota también pasa por las
+        manos y el juez la vuelve a mirar: si con la mano nueva pasa, no va a la Redo list."""
+        from test_manos import mano_biblioteca
+        estilo = ce.cargar_estilo(self.ep.carpeta)
+        ruta_mano = ce.carpeta_biblioteca(self.cfg, estilo) / "manos" / "dumbbell.png"
+        ruta_mano.parent.mkdir(parents=True)
+        mano_biblioteca().save(ruta_mano)
+        (self.ep.carpeta / "checks-ep09.json").write_text(json.dumps({"E09-001": {"palma": "down"}}), encoding="utf-8")
+
+        class ComfyPalma(ComfyFalso):
+            """El juez ve la palma mal en todas, salvo en la de las manos rehechas."""
+            def preguntar_varias(self, imagenes, preguntas, max_tokens=500):
+                self.preguntas += list(zip(imagenes, preguntas))
+                res = []
+                for im, pr in zip(imagenes, preguntas):
+                    r = self.respuesta(pr)
+                    if "_manos_" not in im:
+                        r = {**r, "palm_of_raised_hand": "facing_forward"}
+                    res.append("```json\n" + json.dumps(r) + "\n```")
+                return res
+
+        c = ComfyPalma()
+        avisos = []
+        ruta = ce.generar_escena_ejercicio(self.ep, self.cfg, c, "E09-001", aviso=avisos.append)
+        meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["juez"]["rondas"], 3)
+        self.assertEqual(len(c.manos_pedidas), 2)
+        self.assertTrue(meta["manos"]["juez_tras_manos"]["pasa"])
+        self.assertTrue(meta["juez"]["pasa"])
+        self.assertFalse(meta["juez"]["revision_manual"])
+        self.assertFalse(self.ep.en_redo("E09-001"))
+        self.assertIn("_manos_", c.preguntas[-1][0])
+        self.assertTrue(any("me quedo con la de más nota" in a for a in avisos))
+        self.assertTrue(any("ya pasa el juez" in a for a in avisos))
+
+        # si con la mano nueva tampoco pasa: a la Redo list, pero con las manos rehechas
+        class ComfyNunca(ComfyFalso):
+            def preguntar_varias(self, imagenes, preguntas, max_tokens=500):
+                self.preguntas += list(zip(imagenes, preguntas))
+                return ["```json\n" + json.dumps({**self.respuesta(pr), "palm_of_raised_hand": "facing_forward"})
+                        + "\n```" for pr in preguntas]
+
+        c2 = ComfyNunca()
+        ruta2 = ce.generar_escena_ejercicio(self.ep, self.cfg, c2, "E09-001", aviso=lambda *_: None)
+        meta2 = json.loads(ruta2.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(len(c2.manos_pedidas), 2)
+        self.assertFalse(meta2["manos"]["juez_tras_manos"]["pasa"])
+        self.assertIn("palma", meta2["manos"]["juez_tras_manos"]["fallos"])
+        self.assertTrue(meta2["juez"]["revision_manual"])
+        self.assertTrue(self.ep.en_redo("E09-001"))
+
+    def test_regenerar_no_pisa_las_candidatas(self):
+        """Cada tanda tiene sus semillas: regenerar da otras candidatas y no sobrescribe las de antes."""
+        cand = self.ep.imagenes / "candidatas"
+        c = ComfyFalso()
+        ce.generar_escena_ejercicio(self.ep, self.cfg, c, "E09-001", aviso=lambda *_: None)
+        antes = {p.name: p.read_bytes() for p in cand.glob("*.png")}
+        ce.generar_escena_ejercicio(self.ep, self.cfg, c, "E09-001", aviso=lambda *_: None)
+        despues = {p.name: p.read_bytes() for p in cand.glob("*.png")}
+        self.assertEqual(len(despues), 2 * len(antes))
+        self.assertTrue(all(despues[n] == d for n, d in antes.items()))
+        s1, s2 = ce.semillas("E09-001", 1, 4), ce.semillas("E09-001", 1, 4, tanda=2)
+        self.assertFalse(set(s1) & set(s2))
+        self.assertEqual(c.pedidos[4]["semilla"], s2[0])  # la 1.ª de la 2.ª tanda (la 1.ª pasó en la ronda 1)
+        self.assertEqual(ce.tandas(self.ep)["E09-001"]["rondas"][0]["candidatas"][0]["semilla"], s2[0])
+        # si se borra el informe del juez, tampoco se pisan: se mira qué candidatas hay
+        (ce.carpeta_juez(self.ep) / "E09-001.json").unlink()
+        self.assertEqual(ce.tanda_nueva(self.ep, cand, "E09-001", 4), 3)
+
     def test_corregir(self):
         c = ComfyFalso()
         ce.generar_escena_ejercicio(self.ep, self.cfg, c, "E09-001", aviso=lambda *_: None)

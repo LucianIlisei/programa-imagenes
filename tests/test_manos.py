@@ -1,4 +1,4 @@
-"""Pasada de manos (0.10.3): dónde están las manos, la mano de la biblioteca (medirla, alinearla), el collage y
+"""Pasada de manos (0.10.3; 0.10.4: eje del antebrazo, mano vieja, registro): dónde están las manos, la mano de la biblioteca (medirla, alinearla), el collage y
 volver a pegar. Con imágenes dibujadas aquí: sin ComfyUI."""
 from __future__ import annotations
 
@@ -82,6 +82,24 @@ class TestDondeEstanLasManos(unittest.TestCase):
         lejos = [(100, 100)] * 21  # DWPose a veces pone la mano en otra parte
         (m,) = manos.cajas(pts, {"d": lejos}, 1344, 768)
         self.assertEqual(m.centro, (370.0, 300.0))
+
+    def test_eje_del_antebrazo(self):
+        """DWPose pone la muñeca 6 px fuera del centro del brazo y el brazo se estrecha hacia la muñeca: la muñeca
+        se lleva al centro y el ancho es el de cerca de la muñeca, no el de medio antebrazo."""
+        im = Image.new("RGB", (600, 400), FONDO)
+        # antebrazo horizontal: 40 px de ancho en el codo (x=400), 20 en la muñeca (x=200), centrado en y=200
+        ImageDraw.Draw(im).polygon([(200, 190), (400, 180), (400, 219), (200, 209)], fill=AZUL)
+        res = manos.eje_antebrazo(im, (400, 206), (200, 206))
+        self.assertIsNotNone(res)
+        muneca, codo, ancho = res
+        self.assertAlmostEqual(muneca[0], 200, delta=1.5)
+        self.assertAlmostEqual(muneca[1], 199.5, delta=1.5)
+        self.assertAlmostEqual(codo[1], 199.5, delta=2)
+        self.assertLess(ancho, 26)  # a 0,35 del largo medía ~27; en la muñeca, 20
+        self.assertGreater(ancho, 18)
+        self.assertGreater(manos.ancho_antebrazo(im, (400, 206), (200, 206)), ancho)
+        # sin brazo: None (se usan los puntos de DWPose tal cual)
+        self.assertIsNone(manos.eje_antebrazo(Image.new("RGB", (600, 400), FONDO), (400, 200), (200, 200)))
 
     def test_ancho_del_antebrazo(self):
         im = Image.new("RGB", (400, 300), FONDO)
@@ -218,7 +236,57 @@ class TestCollageYPegar(unittest.TestCase):
         self.assertEqual(out2.getpixel((200, 200)), FONDO)
         # sin cambios: nada que pegar
         igual = im.crop((100, 100, 300, 300)).resize((768, 768))
-        self.assertEqual(manos.pegar(im, igual, (100, 100, 200))[1], 0)
+        info = {}
+        self.assertEqual(manos.pegar(im, igual, (100, 100, 200), info=info)[1], 0)
+        self.assertEqual(info["desplazamiento"], [0, 0])
+
+    def test_zona_desde_la_muneca_con_la_pesa_entera(self):
+        """Al pegar, el antebrazo nuevo no entra más allá de la muñeca (se queda el del personaje), pero la pesa nueva
+        que pasa por detrás de la muñeca sí entra entera."""
+        rec = Image.new("RGB", (400, 400), FONDO)
+        ImageDraw.Draw(rec).rectangle([180, 200, 400, 240], fill=AZUL)          # antebrazo viejo, muñeca en x=180
+        ref = Image.new("RGB", (400, 400), FONDO)
+        d = ImageDraw.Draw(ref)
+        d.rectangle([140, 200, 400, 240], fill=AZUL)                          # antebrazo y mano nuevos
+        d.line([(140, 199), (400, 199)], fill=NEGRO, width=3)                 # su contorno
+        d.rectangle([190, 100, 230, 150], fill=NEGRO)                         # un disco de la pesa, detrás de la muñeca
+        z = manos.zona_de_cambio(rec, ref, muneca=(180, 220), direccion=(-1, 0), margen=0.0, margen_pesa=60)
+        self.assertGreater(z.getpixel((210, 125)), 200)   # la pesa, entera
+        self.assertLess(z.getpixel((235, 220)), 50)       # el antebrazo, del personaje
+        self.assertLess(z.getpixel((235, 199)), 50)       # y su contorno
+        self.assertGreater(z.getpixel((160, 220)), 200)   # de la muñeca hacia la mano, todo
+        sin = manos.zona_de_cambio(rec, ref, muneca=(180, 220), direccion=(-1, 0), margen=0.0)
+        self.assertLess(sin.getpixel((215, 125)), 50)     # sin margen para la pesa, se cortaba
+
+    def test_mano_vieja(self):
+        """Se tapa la mano vieja (también los dedos que asoman sueltos por encima del mango), pero no un trozo de
+        piel que se sale de cerca de la mano (una pierna) ni el antebrazo más allá de la muñeca."""
+        rec = Image.new("RGB", (400, 400), FONDO)
+        d = ImageDraw.Draw(rec)
+        d.rectangle([150, 210, 400, 240], fill=AZUL)          # antebrazo, entra por la derecha
+        d.rectangle([120, 195, 165, 255], fill=AZUL)          # el puño viejo (muñeca en x=165)
+        d.rectangle([125, 160, 160, 180], fill=AZUL)          # dedos sueltos, por encima del mango
+        d.rectangle([20, 300, 60, 400], fill=AZUL)            # una pierna: llega al borde
+        m = manos.mascara_mano_vieja(rec, (165, 225), (-1, 0))
+        self.assertEqual(m.getpixel((140, 225)), 255)       # el puño
+        self.assertEqual(m.getpixel((142, 170)), 255)       # los dedos sueltos
+        self.assertEqual(m.getpixel((40, 380)), 0)          # la pierna no
+        self.assertEqual(m.getpixel((300, 225)), 0)        # el antebrazo, del codo a la muñeca, no
+
+    def test_registrar(self):
+        """FLUX devuelve el brazo corrido (3, -2) px: se mueve (-3, 2) para que case fuera de la zona."""
+        viejo = Image.new("RGB", (200, 200), FONDO)
+        d = ImageDraw.Draw(viejo)
+        d.line([(0, 150), (200, 60)], fill=NEGRO, width=3)
+        d.line([(0, 180), (200, 90)], fill=NEGRO, width=3)
+        nuevo = Image.new("RGB", (200, 200), FONDO)
+        nuevo.paste(viejo, (3, -2))
+        zona = Image.new("L", (200, 200), 0)
+        ImageDraw.Draw(zona).ellipse([70, 70, 130, 130], fill=255)
+        self.assertEqual(manos.registrar(viejo, nuevo, zona), (-3, 2))
+        self.assertEqual(manos.registrar(viejo, viejo.copy(), zona), (0, 0))
+        movido = manos.mover(nuevo, -3, 2, viejo)
+        self.assertEqual(movido.getpixel((100, 105)), viejo.getpixel((100, 105)))
 
     def test_igualar_fondo(self):
         viejo = Image.new("RGB", (100, 100), (240, 230, 210))
@@ -226,9 +294,55 @@ class TestCollageYPegar(unittest.TestCase):
         ImageDraw.Draw(nuevo).rectangle([40, 40, 60, 60], fill=(10, 10, 10))
         out = manos.igualar_fondo(nuevo, viejo)
         self.assertEqual(out.getpixel((2, 2)), (240, 230, 210))
-        self.assertEqual(out.getpixel((50, 50)), (14, 4, 0))
+        # el negro sigue negro (sumando la diferencia se iba a azul marino o a marrón)
+        self.assertEqual(out.getpixel((50, 50)), (10, 10, 9))
         muy_distinto = Image.new("RGB", (100, 100), (20, 20, 20))
         self.assertIs(manos.igualar_fondo(muy_distinto, viejo), muy_distinto)
+
+    def test_igualar_tonos(self):
+        """FLUX devuelve los shorts más claros (119 en vez de 84): fuera de la zona se ve la diferencia y se corrige
+        también dentro (si no, quedaba una mancha clara en los shorts). El negro sigue negro y sin color."""
+        viejo = Image.new("RGB", (200, 200), FONDO)
+        ImageDraw.Draw(viejo).rectangle([0, 0, 99, 199], fill=(84, 88, 99))       # shorts
+        nuevo = Image.new("RGB", (200, 200), FONDO)
+        ImageDraw.Draw(nuevo).rectangle([0, 0, 99, 199], fill=(119, 121, 125))   # shorts más claros
+        ImageDraw.Draw(nuevo).rectangle([120, 80, 160, 120], fill=(36, 36, 36))  # la pesa nueva (dentro de la zona)
+        zona = Image.new("L", (200, 200), 0)
+        ImageDraw.Draw(zona).rectangle([60, 60, 170, 140], fill=255)
+        out = manos.igualar_tonos(nuevo, viejo, manos._fuera_de_zona(zona, (200, 200)))
+        r, g, b = out.getpixel((80, 100))  # shorts dentro de la zona
+        self.assertLessEqual(abs(r - 84) + abs(g - 88) + abs(b - 99), 15)
+        self.assertEqual(out.getpixel((190, 10)), FONDO)
+        r, g, b = out.getpixel((140, 100))
+        self.assertLess(max(r, g, b), 36)
+        self.assertLessEqual(max(r, g, b) - min(r, g, b), 1)
+        # sin nada fuera de la zona, no se toca
+        todo = Image.new("L", (200, 200), 255)
+        self.assertIs(manos.igualar_tonos(nuevo, viejo, manos._fuera_de_zona(todo, (200, 200))), nuevo)
+
+    def test_lineas_mas_finas(self):
+        """FLUX devuelve las líneas más finas que las del personaje: se miden fuera de la zona y se engordan en lo
+        grande (la imagen de FLUX, 4 veces más grande que el recorte)."""
+        def dibujo(lado, grosor):
+            im = Image.new("RGB", (lado, lado), FONDO)
+            d = ImageDraw.Draw(im)
+            k = lado / 100
+            for y in (20, 50, 80):
+                d.line([(5 * k, y * k), (95 * k, y * k)], fill=NEGRO, width=max(1, round(grosor * k)))
+            return im
+        viejo, fino = dibujo(100, 4), dibujo(100, 1)
+        zona = Image.new("L", (100, 100), 0)
+        ImageDraw.Draw(zona).rectangle([40, 0, 60, 99], fill=255)
+        fuera = manos._fuera_de_zona(zona, (100, 100))
+        falta = manos.falta_grosor(fino, viejo, fuera)
+        self.assertGreaterEqual(falta, 1.0)
+        self.assertEqual(manos.falta_grosor(viejo, viejo, fuera), 0.0)
+        grande = dibujo(400, 1)
+        gordo = manos.engrosar_lineas(grande, manos.lineas_finas(fino), falta, 100).resize((100, 100), Image.LANCZOS)
+        g_gordo = manos.grosor_lineas(gordo, fuera)[0]
+        self.assertGreater(g_gordo, 2 * manos.grosor_lineas(fino, fuera)[0])
+        self.assertLess(abs(g_gordo - manos.grosor_lineas(viejo, fuera)[0]), 0.35 * manos.grosor_lineas(viejo, fuera)[0])
+        self.assertEqual(gordo.getpixel((50, 35)), FONDO)  # entre líneas, el fondo sigue igual
 
 
 class TestPromptYFlujo(unittest.TestCase):

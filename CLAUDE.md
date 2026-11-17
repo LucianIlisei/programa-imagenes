@@ -1,6 +1,6 @@
 # Programa de imágenes — 21 Days In
 
-Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.9.2** (`programa/__init__.py`).
+Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.10.4** (`programa/__init__.py`). Desde la 0.10 hace también **canales de ejercicios** (el primero, Blue Gains), gratis en local con ComfyUI.
 
 ## Cómo trabajar con el creador
 
@@ -27,7 +27,7 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 - Abrir el programa: doble clic en `imagenes.bat` (instala `.venv` la primera vez y abre http://127.0.0.1:8765). La ventana negra tiene que quedarse abierta.
 - **Cambios en `galeria.html`:** basta con F5 en el navegador, porque la página se lee en cada petición.
 - **Cambios en Python:** hay que cerrar la ventana negra y abrir otra vez `imagenes.bat`. Una versión nueva cierra sola la anterior.
-- Pruebas (sin gastar; hoy son 207, las de los canales de ejercicios en `tests/test_ejercicios.py`, `tests/test_pintar.py` y `tests/test_manos.py`, las del juez de píxeles en `tests/test_juez.py` (con las 6 imágenes de `tests/fixtures/juez/`), las de los lotes en `tests/test_lotes.py`, las del plano de escala en `tests/test_plano_escala.py`, las de borrar en `tests/test_borrar_episodio.py` y las de rapidez en `tests/test_rapidez.py`; `entorno()` de `test_programa.py` usa por defecto bloques sin plano de escala, como el ep. 1): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
+- Pruebas (sin gastar; hoy son 215, las de los canales de ejercicios en `tests/test_ejercicios.py`, `tests/test_pintar.py` y `tests/test_manos.py`, las del juez de píxeles en `tests/test_juez.py` (con las 6 imágenes de `tests/fixtures/juez/`), las de los lotes en `tests/test_lotes.py`, las del plano de escala en `tests/test_plano_escala.py`, las de borrar en `tests/test_borrar_episodio.py` y las de rapidez en `tests/test_rapidez.py`; `entorno()` de `test_programa.py` usa por defecto bloques sin plano de escala, como el ep. 1): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
 - JavaScript: si hay Node, saca los `<script>` de `galeria.html` a un archivo y pásale `node --check`.
 - Probar la web a mano sin gastar: `.venv\Scripts\python herramientas\demo_sin_gastar.py`. Trabaja sobre una copia de los datos en `%TEMP%`, usa el puerto 8799 y un Gemini falso, que también finge los lotes (terminan en unos 40 s). Con `--no-abrir` no abre el navegador del creador; en `.claude/launch.json` está como «demo-sin-gastar», para el navegador integrado. Para que el navegador lea el HTML nuevo, recarga de verdad (cambiar solo el `#` no recarga).
 - Si algo falla al arrancar: `diagnostico.bat`, que escribe `diagnostico.txt`.
@@ -71,10 +71,13 @@ programa/
   gasto.py, precios.py, moneda.py   lo gastado (tokens × tarifa), precios y euros (BCE + ajuste con saldo)
   pintar.py            pinta el músculo de rojo con los puntos del cuerpo (DWPose en ComfyUI) y mide los brazos (0.10.1)
   manos.py             pasada de manos (0.10.3): recorte de cada mano, la mano de la biblioteca alineada con el
-                       antebrazo, collage (mancuerna vieja tapada), y volver a pegar solo lo que cambia
+                       antebrazo tal como está dibujado (eje_antebrazo, 0.10.4), collage (mancuerna y mano viejas
+                       tapadas), y volver a pegar solo lo que cambia (pegar: igualar_tonos, registrar,
+                       engrosar_lineas)
   canal_ejercicios.py  canales de ejercicios (0.10, ComfyUI, gratis): estilo-ejercicios.toml del episodio,
-                       musculos.toml y juez-reglas.toml (raíz); prompts (pose y segunda pasada «recolor
-                       only <zona>»), bucle generar → juez → elegir → reescribir (generar_escena_ejercicio),
+                       musculos.toml y juez-reglas.toml (raíz); prompts (pose; el rojo lo pinta pintar.py
+                       con los puntos, o el modo antiguo «recolor only <zona>»), bucle generar → juez → elegir
+                       → reescribir → pasada de manos (generar_escena_ejercicio; semillas por tanda),
                        corregir, usar una candidata, informe del juez (juez/<id>.json, informe.csv) y
                        veredictos del creador; plan_ejercicios() da las filas a la web como plan()
   comfy.py             cliente de ComfyUI con urllib (encolar, esperar, ver, subir) y los flujos: imagen
@@ -162,6 +165,20 @@ El canal se organiza en un proyecto de claude.ai con varios chats (Guiones, Voz,
 
 - Claude Code no puede escribir en el proyecto de claude.ai. Cuando cambies la `06` (o la `03`), recuérdale al creador que la suba al proyecto y sustituya `claude/06-programa-de-imagenes.md` (o `claude/03-guia-visual.md`).
 - Si el creador te trae una versión nueva de un documento o de un CSV, sustituye la copia de aquí.
+
+## Pendiente de los canales de ejercicios (17/11/2026)
+
+Pregunta antes de hacer cualquiera de estas cosas:
+
+- **Otros materiales** (barra, kettlebell, polea): no tienen mano de referencia, así que no hay pasada de manos. Hace falta una mano de biblioteca por material (y por vista si hace falta): se generan con FLUX, se elige la mejor y se mide con `medir_mano_biblioteca`.
+- **Manos vacías mal dibujadas** (ejercicios sin material): no se corrigen. Se podría con una mano «vacía» de referencia. Antes, mira si fallan de verdad.
+- **De frente, la mancuerna sigue la dirección del antebrazo:** en la elevación lateral queda en diagonal. Quizá convenga girarla hacia la horizontal en la muñeca; no se ha decidido.
+- **De frente, el juez suele rechazar la palma** (BG04-001: 12 de 12). Desde la 0.10.4 la pasada de manos se hace igual y el juez vuelve a mirar la imagen arreglada.
+- El cálculo de minutos con rojo (`minutos_por_escena`, `con_rojo`) da 0 en el modo «puntos».
+- El juez no comprueba que de espaldas no se vean ojos ni cara.
+- La pose de gemelos no sale de puntillas.
+- Posibles modelos mejores (sin descargar nada sin permiso): FLUX.2 klein 4B Base y Qwen-Image-Edit-2511 (los dos Apache 2.0; el segundo, pesado para 8 GB). **No sirven para uso comercial:** FLUX.2 klein 9B, FLUX.2 dev y Qwen-Image 2.1.
+- Los archivos de prueba en ComfyUI (`input\claude_manos`, `input\pruebas_claude`, `output\pruebas_claude`) se pueden borrar, pero **solo si el creador dice que sí**.
 
 ## Pendiente (29/10/2026)
 
