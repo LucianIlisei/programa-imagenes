@@ -57,6 +57,8 @@ from . import gasto, moneda, por_lotes
 from .precios import DESCUENTO_LOTES, FECHA_PRECIOS, POR_IMAGEN, precio_imagen
 from .prompts import ErrorBloques, comprobar_guia
 from .trabajos import Gestor
+from . import canal_ejercicios
+from .comfy import ClienteComfy, ComfyCerrado, ErrorComfy
 
 PLANTILLA = Path(__file__).resolve().parent / "plantillas" / "galeria.html"
 # WinError 10053/10054 y sus parecidos: el navegador cerró la conexión antes de recibir la respuesta.
@@ -83,9 +85,10 @@ HUELLA = _huella_del_codigo()
 # «Generar una imagen de prueba» (Ajustes) se hace en el Estudio: no depende del estilo de ningún episodio.
 PRUEBA_CLAVE = "A small green fern in a terracotta pot, simple flat illustration with thick black outlines, plain light background."
 # Grupos de imágenes de un episodio («refs:ep01»…): de dónde salen en su carpeta.
-GRUPOS_DE_EPISODIO = ("lab", "refs", "estilo", "elementos")
+GRUPOS_DE_EPISODIO = ("lab", "refs", "estilo", "elementos", "cand")  # cand: candidatas del juez (0.10)
 # «Copiar el estilo de» esto: el de la carpeta del programa (la copia al día de la Guía visual).
 ESTILO_BASE = "__base__"
+PREFIJO_ESTILO_CANAL = "estilo:"  # «estilo:blue-gains» = estilos/blue-gains/ (canales de ejercicios, 0.10)
 
 
 def grupo_lab(nombre: str) -> str:
@@ -98,8 +101,11 @@ def _redondear(v: float | None) -> float | None:
 
 
 class App:
-    def __init__(self, cfg: Config | None = None, cliente=None, aviso=print, dormir=time.sleep, abrir_carpeta=None):
+    def __init__(self, cfg: Config | None = None, cliente=None, aviso=print, dormir=time.sleep, abrir_carpeta=None,
+                 comfy=None):
         self.cfg = cfg or cargar_config()
+        self._comfy_fijo = comfy  # las pruebas pasan un ComfyUI falso
+        self._comfy = comfy
         self._cliente_fijo = cliente
         self._cliente = cliente
         self.aviso = aviso
@@ -130,6 +136,26 @@ class App:
                 self._cliente = crear_cliente(self.cfg.tiempo_max_s)
             return self._cliente
 
+    def comfy(self):
+        """El cliente de ComfyUI (canales de ejercicios). No comprueba que esté abierto."""
+        with self._cerrojo:
+            if self._comfy is None or (self._comfy_fijo is None and getattr(self._comfy, "url", "") != self.cfg.comfy_url.rstrip("/")):
+                self._comfy = ClienteComfy(self.cfg.comfy_url, dormir=self.dormir)
+            return self._comfy
+
+    def comfy_vivo(self) -> dict:
+        try:
+            d = self.comfy().vivo()
+            sistema = d.get("system", {}) if isinstance(d, dict) else {}
+            return {"ok": True, "version": sistema.get("comfyui_version", ""), "url": self.cfg.comfy_url}
+        except ErrorComfy as exc:
+            return {"ok": False, "error": str(exc), "url": self.cfg.comfy_url}
+
+    def _exigir_comfy(self) -> None:
+        estado = self.comfy_vivo()
+        if not estado["ok"]:
+            raise ValueError(estado["error"])
+
     def episodio(self, nombre: str) -> Episodio:
         return abrir_episodio(self.cfg, nombre)
 
@@ -147,6 +173,8 @@ class App:
         if dos_puntos:  # «refs:ep01», «lab:ep01»…: dentro de la carpeta de ese episodio
             if tipo not in GRUPOS_DE_EPISODIO:
                 raise FileNotFoundError(grupo)
+            if tipo == "cand":
+                return self.cfg.carpeta_episodios / nombre_valido(nombre) / "imagenes" / "candidatas"
             c = self.cfg.para_episodio(self.cfg.carpeta_episodios / nombre_valido(nombre))
             return {"lab": c.carpeta_pruebas, "refs": c.gus_maestra.parent, "estilo": c.carpeta_estilo,
                     "elementos": c.carpeta_elementos}[tipo]
@@ -258,6 +286,7 @@ class App:
             "episodios": episodios,
             "canales": sorted({e["canal"] for e in episodios if e.get("canal")}, key=str.lower),
             "estilo_base": tiene_estilo(self.cfg.raiz),
+            "estilos_canal": self.estilos_canal(),
             "en_marcha": sum(activos.values()),  # episodios, Laboratorios y Estudio
             "migracion": self.migracion,
         }
@@ -308,10 +337,31 @@ class App:
         self.aviso(f"{nombre}: episodio movido a {destino}")
         return {"ok": True, "papelera": str(destino)}
 
+    def estilos_canal(self) -> list[dict]:
+        """Los estilos de canal de ejercicios de la carpeta estilos/ (uno por canal, 0.10)."""
+        raiz = self.cfg.raiz / "estilos"
+        salida = []
+        if raiz.is_dir():
+            for c in sorted(p for p in raiz.iterdir() if p.is_dir() and canal_ejercicios.es_de_ejercicios(p)):
+                try:
+                    e = canal_ejercicios.cargar_estilo(c)
+                    salida.append({"id": PREFIJO_ESTILO_CANAL + c.name, "nombre": c.name, "canal": e.canal or c.name})
+                except ErrorBloques:
+                    continue
+        return salida
+
     def _origen_estilo(self, desde: str) -> Path:
-        """De dónde se copia un estilo: un episodio o, con ESTILO_BASE, el de la carpeta del programa
-        (bloques-prompt.toml y refs/), que es la copia al día de la Guía visual de 21 Days In."""
-        return self.cfg.raiz if desde == ESTILO_BASE else self.episodio(desde).carpeta
+        """De dónde se copia un estilo: un episodio, con ESTILO_BASE el de la carpeta del programa
+        (bloques-prompt.toml y refs/), que es la copia al día de la Guía visual de 21 Days In, o con
+        «estilo:<nombre>» el de un canal de ejercicios (estilos/<nombre>/)."""
+        if desde == ESTILO_BASE:
+            return self.cfg.raiz
+        if desde.startswith(PREFIJO_ESTILO_CANAL):
+            carpeta = self.cfg.raiz / "estilos" / nombre_valido(desde[len(PREFIJO_ESTILO_CANAL):])
+            if not carpeta.is_dir():
+                raise ValueError(f"No existe el estilo de canal {desde}.")
+            return carpeta
+        return self.episodio(desde).carpeta
 
     # -- episodio ----------------------------------------------------------
     def _base_ep(self, ep: Episodio) -> dict:
@@ -350,6 +400,8 @@ class App:
             f["audio"], f["plano"] = (pl.audio, pl.plano) if pl else ("", None)
         listos, espera = por_generar(filas)
         listos_libres = [i for i in listos if i not in cola["trabajos"] and i not in en_lote]
+        if ep.es_ejercicios:
+            return self._estado_ejercicios(ep, cfg, filas, listos_libres, espera, cola)
         precio = self.precio()
         # Lo que cuesta de verdad cada imagen (con las referencias y el razonamiento), si ya hay historial.
         precio_real = gasto.media_por_imagen(self.cfg, self.cfg.tamano)
@@ -378,12 +430,57 @@ class App:
             "faltan_por_aprobar": faltan_por_aprobar(ep),
         }
 
+    def _estado_ejercicios(self, ep: Episodio, cfg: Config, filas: list[dict], listos: list[str], espera: list[str], cola: dict) -> dict:
+        """estado_ep de un canal de ejercicios: ComfyUI, gratis, sin lotes de Google."""
+        estilo = canal_ejercicios.cargar_estilo(ep.carpeta)
+        con_rojo = sum(1 for f in filas if f["id"] in listos and f.get("prompt_pintar"))
+        minutos = round(sum(canal_ejercicios.minutos_por_escena(estilo, bool(f.get("prompt_pintar")))
+                            for f in filas if f["id"] in listos))
+        return {
+            **self._base_ep(ep),
+            "motor": "comfyui",
+            "filas": filas,
+            "guion": [{"plano": pl.plano, "id": pl.id, "tipo": pl.tipo, "imagen": pl.imagen, "audio": pl.audio, "seg": pl.seg}
+                      for pl in ep.guion],
+            "resumen": self.resumen_ep(ep, filas),
+            "por_generar": listos,
+            "en_espera": espera,
+            "precio": 0, "precio_real": None, "coste_por_generar": 0, "coste_por_lotes": None,
+            "lotes_google": [], "lotes_hechos": True,
+            "modelo": "FLUX.2 klein 4B en ComfyUI", "tamano": f"{estilo.ancho}×{estilo.alto}",
+            "lote": cola["lote"],
+            "correcciones": estilo.correcciones,
+            "fecha_guia": estilo.fecha,
+            "faltan_por_aprobar": faltan_por_aprobar(ep),
+            "comfy": self.comfy_vivo(),
+            "generacion": {"semillas": estilo.semillas, "rondas": estilo.rondas, "dos_pasadas": estilo.dos_pasadas,
+                           "pintado": estilo.pintado,
+                           "juez_visual": estilo.juez_visual, "con_rojo": con_rojo, "minutos": minutos},
+            "juez_acuerdo": canal_ejercicios.acuerdo(canal_ejercicios.veredictos(ep)),
+        }
+
     def _encargo(self, grupo: str, id_: str, accion: str, params: dict):
         self._ultimos[(grupo, id_)] = (accion, params)
 
         def hacer():
             ep = self.episodio(grupo)
             cfg = self.cfg_de(ep)
+            if ep.es_ejercicios:  # ComfyUI, con el juez (0.10)
+                try:
+                    if accion == "corregir":
+                        canal_ejercicios.corregir_escena_ejercicio(ep, self.cfg, self.comfy(), id_, params.get("instruccion", ""),
+                                                                   params.get("base"), aviso=self.aviso)
+                    else:
+                        canal_ejercicios.generar_escena_ejercicio(ep, self.cfg, self.comfy(), id_, params.get("extra", ""),
+                                                                  aviso=self.aviso, prompt=params.get("prompt"))
+                except ComfyCerrado as exc:
+                    # Si ComfyUI se cierra a mitad, las demás escenas fallarían una tras otra: se quitan de la cola.
+                    quitadas = self.gestor.parar(grupo)
+                    raise ComfyCerrado(
+                        "ComfyUI se ha cerrado a mitad de la generación"
+                        + (f" (y he parado las {quitadas} escenas que faltaban)" if quitadas else "")
+                        + ". Ábrelo, espera a ver el lienzo y pulsa «Generar»: sigue por las que faltan.") from exc
+                return
             if accion == "corregir":
                 corregir_escena(ep, cfg, self.cliente(), id_, params.get("instruccion", ""), params.get("base"),
                                 aviso=self.aviso, dormir=self.dormir)
@@ -397,7 +494,10 @@ class App:
         ep = self.episodio(nombre)
         if not ep.tiene_estilo:
             raise ValueError(f"{ep.nombre} no tiene estilo: dale uno en su pestaña Estilo antes de generar.")
-        self.cliente()  # falla ya si no hay clave o SDK
+        if ep.es_ejercicios:
+            self._exigir_comfy()  # ComfyUI tiene que estar abierto
+        else:
+            self.cliente()  # falla ya si no hay clave o SDK
         filas = plan(ep, self.cfg_de(ep))
         listos, espera = por_generar(filas)
         en_lote = por_lotes.en_lote(ep)
@@ -407,17 +507,19 @@ class App:
             listos = [i for i in listos if i in pedidos]
         encargos = [(i, "generar", self._encargo(ep.nombre, i, "generar", {})) for i in listos]
         n = self.gestor.lanzar_lote(ep.nombre, encargos)
-        precio = self.precio()
+        precio = 0 if ep.es_ejercicios else self.precio()  # ComfyUI: gratis
         with ep.cambiar_estado() as e:
             historial = e.setdefault("aprobaciones", [])
             registro = {
                 "fecha": time.strftime("%Y-%m-%dT%H:%M:%S"),
                 "escenas": n,
                 "en_espera": len(espera),
-                "coste_estimado_usd": _redondear(precio * (n + len(espera))) if precio else None,
-                "modelo": self.cfg.modelo,
-                "tamano": self.cfg.tamano,
+                "coste_estimado_usd": 0 if ep.es_ejercicios else (_redondear(precio * (n + len(espera))) if precio else None),
+                "modelo": "FLUX.2 klein 4B (ComfyUI)" if ep.es_ejercicios else self.cfg.modelo,
+                "tamano": "1344x768" if ep.es_ejercicios else self.cfg.tamano,
             }
+            if ep.es_ejercicios:
+                registro["motor"] = "comfyui"
             historial.append(registro)
             e["generacion"] = {"aprobada": True, **registro}
         return {"ok": True, "encolados": n, "en_espera": espera}
@@ -432,6 +534,8 @@ class App:
         ep = self.episodio(nombre)
         if not ep.tiene_estilo:
             raise ValueError(f"{ep.nombre} no tiene estilo: dale uno en su pestaña Estilo antes de generar.")
+        if ep.es_ejercicios:
+            raise ValueError("Los canales de ejercicios se generan en ComfyUI, gratis: no hay lotes de Google.")
         self.cliente()  # falla ya si no hay clave
         cfg = self.cfg_de(ep)
         listos, espera = por_generar(plan(ep, cfg))
@@ -554,7 +658,10 @@ class App:
                     previa = ep.fila(antes)
                     que = "el entorno" if previa.es_entorno else "el elemento" if previa.es_elemento else "la escena"
                     raise ValueError(f"{fila.id} necesita {que} {antes}: apruébalo antes.")
-        self.cliente()
+        if ep.es_ejercicios:
+            self._exigir_comfy()
+        else:
+            self.cliente()
         rehacer = accion in ("corregir", "regenerar") and bool(ep.versiones(fila.id))
         if not self.gestor.encargar(ep.nombre, fila.id, accion, self._encargo(ep.nombre, fila.id, accion, params)):
             raise ValueError(f"{fila.id} ya se está generando.")
@@ -586,6 +693,12 @@ class App:
             raise ValueError(f"{fila.id} se está generando: espera a que termine.")
         ep.aprobar(fila.id)
         self.gestor.olvidar_error(ep.nombre, fila.id)
+        biblioteca = None
+        if ep.es_ejercicios and fila.ejercicio:  # la pose aprobada pasa a la biblioteca del canal (0.10.2)
+            try:
+                biblioteca = canal_ejercicios.guardar_en_biblioteca(ep, self.cfg, fila.id).get("guardada")
+            except (OSError, ValueError, ErrorBloques):
+                biblioteca = None
         # Escenas que esperaban a esta (las «same shot as E01-060» y las que pasan en
         # este entorno): si ya aprobaste generar el episodio, se encargan solas. Si lo
         # aprobaste por lotes, no: irán en el próximo lote, a mitad de precio.
@@ -598,10 +711,20 @@ class App:
                 if (otra.es_generable and fila.id in esperas and not ep.versiones(otra.id)
                         and all(ep.aprobada(x, estado) is not None for x in esperas)
                         and not self.gestor.ocupado(ep.nombre, otra.id)):
-                    if clave_actual() or self._cliente_fijo is not None:
+                    if ep.es_ejercicios or clave_actual() or self._cliente_fijo is not None:
                         self.gestor.lanzar_lote(ep.nombre, [(otra.id, "generar", self._encargo(ep.nombre, otra.id, "generar", {}))])
                         siguientes.append(otra.id)
-        return {"ok": True, "siguientes": siguientes}
+        return {"ok": True, "siguientes": siguientes, "biblioteca": biblioteca}
+
+    def a_biblioteca(self, nombre: str, id_: str) -> dict:
+        """«Usar como pose de la biblioteca»: sustituye la que hubiera para ese ejercicio, fase y vista."""
+        ep = self.episodio(nombre)
+        if not ep.es_ejercicios:
+            raise ValueError("La biblioteca de poses es de los canales de ejercicios.")
+        r = canal_ejercicios.guardar_en_biblioteca(ep, self.cfg, ep.fila(id_).id, sustituir=True)
+        if not r.get("guardada"):
+            raise ValueError(f"No se ha guardado: {r.get('motivo')}.")
+        return {"ok": True, **r}
 
     def desaprobar(self, nombre: str, id_: str) -> dict:
         ep = self.episodio(nombre)
@@ -667,7 +790,8 @@ class App:
 
     def abrir(self, nombre: str, cual: str) -> dict:
         ep = self.episodio(nombre)
-        carpeta = {"exportadas": ep.exportadas, "imagenes": ep.imagenes}.get(cual, ep.carpeta)
+        carpeta = {"exportadas": ep.exportadas, "imagenes": ep.imagenes,
+                   "juez": canal_ejercicios.carpeta_juez(ep)}.get(cual, ep.carpeta)
         carpeta.mkdir(parents=True, exist_ok=True)
         self._abrir_carpeta(carpeta)
         return {"ok": True, "carpeta": str(carpeta)}
@@ -682,6 +806,8 @@ class App:
     def lab_prompt(self, nombre: str, modo: str, fondo_hex: str, escena_en: str, extra: str = "",
                    fila: dict | None = None) -> dict:
         ep = self.episodio(nombre)
+        if ep.es_ejercicios:
+            raise ValueError("El Laboratorio es de los episodios de Gemini. En un canal de ejercicios, usa la página Juez.")
         cfg = self.cfg_de(ep)
         ctx = self._contexto_lab(ep, cfg, fila)
         m = montar_lab(cfg, modo, escena_en, fondo_hex, extra, bloques_de(cfg), ctx)
@@ -908,7 +1034,13 @@ class App:
         ep = self.episodio(nombre)
         if not ep.tiene_estilo:
             return {"nombre": ep.nombre, "sin_estilo": True, "con_estilo": self._con_estilo(ep.nombre),
-                    "estilo_base": tiene_estilo(self.cfg.raiz), "carpeta": str(ep.carpeta), "firma": "sin estilo"}
+                    "estilo_base": tiene_estilo(self.cfg.raiz), "estilos_canal": self.estilos_canal(),
+                    "carpeta": str(ep.carpeta), "firma": "sin estilo"}
+        if ep.es_ejercicios:
+            d = canal_ejercicios.estilo_para_la_web(ep, self.cfg)
+            return {"nombre": ep.nombre, "carpeta": str(ep.carpeta), "grupos": {"refs": f"refs:{ep.nombre}"}, **d,
+                    "firma": f"ejercicios|{d['fecha']}|{self._version(ep.carpeta / canal_ejercicios.ARCHIVO_ESTILO)}"
+                             f"|{[(r['archivo'], r['existe']) for r in d['referencias']]}"}
         cfg = self.cfg_de(ep)
         b = bloques_de(cfg)
         estilo = []
@@ -958,6 +1090,30 @@ class App:
         b = bloques_de(self.cfg_de(self.episodio(nombre)))
         return {"resultado": [{"nombre": n, "estado": e} for n, e in comprobar_guia(texto, b)]}
 
+    # -- juez (canales de ejercicios) ----------------------------------------
+    def juez(self, nombre: str) -> dict:
+        ep = self.episodio(nombre)
+        if not ep.es_ejercicios:
+            raise ValueError("El juez es de los canales de ejercicios (ComfyUI).")
+        d = canal_ejercicios.informe(ep)
+        estado = ep.leer_estado()
+        return {"nombre": ep.nombre, **d, "carpeta": str(canal_ejercicios.carpeta_juez(ep)),
+                "en_uso": {f.id: (a.name if (a := ep.actual(f.id, estado)) else None) for f in ep.filas if f.es_generable}}
+
+    def juez_veredicto(self, nombre: str, archivo: str, veredicto: str) -> dict:
+        return {"ok": True, "acuerdo": canal_ejercicios.poner_veredicto(self.episodio(nombre), archivo, veredicto)}
+
+    def juez_usar(self, nombre: str, id_: str, archivo: str) -> dict:
+        ep = self.episodio(nombre)
+        fila = ep.fila(id_)
+        if self.gestor.ocupado(ep.nombre, fila.id):
+            raise ValueError(f"{fila.id} se está generando: espera a que termine.")
+        tenia = bool(ep.versiones(fila.id))
+        ruta = canal_ejercicios.usar_candidata(ep, self.cfg, fila.id, archivo)
+        if tenia:
+            ep.marcar_redo(fila.id)
+        return {"ok": True, "archivo": ruta.name}
+
     # -- ajustes -----------------------------------------------------------
     def ajustes(self) -> dict:
         return {
@@ -968,6 +1124,7 @@ class App:
             "precios": POR_IMAGEN, "fecha_precios": FECHA_PRECIOS, "version": VERSION,
             "moneda": moneda.para_la_web(self.cfg), "monedas": {"EUR": "Euros (cambio del BCE)", "USD": "Dólares"},
             "carpeta": str(self.cfg.raiz),
+            "comfy_url": self.cfg.comfy_url,
         }
 
     def guardar_ajustes(self, datos: dict) -> dict:
@@ -978,6 +1135,7 @@ class App:
         nuevo.razonamiento = str(datos.get("razonamiento", nuevo.razonamiento))
         nuevo.adjuntar_hoja_de_vistas = bool(datos.get("adjuntar_hoja_de_vistas", nuevo.adjuntar_hoja_de_vistas))
         nuevo.moneda = str(datos.get("moneda", nuevo.moneda))
+        nuevo.comfy_url = str(datos.get("comfy_url", nuevo.comfy_url)).strip() or nuevo.comfy_url
         errores = nuevo.validar()
         if errores:
             raise ValueError(" ".join(errores))
@@ -1051,6 +1209,7 @@ def crear_manejador(app: App):
         "/api/estudio/guardar-como": lambda d: app.estudio_guardar_como(d.get("grupo", ""), d.get("archivo", ""), d.get("destino", ""),
                                                                         d.get("episodio", "")),
         "/api/estudio/olvidar": lambda d: app.estudio_olvidar_error(d.get("clave", "")),
+        "/api/comfy": lambda d: app.comfy_vivo(),
     }
     acciones_ep = {
         "generar": lambda n, d: app.generar_todo(n, d.get("ids")),
@@ -1082,6 +1241,9 @@ def crear_manejador(app: App):
         "lab-generar": lambda n, d: app.lab_generar(n, d.get("modo", "escena"), d.get("fondo_hex", "#D5E8C8"), d.get("escena_en", ""),
                                                     d.get("extra", ""), d.get("tamano", "1K"), d.get("fila")),
         "lab-al-episodio": lambda n, d: app.lab_al_episodio(n, d.get("grupo", ""), d["archivo"]),
+        "juez-veredicto": lambda n, d: app.juez_veredicto(n, d["archivo"], d.get("veredicto", "")),
+        "juez-usar": lambda n, d: app.juez_usar(n, d["id"], d["archivo"]),
+        "biblioteca": lambda n, d: app.a_biblioteca(n, d["id"]),
     }
 
     class Manejador(BaseHTTPRequestHandler):
@@ -1134,6 +1296,8 @@ def crear_manejador(app: App):
                         self._json(app.laboratorio(nombre))
                     elif que == "estilo":
                         self._json(app.estilo(nombre))
+                    elif que == "juez":
+                        self._json(app.juez(nombre))
                     elif not que:
                         self._json(app.estado_ep(nombre))
                     else:
@@ -1146,7 +1310,7 @@ def crear_manejador(app: App):
                     _, tipo, grupo, archivo = ruta.split("/", 3)
                     p = app.archivo_seguro(grupo, archivo)
                     # las referencias se sustituyen con el mismo nombre (y llevan ?v=)
-                    fija = grupo.partition(":")[0] not in ("refs", "estilo", "elementos")
+                    fija = grupo.partition(":")[0] not in ("refs", "estilo", "elementos", "cand")
                     if tipo == "mini":
                         datos, mime = app.miniatura(p)
                         self._responder(HTTPStatus.OK, datos, mime, cache=fija)

@@ -25,7 +25,8 @@ MODO_ELEMENTO = "elemento"
 # Plano de escala de un entorno: no va en el CSV, lo añade el programa (ver episodios.py).
 MODO_PLANO_ESCALA = "plano_escala"
 MODOS_REFERENCIA = {MODO_ENTORNO, MODO_ELEMENTO, MODO_PLANO_ESCALA}  # se generan primero y no se exportan
-MODOS_GENERABLES = {"escena", "primer_plano", "objeto", "fondo", MODO_ENTORNO, MODO_ELEMENTO}
+MODOS_EJERCICIOS = {"ejercicio", "personaje"}  # canales de ejercicios con ComfyUI (0.10)
+MODOS_GENERABLES = {"escena", "primer_plano", "objeto", "fondo", MODO_ENTORNO, MODO_ELEMENTO} | MODOS_EJERCICIOS
 MODOS_CON_ENTORNO = {"escena", "fondo", "objeto"}  # en el resto, la columna «entorno» no se usa
 MODOS_BIBLIOTECA = {"hoja_expresiones", "hoja_fernando"}
 MODOS_SIN_GENERAR = {"solo_texto"}
@@ -40,6 +41,17 @@ CABECERAS = [
     COLUMNAS + [COLUMNA_ENTORNO, COLUMNA_ELEMENTOS],
     COLUMNAS + [COLUMNA_ELEMENTOS],
 ]
+# Canales de ejercicios (0.10): columnas opcionales más, detrás de las anteriores y en cualquier orden.
+COLUMNAS_EJERCICIOS = ["vista", "ejercicio", "fase", "zona_roja", "posicion"]
+
+
+def cabecera_valida(cabecera: list[str]) -> bool:
+    for base in CABECERAS:
+        if cabecera[: len(base)] == base:
+            resto = cabecera[len(base):]
+            if all(c in COLUMNAS_EJERCICIOS for c in resto) and len(set(resto)) == len(resto):
+                return True
+    return False
 
 
 class ErrorCSV(Exception):
@@ -59,6 +71,12 @@ class Fila:
     linea: int = 0
     elementos: list[str] = field(default_factory=list)
     plano_escala: str = ""  # el plano de escala de su entorno, si esta escena lo lleva adjunto
+    # canales de ejercicios (0.10): vista del personaje, ejercicio de Free Exercise DB y su fase, músculo en rojo
+    vista: str = ""
+    ejercicio: str = ""
+    fase: str = ""
+    zona_roja: str = ""
+    posicion: str = ""
 
     @property
     def es_entorno(self) -> bool:
@@ -126,10 +144,11 @@ def leer_escenas(ruta: Path, modos_extra: set[str] | None = None) -> tuple[list[
     cabecera = [c.strip().lower() for c in filas_crudas[0]]
     while cabecera and not cabecera[-1]:  # Excel a veces añade columnas vacías
         cabecera.pop()
-    if cabecera not in CABECERAS:
+    if not cabecera_valida(cabecera):
         raise ErrorCSV(
             f"La cabecera de {ruta.name} no es la del contrato.\n"
-            f"  Esperada: {','.join(COLUMNAS)} (y, si se usan, ,{COLUMNA_ENTORNO},{COLUMNA_ELEMENTOS})\n"
+            f"  Esperada: {','.join(COLUMNAS)} (y, si se usan, ,{COLUMNA_ENTORNO},{COLUMNA_ELEMENTOS}; en los canales de "
+            f"ejercicios, además, {','.join(COLUMNAS_EJERCICIOS)})\n"
             f"  Encontrada: {','.join(cabecera)}"
         )
     columnas = cabecera

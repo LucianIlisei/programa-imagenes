@@ -1,0 +1,97 @@
+# Reglas para reescribir los prompts cuando ninguna candidata pasa el juez (Imágenes-Lucian 0.10).
+#
+# Cuando una escena falla, el programa añade al prompt la frase de cada fallo (en inglés) y vuelve a
+# generar. Si un fallo nuevo se repite, añade aquí su frase: crece con cada fallo. Las claves son los
+# «id» de las comprobaciones (los que salen en el informe del juez). {lado}, {zona}, {n} y {brazos} se
+# rellenan solos.
+#
+# «pasada = 1» → va al prompt de la pose (primera pasada); «pasada = 2» → al de pintar el músculo
+# (segunda pasada). En una sola pasada, todo va al mismo prompt.
+#
+# Reglas que ya están en las plantillas (aprendidas con fallos reales del 16/11/2026):
+#  1. La zona roja se describe por forma y posición, no por el nombre anatómico, y diciendo lo que se queda azul.
+#  2. No se nombran músculos que no van en rojo.
+#  3. Los lados se dicen desde la imagen («on the right side of the image»).
+#  4. Siempre se dice qué hace el otro brazo.
+#  5. Palma: «palm facing the floor, thumb pointing forward».
+#  6. «From the waist up» no funciona: se genera de cuerpo entero.
+#  7. La vista va lo primero del prompt.
+#  8. Con foto de ejercicio: «Do not copy the gym, the walls, the clothes, the shoes or the photographic style of image 2».
+#  9. «shirtless … (no shirt, no tank top)» y «barefoot (no shoes)».
+# 10. «Draw only the equipment the person in image 2 is holding or using».
+# 11. Nada de línea de suelo ni sombra.
+# 12. Ejercicio sin material («body only» en Free Exercise DB): {material} = «sin_material», sin nombrar las mancuernas
+#     (bg01, 16/11/2026: salían mancuernas detrás de la cabeza).
+
+[brazos_levantados]
+pasada = 1
+frase = "Exactly {brazos} raised, no more and no fewer; any arm that is not raised hangs relaxed at his side."
+
+[lado_brazo]
+pasada = 1
+frase = "The raised arm is on the {lado} side of the image (as the viewer sees it); the other arm hangs relaxed at his side."
+
+[palma]
+pasada = 1
+frase = "The palm of the raised hand faces {palma}."
+
+[vista]
+pasada = 1
+frase = "The camera shows him in {vista_en}."
+
+[mismo_personaje]
+pasada = 1
+frase = "Keep the character exactly as in image 1: same color, same glowing white slit eyes, same dark gray shorts, barefoot."
+
+[zona_roja]
+pasada = 2
+frase = "Paint ONLY {zona} in flat solid red. Nothing else is red."
+
+[sin_rojo]
+pasada = 1
+frase = "No part of the body is red."
+
+[manchas_rojas]
+pasada = 2
+frase = "There are exactly {n} separate red patches, no more."
+
+[proporcion_roja]
+pasada = 2
+frase = "The red area is small and exact: only {zona}. Everything else keeps its original color."
+
+[rojo_fuera_personaje]
+pasada = 2
+frase = "Red only on the character's body, never on the background or on the equipment."
+
+[sobra_algo]
+pasada = 1
+frase = "Plain solid light cream background with nothing else on it: no ground line, no shadow, no text, no arrows, no extra objects."
+
+[fondo_limpio]
+pasada = 1
+frase = "Plain solid light cream background with nothing else on it: no ground line, no shadow."
+
+[personaje_cortado]
+pasada = 1
+frase = "The whole character fits inside the frame with some margin around him."
+
+[posicion]
+pasada = 1
+frase = "{posicion_en}"
+
+[equipo]
+pasada = 1
+frase = "Both of his hands are completely empty and nothing is held anywhere, not even behind his head."
+
+[rojo_en_borde]
+pasada = 2
+frase = "Fill the bare skin of the muscle itself with solid red; the shorts and their edges stay dark gray, with no red line or band along them."
+
+# Medidos con los puntos del cuerpo (DWPose), desde la 0.10.1
+[altura_manos]
+pasada = 1
+frase = "The hands are {altura}."
+
+[brazos_rectos]
+pasada = 1
+frase = "The arms are straight from shoulder to hand, with only a tiny bend at the elbows; the elbows are never lower than the hands."

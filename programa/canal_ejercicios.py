@@ -1,0 +1,1066 @@
+"""Canales de ejercicios con ComfyUI (desde la 0.10): un personaje de referencia (en cuatro vistas),
+la pose de Free Exercise DB y el músculo que trabaja en rojo plano. Gratis: todo pasa en ComfyUI.
+
+Un episodio es de este tipo si su carpeta tiene «estilo-ejercicios.toml» (en vez de
+bloques-prompt.toml). Su estilo es ese archivo más refs/personaje-<vista>.png. Las zonas rojas
+salen de «musculos.toml» y las frases para reescribir prompts de «juez-reglas.toml» (los dos en la
+raíz, comunes a todos los canales).
+
+Por cada escena (generar_escena_ejercicio):
+  1. N semillas con la POSE y sin rojo: referencia del personaje en la vista pedida («image 1») y,
+     si la escena trae ejercicio, la foto de Free Exercise DB («image 2»).
+  2. Si la escena lleva músculo, una segunda pasada sobre cada una: «recolor only <zona>».
+     (Probado el 16/11/2026: la edición conserva pose y personaje y el rojo cae donde se pide.)
+  3. Juez de píxeles (barato) a todas; juez visual (Qwen3-VL) a las que pasan lo crítico.
+  4. Se queda la mejor que pasa todo lo crítico. Si ninguna, se reescribe el prompt con las reglas y
+     los fallos y se repite (como mucho `rondas` veces). Si aun así no hay ninguna, se usa la de más
+     nota y la escena va a la Redo list para que la mire el creador.
+  5. Pasada de manos (0.10.3, manos.py): si el ejercicio lleva material y la biblioteca del canal tiene una
+     mano para ese material, se rehacen las manos de la elegida mirando esa mano, y se vuelve a pintar.
+Todas las candidatas se guardan en imagenes/candidatas/ (nunca se borran) y el informe de cada escena
+en juez/<id>.json; juez/informe.csv resume todas.
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import time
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from PIL import Image
+
+from . import VERSION
+from .archivos import ahora, escribir_json, escribir_seguro, leer_json, registro_de, siguiente_correccion, siguiente_variante
+from .comfy import CERROJO, ClienteComfy, ErrorComfy, Hecha, Salida
+from .config import Config
+from .ejercicios import BaseEjercicios, ErrorEjercicios
+from .escenas import Fila
+from .gemini import Resultado
+from . import manos, pintar
+from .juez import pixeles, visual
+from .prompts import ErrorBloques
+
+ARCHIVO_ESTILO = "estilo-ejercicios.toml"
+VISTAS = ("frontal", "lateral", "espalda", "tres_cuartos")
+MODOS = ("ejercicio", "personaje")
+POSICIONES = ("left", "center", "right")
+POSICION_EN = {
+    "left": "Character on the left third of the image, empty space on the right.",
+    "center": "Character centered.",
+    "right": "Character on the right third of the image, empty space on the left.",
+}
+VERSION_JUEZ = 1
+
+
+class ErrorEstilo(ErrorBloques):
+    """El estilo de ejercicios falta o está mal (es un ErrorBloques: la web ya sabe enseñarlo)."""
+
+
+# --------------------------------------------------------------------------
+# Estilo del canal, músculos y reglas
+# --------------------------------------------------------------------------
+# Con una pose de la biblioteca del canal (0.10.2): «image 2» es un dibujo aprobado del mismo personaje y estilo.
+# Probado el 17/11/2026 con la elevación lateral: con la foto de Free Exercise DB salían los brazos por encima de
+# los hombros en 12 de 12; con un dibujo aprobado como referencia, a la altura de los hombros en 4 de 4.
+BIBLIOTECA_POR_DEFECTO = ("{vista}. Draw the character from image 1 in exactly the same pose and framing as the character "
+                          "in image 2: {escena}. Keep the character from image 1 exactly: {personaje}. {material} Keep the "
+                          "flat 2D vector art style of image 1: {estilo}. {posicion} No text.")
+MATERIAL_POR_DEFECTO = ("Draw only the equipment the person in image 2 is holding or using, in the same flat style "
+                        "(dumbbells as black hexagonal dumbbells); do not add any other equipment or furniture.")
+# Sin nombrar «dumbbell»: con FLUX, nombrar lo que no se quiere lo dibuja (bg01, 16/11/2026).
+SIN_MATERIAL_POR_DEFECTO = "His hands hold nothing at all, and the picture has no gym equipment of any kind."
+
+
+@dataclass
+class Estilo:
+    carpeta: Path
+    fecha: str
+    canal: str
+    personaje: str
+    estilo: str
+    vistas: dict[str, str]
+    referencias: dict[str, Path]
+    plantilla_ejercicio: str
+    plantilla_personaje: str
+    plantilla_pintar: str
+    plantilla_rojo_una_pasada: str
+    ancho: int = 1344
+    alto: int = 768
+    pasos: int = 4
+    dos_pasadas: bool = True
+    # «puntos»: DWPose da el cuerpo y el programa pinta el músculo (0.10.1). «flux»: la segunda pasada antigua,
+    # una edición de FLUX con «Recolor only…» (pinta brazos y piernas enteros: solo para comparar).
+    pintado: str = "puntos"
+    semillas: int = 4
+    rondas: int = 3
+    juez_visual: bool = True
+    correcciones: list[str] = field(default_factory=list)
+    # {material} de la plantilla «ejercicio»: con material (mancuernas…) o sin nada («body only»)
+    plantilla_biblioteca: str = ""  # «image 2» es una imagen aprobada del canal (vacía = BIBLIOTECA_POR_DEFECTO)
+    plantilla_material: str = MATERIAL_POR_DEFECTO
+    plantilla_sin_material: str = SIN_MATERIAL_POR_DEFECTO
+    # Pasada de manos (0.10.3): rehace las manos que sujetan material mirando la mano de la biblioteca
+    pasada_manos: bool = True
+    plantilla_manos: str = ""  # vacía = manos.PROMPT_POR_DEFECTO
+
+
+def es_de_ejercicios(carpeta: Path) -> bool:
+    return (Path(carpeta) / ARCHIVO_ESTILO).is_file()
+
+
+def cargar_estilo(carpeta: Path) -> Estilo:
+    ruta = Path(carpeta) / ARCHIVO_ESTILO
+    try:
+        d = tomllib.loads(ruta.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError as exc:
+        raise ErrorEstilo(f"Falta {ARCHIVO_ESTILO} en {Path(carpeta).name}.") from exc
+    except tomllib.TOMLDecodeError as exc:
+        raise ErrorEstilo(f"{ARCHIVO_ESTILO} tiene un error de formato: {exc}") from exc
+    faltan = [k for k in ("personaje", "estilo") if not str(d.get(k, "")).strip()]
+    pl = d.get("plantillas") or {}
+    faltan += [f"plantillas.{k}" for k in ("ejercicio", "personaje", "pintar", "rojo_una_pasada") if not str(pl.get(k, "")).strip()]
+    if faltan:
+        raise ErrorEstilo(f"A {ARCHIVO_ESTILO} le falta: {', '.join(faltan)}.")
+    refs = d.get("referencias") or {}
+    gen = d.get("generacion") or {}
+    vistas = {**{"frontal": "Front view, full body", "lateral": "Side profile view, full body",
+                 "espalda": "Back view, full body", "tres_cuartos": "Three-quarter front view, full body"},
+              **(d.get("vistas") or {})}
+    return Estilo(
+        carpeta=Path(carpeta), fecha=str(d.get("fecha", "")), canal=str(d.get("canal", "")),
+        personaje=" ".join(str(d["personaje"]).split()), estilo=" ".join(str(d["estilo"]).split()),
+        vistas=vistas,
+        referencias={v: Path(carpeta) / refs.get(v, f"refs/personaje-{v}.png") for v in VISTAS},
+        plantilla_ejercicio=" ".join(str(pl["ejercicio"]).split()),
+        plantilla_personaje=" ".join(str(pl["personaje"]).split()),
+        plantilla_pintar=" ".join(str(pl["pintar"]).split()),
+        plantilla_rojo_una_pasada=" ".join(str(pl["rojo_una_pasada"]).split()),
+        ancho=int(gen.get("ancho", 1344)), alto=int(gen.get("alto", 768)), pasos=int(gen.get("pasos", 4)),
+        dos_pasadas=bool(gen.get("dos_pasadas", True)),
+        pintado="flux" if str(gen.get("pintado", "puntos")).strip().lower() == "flux" else "puntos",
+        semillas=max(1, min(12, int(gen.get("semillas", 4)))),
+        rondas=max(1, min(5, int(gen.get("rondas", 3)))), juez_visual=bool(gen.get("juez_visual", True)),
+        correcciones=[str(x) for x in d.get("correcciones", [])],
+        plantilla_biblioteca=" ".join(str(pl.get("biblioteca") or BIBLIOTECA_POR_DEFECTO).split()),
+        plantilla_material=" ".join(str(pl.get("material") or MATERIAL_POR_DEFECTO).split()),
+        plantilla_sin_material=" ".join(str(pl.get("sin_material") or SIN_MATERIAL_POR_DEFECTO).split()),
+        pasada_manos=bool(gen.get("pasada_manos", True)),
+        plantilla_manos=" ".join(str(pl.get("manos") or "").split()),
+    )
+
+
+@dataclass
+class Musculo:
+    clave: str
+    nombre: str
+    zonas: dict[str, str]
+    manchas: dict[str, int]
+    rojo_max: float | None
+    fuentes: list[str]
+
+
+def cargar_musculos(ruta: Path) -> dict[str, Musculo]:
+    if not Path(ruta).is_file():
+        return {}
+    d = tomllib.loads(Path(ruta).read_text(encoding="utf-8-sig"))
+    salida = {}
+    for clave, v in d.items():
+        if not isinstance(v, dict):
+            continue
+        salida[clave] = Musculo(
+            clave=clave, nombre=str(v.get("nombre", clave)),
+            zonas={k: " ".join(str(v[k]).split()) for k in VISTAS if v.get(k)},
+            manchas={k: int(n) for k, n in (v.get("manchas") or {}).items()},
+            rojo_max=float(v["rojo_max"]) if "rojo_max" in v else None,
+            fuentes=[str(x) for x in v.get("fuentes", [])],
+        )
+    return salida
+
+
+def cargar_reglas(ruta: Path) -> dict[str, dict]:
+    if not Path(ruta).is_file():
+        return {}
+    d = tomllib.loads(Path(ruta).read_text(encoding="utf-8-sig"))
+    return {k: v for k, v in d.items() if isinstance(v, dict) and v.get("frase")}
+
+
+def checks_del_episodio(carpeta: Path) -> dict[str, dict]:
+    """checks-epNN.json (opcional, lo entrega el chat con el CSV): {id: {checks}}."""
+    for ruta in sorted(Path(carpeta).glob("checks*.json")):
+        d = leer_json(ruta)
+        if isinstance(d, dict):
+            return {str(k).upper(): v for k, v in d.items() if isinstance(v, dict)}
+    return {}
+
+
+def base_de(cfg: Config) -> BaseEjercicios:
+    return BaseEjercicios(cfg.raiz / "ejercicios")
+
+
+# --------------------------------------------------------------------------
+# Una escena
+# --------------------------------------------------------------------------
+@dataclass
+class Escena:
+    fila: Fila
+    vista: str
+    ejercicio: str
+    fase: int
+    musculo: Musculo | None
+    zona: str
+    posicion: str
+    checks: dict
+    ref_personaje: Path
+    foto: Path | None
+    avisos: list[str] = field(default_factory=list)
+    biblioteca: Path | None = None  # pose aprobada antes (biblioteca-poses/<canal>/), en vez de la foto
+    equipo: str = ""  # el «equipment» de Free Exercise DB («dumbbell», «body only»…)
+
+
+def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fila: Fila,
+              checks_ep: dict | None = None, base: BaseEjercicios | None = None, bajar: bool = False) -> Escena:
+    avisos: list[str] = []
+    vista = (fila.vista or "frontal").strip().lower().replace(" ", "_").replace("-", "_")
+    if vista not in VISTAS:
+        avisos.append(f"vista «{fila.vista}» desconocida: uso frontal (valen {', '.join(VISTAS)})")
+        vista = "frontal"
+    ref = estilo.referencias[vista]
+    if not ref.is_file():
+        avisos.append(f"falta la referencia del personaje para la vista {vista}: {ref.name}")
+    ejercicio = (fila.ejercicio or "").strip()
+    try:
+        fase = int(str(fila.fase or "1").strip() or 1)
+    except ValueError:
+        avisos.append(f"fase «{fila.fase}» no válida: uso 1 (final)")
+        fase = 1
+    foto = None
+    equipo = ""  # lo que dice Free Exercise DB: «body only» = manos vacías
+    if ejercicio:
+        base = base or base_de(cfg)
+        cache = base.carpeta / "fotos" / f"{ejercicio}_{fase}.jpg"
+        if bajar:
+            foto = base.foto(ejercicio, fase)
+        elif cache.is_file():
+            foto = cache
+        if base.hay_lista():
+            try:
+                datos = base.ejercicio(ejercicio)
+                if datos is None:
+                    avisos.append(f"el ejercicio «{ejercicio}» no está en Free Exercise DB")
+                else:
+                    equipo = str(datos.get("equipment") or "").strip().lower()
+            except ErrorEjercicios as exc:
+                avisos.append(str(exc))
+    elif fila.modo == "ejercicio":
+        avisos.append("modo ejercicio sin columna ejercicio: la pose sale solo del texto")
+    musculo, zona = None, ""
+    clave = (fila.zona_roja or "").strip()
+    if clave:
+        if clave in musculos:
+            musculo = musculos[clave]
+            zona = musculo.zonas.get(vista, "")
+            if not zona:
+                avisos.append(f"{musculo.nombre} no tiene zona para la vista {vista} en musculos.toml: sin rojo")
+        elif " " in clave:  # el CSV trae la zona escrita (en inglés)
+            zona = clave
+        else:
+            avisos.append(f"zona_roja «{clave}» no está en musculos.toml: sin rojo")
+    posicion = (fila.posicion or "").strip().lower()
+    if posicion and posicion not in POSICIONES:
+        avisos.append(f"posición «{fila.posicion}» no válida (left, center o right)")
+        posicion = ""
+    checks: dict = {"vista": vista, "encuadre": "full_body_ok"}
+    if zona:
+        checks["manchas_rojas_esperadas"] = (musculo.manchas.get(vista) if musculo else None)
+        if checks["manchas_rojas_esperadas"] is None:
+            checks.pop("manchas_rojas_esperadas")
+        if musculo and musculo.rojo_max:
+            checks["rojo_max"] = musculo.rojo_max
+    else:
+        checks["manchas_rojas_esperadas"] = 0
+        checks["rojo_max"] = 0.0
+    if posicion:
+        checks["posicion_personaje"] = posicion
+    if equipo in ("body only", "none"):
+        checks["equipo"] = "none"  # sin mancuernas: el modelo tiende a añadirlas (bg01, 16/11/2026)
+    checks.update((checks_ep or {}).get(fila.id, {}))
+    bib = pose_de_biblioteca(cfg, estilo, ejercicio, fase, vista) if ejercicio else None
+    return Escena(fila, vista, ejercicio, fase, musculo, zona, posicion, checks, ref, foto, avisos, bib, equipo)
+
+
+def _formatear(plantilla: str, **v) -> str:
+    class _Dic(dict):
+        def __missing__(self, k):
+            return ""
+    return " ".join(plantilla.format_map(_Dic(v)).split())
+
+
+def partir_zona(zona: str) -> tuple[str, str]:
+    """«La zona. Lo que se queda azul» (musculos.toml) → ("La zona", "Lo que se queda azul")."""
+    z = " ".join(zona.split()).rstrip(".")
+    i = z.find(". ")
+    return (z, "") if i < 0 else (z[:i], z[i + 2:].strip())
+
+
+def _tras_la_primera_frase(texto: str, frase: str) -> str:
+    if not frase:
+        return texto
+    i = texto.find(". ")
+    return f"{texto} {frase}." if i < 0 else f"{texto[:i + 1]} {frase}.{texto[i + 1:]}"
+
+
+def pinta_con_puntos(esc: Escena, estilo: Estilo) -> bool:
+    """¿El músculo lo pinta el programa con los puntos del cuerpo (DWPose)? Si no, FLUX con «Recolor only…»."""
+    return bool(esc.zona and estilo.dos_pasadas and estilo.pintado == "puntos" and esc.musculo
+                and esc.musculo.clave in pintar.MUSCULOS)
+
+
+def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
+    """{"pose": prompt de la primera pasada, "pintar": el de la segunda con FLUX (o None)} y, si el músculo lo
+    pinta el programa, "pintado": "puntos"."""
+    # La zona va sola tras «Recolor only» y lo que se queda azul, en su propia frase: juntas, salía
+    # «… stay blue with flat solid red» (bg01, 16/11/2026).
+    zona, resto = partir_zona(esc.zona)
+    comunes = dict(vista=estilo.vistas[esc.vista], escena=esc.fila.escena_en.strip().rstrip("."),
+                   personaje=estilo.personaje, estilo=estilo.estilo,
+                   posicion=POSICION_EN.get(esc.posicion, POSICION_EN["center"]), zona=zona,
+                   zona_resto=f"{resto}." if resto else "")
+    sin_material = str(esc.checks.get("equipo", "")).lower() in ("none", "ninguno")
+    comunes["material"] = estilo.plantilla_sin_material if sin_material else estilo.plantilla_material
+    plantilla = (estilo.plantilla_biblioteca if esc.biblioteca else
+                 estilo.plantilla_ejercicio if esc.ejercicio else estilo.plantilla_personaje)
+    pose = _formatear(plantilla, **comunes)
+    pintar = None
+    if pinta_con_puntos(esc, estilo):
+        pass  # la pose sin rojo; el músculo lo pinta pintar.py
+    elif esc.zona and estilo.dos_pasadas:
+        pintar = _formatear(estilo.plantilla_pintar, **comunes)
+        if "{zona_resto}" not in estilo.plantilla_pintar:  # plantilla antigua
+            pintar = _tras_la_primera_frase(pintar, resto)
+    elif esc.zona:
+        rojo = _formatear(estilo.plantilla_rojo_una_pasada, **comunes)
+        if "{zona_resto}" not in estilo.plantilla_rojo_una_pasada:
+            rojo = f"{rojo} {resto}." if resto else rojo
+        pose = f"{pose} {rojo}"
+    if sin_material and "{material}" not in plantilla:
+        # plantilla antigua (sin {material}): quita la frase de las mancuernas y pide las manos vacías
+        pose = pose.replace(" " + estilo.plantilla_material, "").replace(estilo.plantilla_material, "")
+        pose += " " + estilo.plantilla_sin_material
+    if extra.strip():
+        pose += f" Additional direction for this image: {extra.strip().rstrip('.')}."
+    res = {"pose": pose, "pintar": pintar}
+    if pinta_con_puntos(esc, estilo):
+        res["pintado"] = "puntos"
+    return res
+
+
+def referencias_de(esc: Escena) -> list[Path]:
+    segunda = esc.biblioteca or esc.foto
+    return [esc.ref_personaje] + ([segunda] if segunda else [])
+
+
+# --------------------------------------------------------------------------
+# Reescribir el prompt con los fallos
+# --------------------------------------------------------------------------
+_ALTURA_EN = {"hombros": "exactly at shoulder height and no higher, so the arms are parallel to the floor like the letter T"}
+_PALMA_EN = {"down": "the floor, thumb pointing forward", "abajo": "the floor, thumb pointing forward", "up": "up",
+             "arriba": "up", "forward": "forward", "delante": "forward"}
+_BRAZOS_EN = {0: "zero arms are", 1: "one arm is", 2: "two arms are"}
+_VISTA_EN = {"frontal": "a front view", "lateral": "a side profile view", "espalda": "a back view", "tres_cuartos": "a three-quarter front view"}
+
+
+def reescribir(prompts: dict, fallos: list[str], esc: Escena, reglas: dict[str, dict]) -> tuple[dict, list[str]]:
+    """Añade la frase de cada fallo (juez-reglas.toml) al prompt que toca. Devuelve (prompts, frases añadidas)."""
+    nuevos = dict(prompts)
+    lado = str(esc.checks.get("lado_brazo_levantado_en_imagen", "")).lower()
+    valores = dict(
+        lado={"izquierda": "left", "derecha": "right"}.get(lado, lado), zona=partir_zona(esc.zona)[0],
+        n=esc.checks.get("manchas_rojas_esperadas", ""), palma=_PALMA_EN.get(str(esc.checks.get("palma", "")).lower(), ""),
+        altura=_ALTURA_EN.get(str(esc.checks.get("altura_manos", "")).lower(), ""),
+        brazos=_BRAZOS_EN.get(esc.checks.get("brazos_levantados"), ""), vista_en=_VISTA_EN.get(esc.vista, ""),
+        posicion_en=POSICION_EN.get(esc.posicion, ""),
+    )
+    añadidas = []
+    for id_ in dict.fromkeys(fallos):
+        r = reglas.get(id_)
+        if not r:
+            continue
+        frase = _formatear(r["frase"], **valores)
+        if not frase or "{" in frase:
+            continue
+        if int(r.get("pasada", 1)) == 2 and nuevos.get("pintado") == "puntos":
+            continue  # el rojo lo pinta el programa: no se arregla con el prompt de la pose
+        destino = "pintar" if int(r.get("pasada", 1)) == 2 and nuevos.get("pintar") else "pose"
+        if frase not in nuevos[destino]:
+            nuevos[destino] = f"{nuevos[destino]} {frase}"
+            añadidas.append(frase)
+    return nuevos, añadidas
+
+
+# --------------------------------------------------------------------------
+# Juez
+# --------------------------------------------------------------------------
+def _calibracion(estilo: Estilo) -> dict:
+    ref = estilo.referencias.get("frontal")
+    if ref and ref.is_file():
+        return pixeles.calibrar(ref)
+    return dict(pixeles.CALIB)
+
+
+def juzgar(comfy, estilo: Estilo, esc: Escena, candidatas: list[dict], calib: dict) -> None:
+    """Rellena en cada candidata: pixeles, visual, checks, pasa, nota y veredicto."""
+    for c in candidatas:
+        with Image.open(io.BytesIO(c["hecha"].datos)) as im:
+            c["pixeles"] = pixeles.comprobar(im.copy(), esc.checks, calib)
+        c["visual"], c["respuesta"] = [], ""
+    para_juez = [c for c in candidatas if c["pixeles"]["criticos_ok"]]
+    if estilo.juez_visual and para_juez:
+        pregunta = visual.pregunta(esc.checks, estilo.personaje, esc.zona)
+        textos = comfy.preguntar_varias([c["hecha"].salida.como_entrada for c in para_juez], [pregunta] * len(para_juez))
+        for c, t in zip(para_juez, textos):
+            c["respuesta"] = t
+            c["visual"] = visual.evaluar(visual.leer_respuesta(t), esc.checks, esc.zona)
+    for c in candidatas:
+        todos = c["pixeles"]["checks"] + c["visual"] + c.get("checks_puntos", [])
+        if "pintado" in c:  # pintado con puntos (0.10.1): si no se encontró el cuerpo, no vale
+            info = c["pintado"]
+            ok = info.get("pintados", 0) > 0
+            todos = todos + [{"id": "pintado", "ok": ok, "valor": info.get("pintados", 0),
+                              "motivo": "músculo pintado con los puntos del cuerpo" if ok
+                              else "no se ha podido pintar: " + "; ".join(info.get("avisos") or ["sin puntos"]), "critico": True}]
+        c["checks"] = todos
+        c["pasa"] = all(x["ok"] for x in todos if x["critico"])
+        if estilo.juez_visual and c["pixeles"]["criticos_ok"] and not c["visual"]:
+            c["pasa"] = False
+        c["nota"] = visual.nota(todos)
+        c["veredicto"] = pixeles.veredicto(todos)
+
+
+# --------------------------------------------------------------------------
+# Generar
+# --------------------------------------------------------------------------
+def semillas(id_: str, ronda: int, n: int) -> list[int]:
+    base = int(hashlib.sha1(id_.encode()).hexdigest()[:6], 16) % 1_000_000
+    return [base + 1000 * ronda + 7 * i for i in range(n)]
+
+
+def _subir(comfy, ruta: Path, sub: str) -> str:
+    datos = ruta.read_bytes()
+    huella = hashlib.sha1(datos).hexdigest()[:10]
+    mime = "image/png" if ruta.suffix.lower() == ".png" else "image/jpeg" if ruta.suffix.lower() in (".jpg", ".jpeg") else "image/webp"
+    return comfy.subir(datos, f"{ruta.stem}-{huella}{ruta.suffix.lower()}", sub, mime)
+
+
+def _carpeta_candidatas(ep) -> Path:
+    return ep.imagenes / "candidatas"
+
+
+def carpeta_juez(ep) -> Path:
+    return ep.carpeta / "juez"
+
+
+def _meta(cfg: Config, ep, fila: Fila, estilo: Estilo, stem: str) -> dict:
+    return {
+        "id": fila.id, "episodio": ep.nombre, "fecha": ahora(), "programa": VERSION,
+        "motor": "comfyui", "modelo": "FLUX.2 klein 4B (ComfyUI)", "coste_estimado_usd": 0,
+        "formato_respuesta": {"type": "image", "mime_type": "image/png", "aspect_ratio": "16:9",
+                              "image_size": f"{estilo.ancho}×{estilo.alto}"},
+        "razonamiento": "—", "modo": fila.modo, "seccion": fila.seccion, "fondo_hex": fila.fondo_hex, "seg": fila.seg,
+        "escena_en": fila.escena_en, "en_edicion": fila.en_edicion, "estilo_fecha": estilo.fecha,
+    }
+
+
+def _guardar_version(ep, cfg: Config, fila: Fila, estilo: Estilo, hecha: Hecha, meta_extra: dict, stem: str | None = None) -> Path:
+    from .generar import guardar  # aquí, para no importar generar (y Gemini) al cargar el módulo
+    stem = stem or f"{fila.id}_v{siguiente_variante(ep.imagenes, fila.id)}"
+    meta = {**_meta(cfg, ep, fila, estilo, stem), **meta_extra}
+    res = Resultado(datos=hecha.datos, mime="image/png", interaction_id=hecha.prompt_id, texto="", uso=None,
+                    intentos=1, segundos=hecha.segundos)
+    return guardar(ep.imagenes, stem, res, meta)
+
+
+def caja_personaje(im: Image.Image, margen_x: float = 0.08, margen_y: float = 0.05) -> tuple[int, int, int, int] | None:
+    """El recuadro (x, y, ancho, alto) del personaje, con un margen: es lo que se le da a DWPose."""
+    m = pixeles.mascaras(im)
+    bb = m["personaje"].getbbox()
+    if not bb:
+        return None
+    e = m["escala"]
+    x0, y0, x1, y1 = (round(v * e) for v in bb)
+    mx, my = round(margen_x * (x1 - x0)), round(margen_y * (y1 - y0))
+    x0, y0 = max(0, x0 - mx), max(0, y0 - my)
+    x1, y1 = min(im.width, x1 + mx), min(im.height, y1 + my)
+    return (x0, y0, x1 - x0, y1 - y0)
+
+
+def necesita_puntos(esc: Escena, estilo: Estilo) -> bool:
+    """¿Hay que pedir a DWPose los puntos del cuerpo? Para pintar el músculo o para medir los brazos."""
+    return pinta_con_puntos(esc, estilo) or bool(esc.checks.get("altura_manos") or esc.checks.get("brazos_rectos"))
+
+
+def pintar_candidatas(comfy, esc: Escena, candidatas: list[dict], cand_dir: Path, sub: str, fila: Fila, ronda: int,
+                      pinta: bool = True) -> None:
+    """Segunda pasada sin FLUX: DWPose en ComfyUI da los puntos del cuerpo de cada candidata y aquí se pinta
+    el músculo (pintar.py). La pintada se sube a ComfyUI para que la mire el juez visual. Con los mismos
+    puntos se mide la pose (altura de las manos, brazos rectos). Con pinta=False, solo se mide."""
+    musculo = esc.musculo.clave if esc.musculo else ""
+    ims, cajas = [], []
+    for c in candidatas:
+        with Image.open(io.BytesIO(c["hecha"].datos)) as im:
+            ims.append(im.convert("RGB"))
+        cajas.append(caja_personaje(ims[-1]))
+    poses = comfy.poses_varias([c["hecha"].salida.como_entrada for c in candidatas], cajas)
+    for c, im, caja, js in zip(candidatas, ims, cajas, poses):
+        if caja:
+            js = pintar.desplazar(js, caja[0], caja[1], im.width, im.height)
+        c["openpose"] = js  # cuerpo y manos, en píxeles de la imagen entera (para la pasada de manos)
+        c["checks_puntos"] = pintar.comprobar_brazos(pintar.puntos_de(js, im.width, im.height), esc.checks)
+        if not pinta:
+            continue
+        out, info = pintar.pintar_musculo(im, js, musculo)
+        buf = io.BytesIO()
+        out.save(buf, "PNG")
+        datos = buf.getvalue()
+        nombre = f"{fila.id}_r{ronda}_s{c['hecha'].semilla}_rojo.png"
+        escribir_seguro(cand_dir / nombre, datos)
+        cita = comfy.subir(datos, f"{Path(nombre).stem}-{hashlib.sha1(datos).hexdigest()[:10]}.png", sub)
+        salida = Salida(cita.rsplit("/", 1)[-1], cita.rsplit("/", 1)[0] if "/" in cita else "", "input")
+        c["hecha"] = Hecha(datos, salida, c["hecha"].prompt_id, c["hecha"].segundos, c["hecha"].semilla)
+        c["archivo"], c["pintado"] = nombre, info
+
+
+def mano_de_biblioteca(cfg: Config, estilo: Estilo, equipo: str, vista: str = "") -> Path | None:
+    """La mano aprobada para ese material y esa vista: biblioteca-poses/<canal>/manos/<material>_<vista>.png
+    (p. ej. dumbbell_espalda.png) y, si no hay, la general <material>.png (dumbbell.png). De espaldas la mano
+    va de otra manera (se ve el dorso y la pesa de canto): con la general salía la mano al revés (17/11/2026)."""
+    nombre = manos.nombre_material(equipo)
+    if not nombre or nombre in ("body-only", "none"):
+        return None
+    carpeta = carpeta_biblioteca(cfg, estilo) / manos.CARPETA
+    for archivo in ([f"{nombre}_{vista}.png"] if vista else []) + [f"{nombre}.png"]:
+        if (carpeta / archivo).is_file():
+            return carpeta / archivo
+    return None
+
+
+def arreglar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, cand_dir: Path, sub: str, fila: Fila,
+                   ronda: int, aviso=print) -> tuple[Hecha, dict] | None:
+    """Pasada de manos sobre la candidata elegida (manos.py): rehace cada mano que sujeta material mirando la mano
+    de la biblioteca, sobre la imagen SIN rojo, y vuelve a pintar el músculo con los mismos puntos.
+    Devuelve (la imagen nueva, info) o None si no toca (sin material, sin mano en la biblioteca, sin puntos)."""
+    if not estilo.pasada_manos or not esc.equipo:
+        return None
+    ruta_mano = mano_de_biblioteca(cfg, estilo, esc.equipo, esc.vista)
+    if ruta_mano is None:
+        return None
+    js = c.get("openpose")
+    limpia = cand_dir / (c.get("archivo_pose") or "")
+    if not js or not c.get("archivo_pose") or not limpia.is_file():
+        return None
+    try:
+        bib = manos.cargar_mano_biblioteca(ruta_mano)
+    except ValueError as exc:
+        aviso(f"  {fila.id}: no uso la mano de la biblioteca ({ruta_mano.name}): {exc}")
+        return None
+    t0 = time.monotonic()
+    datos_limpia = limpia.read_bytes()
+    with Image.open(io.BytesIO(datos_limpia)) as im0:
+        im = im0.convert("RGB")
+    pts = pintar.puntos_de(js, im.width, im.height)
+    lista = manos.cajas(pts, manos.manos_de(js, im.width, im.height), im.width, im.height)
+    if not lista:
+        return None
+    prompt = manos.prompt_mano(esc.equipo, estilo.estilo, estilo.plantilla_manos)
+    semilla = c["hecha"].semilla or 0
+    pedidos = []
+
+    def subir_png(imagen: Image.Image, nombre: str) -> str:
+        buf = io.BytesIO()
+        imagen.save(buf, "PNG")
+        datos_png = buf.getvalue()
+        return comfy.subir(datos_png, f"{nombre}-{hashlib.sha1(datos_png).hexdigest()[:10]}.png", sub)
+
+    zonas = []
+    for m in lista:
+        col, ref, zona = manos.preparar(im, m, bib)
+        zonas.append(zona)
+        base_nombre = f"{fila.id}_r{ronda}_s{semilla}_mano_{m.lado}"
+        pedidos.append(dict(imagen=subir_png(col, base_nombre + "_collage"), referencia=subir_png(ref, base_nombre + "_ref"),
+                            prompt=prompt, semilla=semilla, prefijo=f"{sub}/{base_nombre}", lado_px=manos.LADO_PX,
+                            pasos=estilo.pasos))
+    aviso(f"  {fila.id}: pasada de manos ({len(pedidos)})")
+    rehechas = comfy.manos_varias(pedidos)
+    out = im
+    detalle = []
+    for m, h, zona in zip(lista, rehechas, zonas):
+        with Image.open(io.BytesIO(h.datos)) as r:
+            out, n = manos.pegar(out, r.convert("RGB"), m.caja, zona=zona)
+        detalle.append({"lado": m.lado, "caja": list(m.caja), "cambiados": n,
+                        "ancho_antebrazo": m.ancho_antebrazo})
+    base = f"{fila.id}_r{ronda}_s{semilla}_manos"
+    buf = io.BytesIO()
+    out.save(buf, "PNG")
+    escribir_seguro(cand_dir / f"{base}_pose.png", buf.getvalue())
+    final, archivo = out, f"{base}_pose.png"
+    pintado = None
+    musculo = esc.musculo.clave if esc.musculo else ""
+    if musculo and estilo.pintado == "puntos":
+        final, pintado = pintar.pintar_musculo(out, js, musculo)
+        archivo = f"{base}_rojo.png"
+    buf = io.BytesIO()
+    final.save(buf, "PNG")
+    datos = buf.getvalue()
+    if archivo.endswith("_rojo.png"):
+        escribir_seguro(cand_dir / archivo, datos)
+    segundos = round(time.monotonic() - t0, 1)
+    info = {"mano_biblioteca": ruta_mano.name, "manos": detalle, "archivo": archivo, "pose": f"{base}_pose.png",
+            "segundos": segundos, "pintado": pintado}
+    return Hecha(datos, None, "", round((c["hecha"].segundos or 0) + segundos, 1), c["hecha"].semilla), info
+
+
+def _resumen_candidata(c: dict, ronda: int) -> dict:
+    return {
+        "archivo": c["archivo"], "archivo_pose": c.get("archivo_pose"), "ronda": ronda, "semilla": c["hecha"].semilla,
+        "pasa": c["pasa"], "nota": c["nota"], "veredicto": c["veredicto"], "checks": c["checks"],
+        "respuesta_juez": c.get("respuesta", ""), "segundos": c["hecha"].segundos,
+    }
+
+
+def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, extra: str = "", aviso=print,
+                             prompt: str | None = None, base: BaseEjercicios | None = None,
+                             estilo: Estilo | None = None) -> Path:
+    """Genera la escena con el bucle completo y pone en uso la elegida. Devuelve su ruta."""
+    fila = ep.fila(id_)
+    estilo = estilo or cargar_estilo(ep.carpeta)
+    musculos = cargar_musculos(cfg.raiz / "musculos.toml")
+    reglas = cargar_reglas(cfg.raiz / "juez-reglas.toml")
+    base = base or base_de(cfg)
+    esc = escena_de(ep, cfg, estilo, musculos, fila, checks_del_episodio(ep.carpeta), base, bajar=True)
+    if not esc.ref_personaje.is_file():
+        raise ValueError(f"Falta la referencia del personaje para la vista {esc.vista}: {esc.ref_personaje}")
+    prompts = prompts_de(esc, estilo, extra)
+    if prompt and prompt.strip():
+        prompts["pose"] = prompt.strip()
+    calib = _calibracion(estilo)
+    cand_dir = _carpeta_candidatas(ep)
+    sub = f"imagenes-lucian/{ep.nombre}"
+    rondas: list[dict] = []
+    elegida = None
+    manos_info = None
+    t0 = time.monotonic()
+    with CERROJO:
+        comfy.vivo()
+        if necesita_puntos(esc, estilo) and not comfy.tiene_pose():
+            raise ErrorComfy("A ComfyUI le falta el detector de poses (DWPose, del paquete comfyui_controlnet_aux), que "
+                             "se usa para pintar el músculo. Instálalo desde el Manager de ComfyUI y reinícialo.")
+        refs = [_subir(comfy, r, sub) for r in referencias_de(esc)]
+        for ronda in range(1, estilo.rondas + 1):
+            ss = semillas(fila.id, ronda, estilo.semillas)
+            aviso(f"  {fila.id}: ronda {ronda}, {len(ss)} semillas")
+            pedidos = [dict(prompt=prompts["pose"], referencias=refs, semilla=s, ancho=estilo.ancho, alto=estilo.alto,
+                            prefijo=f"{sub}/{fila.id}_r{ronda}_s{s}_pose", pasos=estilo.pasos) for s in ss]
+            poses = comfy.generar_varias(pedidos)
+            candidatas = []
+            for h in poses:
+                nombre = f"{fila.id}_r{ronda}_s{h.semilla}_pose.png"
+                escribir_seguro(cand_dir / nombre, h.datos)
+                candidatas.append({"hecha": h, "archivo": nombre, "archivo_pose": nombre})
+            if prompts.get("pintado") == "puntos":
+                pintar_candidatas(comfy, esc, candidatas, cand_dir, sub, fila, ronda)
+            elif necesita_puntos(esc, estilo):  # solo medir la pose
+                pintar_candidatas(comfy, esc, candidatas, cand_dir, sub, fila, ronda, pinta=False)
+            elif prompts.get("pintar"):
+                pintadas = comfy.generar_varias([dict(
+                    prompt=prompts["pintar"], referencias=[c["hecha"].salida.como_entrada], semilla=c["hecha"].semilla,
+                    ancho=estilo.ancho, alto=estilo.alto, prefijo=f"{sub}/{fila.id}_r{ronda}_s{c['hecha'].semilla}_rojo",
+                    pasos=estilo.pasos) for c in candidatas])
+                if necesita_puntos(esc, estilo):
+                    pintar_candidatas(comfy, esc, candidatas, cand_dir, sub, fila, ronda, pinta=False)
+                for c, h in zip(candidatas, pintadas):
+                    h.segundos = round(h.segundos + c["hecha"].segundos, 1)
+                    nombre = f"{fila.id}_r{ronda}_s{h.semilla}_rojo.png"
+                    escribir_seguro(cand_dir / nombre, h.datos)
+                    c["hecha"], c["archivo"] = h, nombre
+            juzgar(comfy, estilo, esc, candidatas, calib)
+            buenas = sorted((c for c in candidatas if c["pasa"]), key=lambda c: -c["nota"])
+            fallos = [x["id"] for c in candidatas for x in c["checks"] if not x["ok"]]
+            info = {"ronda": ronda, "prompts": dict(prompts), "candidatas": [_resumen_candidata(c, ronda) for c in candidatas]}
+            rondas.append(info)
+            if buenas:
+                elegida = (buenas[0], ronda)
+                break
+            # Los fallos que más se repiten primero: así la frase de lo que más falla va antes.
+            orden = sorted(dict.fromkeys(fallos), key=lambda f: -fallos.count(f))
+            prompts, añadidas = reescribir(prompts, orden, esc, reglas)
+            info["reescrito"] = añadidas
+            aviso(f"  {fila.id}: ninguna pasa en la ronda {ronda}; " + ("reescribo el prompt" if añadidas else "repito con otras semillas"))
+        if elegida is None:  # la de más nota de todas, para revisar a mano
+            todas = [(c, r["ronda"]) for r in rondas for c in r["candidatas"]]
+            mejor = max(todas, key=lambda x: x[0]["nota"])
+            revision_manual = True
+            cand_info, ronda_elegida = mejor
+            datos = (cand_dir / cand_info["archivo"]).read_bytes()
+            hecha = Hecha(datos, None, "", cand_info["segundos"], cand_info["semilla"])
+        else:
+            revision_manual = False
+            c, ronda_elegida = elegida
+            cand_info = _resumen_candidata(c, ronda_elegida)
+            hecha = c["hecha"]
+            arreglo = arreglar_manos(comfy, cfg, estilo, esc, c, cand_dir, sub, fila, ronda_elegida, aviso)
+            if arreglo:
+                hecha, manos_info = arreglo
+    usado = rondas[ronda_elegida - 1]["prompts"]
+    juez = {"nota": cand_info["nota"], "veredicto": cand_info["veredicto"], "pasa": cand_info["pasa"],
+            "rondas": len(rondas), "revision_manual": revision_manual, "candidata": cand_info["archivo"],
+            "checks": cand_info["checks"], "segundos_total": round(time.monotonic() - t0, 1)}
+    ruta = _guardar_version(ep, cfg, fila, estilo, hecha, {
+        "tipo": "nueva", "prompt": usado["pose"], "prompt_pintar": usado.get("pintar"),
+        "pintado": usado.get("pintado") or ("flux" if usado.get("pintar") else None), "extra": extra.strip(),
+        "prompt_editado": bool(prompt and prompt.strip()), "semilla": cand_info["semilla"],
+        "referencias": [r.name for r in referencias_de(esc)], "vista": esc.vista, "ejercicio": esc.ejercicio,
+        "fase": esc.fase, "zona_roja": esc.musculo.clave if esc.musculo else (esc.zona or ""), "juez": juez,
+        "manos": manos_info,
+    })
+    ep.usar(fila.id, ruta.name)
+    if revision_manual:
+        ep.marcar_redo(fila.id)
+    _guardar_informe(ep, fila, esc, rondas, ruta.name, juez)
+    return ruta
+
+
+def corregir_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, instruccion: str, base_archivo: str | None = None,
+                              aviso=print) -> Path:
+    """Edita la imagen en uso (o la versión `base_archivo`) con una instrucción, en ComfyUI: la imagen es la
+    única referencia. Sale una corrección (E01-006_v1_c1) y se pone en uso. Sin juez: la miras tú."""
+    fila = ep.fila(id_)
+    estilo = cargar_estilo(ep.carpeta)
+    base = ep.imagenes / base_archivo if base_archivo else ep.actual(fila.id)
+    if base is None or not base.is_file():
+        raise ValueError(f"{fila.id} no tiene imagen que corregir.")
+    texto = (f"{instruccion.strip().rstrip('.')}. Keep everything else exactly identical: the same character, the same pose, "
+             "the same outlines, the same colors and the same background.")
+    with CERROJO:
+        comfy.vivo()
+        ref = _subir(comfy, base, f"imagenes-lucian/{ep.nombre}")
+        meta_base = leer_json(registro_de(base))
+        semilla = int(meta_base.get("semilla") or semillas(fila.id, 9, 1)[0])
+        hecha = comfy.generar_varias([dict(prompt=texto, referencias=[ref], semilla=semilla, ancho=estilo.ancho,
+                                           alto=estilo.alto, prefijo=f"imagenes-lucian/{ep.nombre}/{fila.id}_correccion",
+                                           pasos=estilo.pasos)])[0]
+    stem = siguiente_correccion(ep.imagenes, base)
+    ruta = _guardar_version(ep, cfg, fila, estilo, hecha, {
+        "tipo": "correccion", "instruccion": instruccion.strip(), "prompt": texto, "basada_en": base.name,
+        "metodo": "imagen_adjunta", "referencias": [base.name], "semilla": semilla,
+    }, stem=stem)
+    ep.usar(fila.id, ruta.name)
+    return ruta
+
+
+def usar_candidata(ep, cfg: Config, id_: str, archivo: str) -> Path:
+    """Pone en uso una candidata que el juez descartó (o eligió): sale como versión nueva."""
+    fila = ep.fila(id_)
+    estilo = cargar_estilo(ep.carpeta)
+    nombre = Path(archivo).name
+    if not nombre.startswith(f"{fila.id}_r"):
+        raise ValueError(f"{nombre} no es una candidata de {fila.id}.")
+    ruta = _carpeta_candidatas(ep) / nombre
+    if not ruta.is_file():
+        raise ValueError(f"No encuentro la candidata {nombre}.")
+    info, prompts = None, {}
+    for tanda in reversed(leer_json(carpeta_juez(ep) / f"{fila.id}.json").get("tandas", [])):
+        for r in tanda.get("rondas", []):
+            for c in r.get("candidatas", []):
+                if c.get("archivo") == nombre and info is None:
+                    info, prompts = c, r.get("prompts", {})
+    hecha = Hecha(ruta.read_bytes(), None, "", (info or {}).get("segundos") or 0, (info or {}).get("semilla"))
+    meta = {"tipo": "nueva", "origen": f"candidata:{nombre}", "semilla": (info or {}).get("semilla")}
+    if info:
+        meta.update(prompt=prompts.get("pose", ""), prompt_pintar=prompts.get("pintar"), juez={
+            "nota": info["nota"], "veredicto": info["veredicto"], "pasa": info["pasa"], "candidata": nombre,
+            "checks": info["checks"], "elegida_a_mano": True})
+    destino = _guardar_version(ep, cfg, fila, estilo, hecha, meta)
+    ep.usar(fila.id, destino.name)
+    return destino
+
+
+# --------------------------------------------------------------------------
+# Informe del juez y veredictos del creador
+# --------------------------------------------------------------------------
+def _guardar_informe(ep, fila: Fila, esc: Escena, rondas: list[dict], version: str, juez: dict) -> None:
+    ruta = carpeta_juez(ep) / f"{fila.id}.json"
+    d = leer_json(ruta) or {"id": fila.id, "tandas": []}
+    d.setdefault("tandas", []).append({
+        "fecha": ahora(), "version": version, "vista": esc.vista, "ejercicio": esc.ejercicio, "fase": esc.fase,
+        "zona": esc.zona, "musculo": esc.musculo.nombre if esc.musculo else "", "checks_pedidos": esc.checks,
+        "rondas": rondas, "elegida": juez["candidata"], "revision_manual": juez["revision_manual"], "nota": juez["nota"],
+    })
+    escribir_json(ruta, d)
+    escribir_informe_csv(ep)
+
+
+def tandas(ep) -> dict[str, dict]:
+    """{id: última tanda} de todas las escenas con informe."""
+    salida = {}
+    carpeta = carpeta_juez(ep)
+    if carpeta.is_dir():
+        for ruta in sorted(carpeta.glob("*.json")):
+            if ruta.name == "veredictos.json":
+                continue
+            d = leer_json(ruta)
+            if d.get("tandas"):
+                salida[d.get("id", ruta.stem)] = d["tandas"][-1]
+    return salida
+
+
+def veredictos(ep) -> dict:
+    return leer_json(carpeta_juez(ep) / "veredictos.json")
+
+
+def poner_veredicto(ep, archivo: str, veredicto: str) -> dict:
+    """El creador dice si una candidata es buena, regular o mala («» para quitarlo)."""
+    if veredicto not in ("buena", "regular", "mala", ""):
+        raise ValueError("El veredicto es buena, regular o mala.")
+    nombre = Path(archivo).name
+    juez = None
+    for t in tandas(ep).values():
+        for r in t.get("rondas", []):
+            for c in r.get("candidatas", []):
+                if c.get("archivo") == nombre:
+                    juez = c.get("veredicto")
+    if juez is None:
+        raise ValueError(f"{nombre} no está en ningún informe del juez.")
+    ruta = carpeta_juez(ep) / "veredictos.json"
+    d = leer_json(ruta)
+    if veredicto:
+        d[nombre] = {"humano": veredicto, "juez": juez, "fecha": ahora()}
+    else:
+        d.pop(nombre, None)
+    escribir_json(ruta, d)
+    escribir_informe_csv(ep)
+    return acuerdo(d)
+
+
+def acuerdo(v: dict) -> dict:
+    """Cuánto coincide el juez con el creador (en las candidatas que el creador ha marcado)."""
+    n = len(v)
+    iguales = sum(1 for x in v.values() if x.get("humano") == x.get("juez"))
+    # «buena o regular» frente a «mala»: lo que importa para elegir.
+    sirve = sum(1 for x in v.values() if (x.get("humano") == "mala") == (x.get("juez") == "mala"))
+    return {"marcadas": n, "iguales": iguales, "pct": round(100 * iguales / n) if n else None,
+            "pct_sirve": round(100 * sirve / n) if n else None}
+
+
+def informe(ep) -> dict:
+    """Lo que enseña la página del juez: por escena, su última tanda con todas las candidatas."""
+    v = veredictos(ep)
+    escenas = []
+    for id_, t in tandas(ep).items():
+        cands = []
+        for r in t.get("rondas", []):
+            for c in r.get("candidatas", []):
+                cands.append({**c, "prompts": r.get("prompts", {}), "elegida": c.get("archivo") == t.get("elegida"),
+                              "humano": (v.get(c.get("archivo")) or {}).get("humano", ""), "reescrito": r.get("reescrito", [])})
+        escenas.append({"id": id_, "fecha": t.get("fecha"), "version": t.get("version"), "vista": t.get("vista"),
+                        "ejercicio": t.get("ejercicio"), "fase": t.get("fase"), "musculo": t.get("musculo"), "zona": t.get("zona"),
+                        "checks_pedidos": t.get("checks_pedidos", {}), "revision_manual": t.get("revision_manual"),
+                        "nota": t.get("nota"), "rondas": len(t.get("rondas", [])), "candidatas": cands})
+    orden = {f.id: i for i, f in enumerate(ep.filas)}
+    escenas.sort(key=lambda e: orden.get(e["id"], 10**6))
+    return {"escenas": escenas, "acuerdo": acuerdo(v)}
+
+
+def escribir_informe_csv(ep) -> Path:
+    """juez/informe.csv: una línea por candidata (para analizarlo en Excel). Se rehace entero."""
+    v = veredictos(ep)
+    salida = io.StringIO()
+    w = csv.writer(salida, delimiter=";")
+    w.writerow(["id", "fecha", "ronda", "semilla", "candidata", "elegida", "nota", "veredicto_juez", "veredicto_creador",
+                "fallos", "prompt_pose", "prompt_pintar"])
+    for e in informe(ep)["escenas"]:
+        for c in e["candidatas"]:
+            fallos = "; ".join(f"{x['id']}: {x['motivo']}" for x in c.get("checks", []) if not x.get("ok"))
+            w.writerow([e["id"], e["fecha"], c.get("ronda"), c.get("semilla"), c.get("archivo"), "sí" if c["elegida"] else "",
+                        c.get("nota"), c.get("veredicto"), (v.get(c.get("archivo")) or {}).get("humano", ""), fallos,
+                        c["prompts"].get("pose", ""), c["prompts"].get("pintar") or ""])
+    ruta = carpeta_juez(ep) / "informe.csv"
+    escribir_seguro(ruta, ("﻿" + salida.getvalue()).encode("utf-8"))  # con BOM: Excel lo abre bien
+    return ruta
+
+
+# --------------------------------------------------------------------------
+# Plan del episodio (lo que enseña la web en Prompts y Revisión)
+# --------------------------------------------------------------------------
+def plan_ejercicios(ep, cfg: Config) -> list[dict]:
+    from .generar import _version  # mismo formato de versiones que los episodios de Gemini
+
+    estilo = cargar_estilo(ep.carpeta)
+    musculos = cargar_musculos(cfg.raiz / "musculos.toml")
+    checks_ep = checks_del_episodio(ep.carpeta)
+    base = base_de(cfg)
+    estado = ep.leer_estado()
+    ultimas = tandas(ep)
+    filas = []
+    for fila in ep.filas:
+        d = {
+            "id": fila.id, "seccion": fila.seccion, "modo": fila.modo, "fondo_hex": fila.fondo_hex, "seg": fila.seg,
+            "escena_en": fila.escena_en, "en_edicion": fila.en_edicion, "repite": fila.repite, "depende_de": None,
+            "generable": fila.es_generable, "prompt": "", "bloques": [], "referencias": [], "avisos": [], "instruccion": "",
+            "estado": "no_se_genera", "actual": None, "aprobada": None, "versiones": [], "prompt_cambiado": False,
+            "entorno": "", "es_entorno": False, "usan_entorno": [], "elementos": [], "es_elemento": False,
+            "es_referencia": False, "usan_elemento": [], "tipo_elemento": None, "espera_a": None, "esperas": [],
+            "cuenta": {}, "redo": False, "es_plano_escala": False, "plano_escala": "", "usan_plano": [],
+            "motor": "comfyui", "prompt_pintar": None, "vista": "", "ejercicio": fila.ejercicio, "fase": fila.fase,
+            "zona_roja": fila.zona_roja, "juez": None,
+        }
+        if fila.es_generable:
+            esc = escena_de(ep, cfg, estilo, musculos, fila, checks_ep, base)
+            p = prompts_de(esc, estilo)
+            d["prompt"], d["prompt_pintar"], d["vista"] = p["pose"], p["pintar"], esc.vista
+            d["avisos"] = esc.avisos
+            d["referencias"] = [esc.ref_personaje.name] + (
+                [f"{esc.biblioteca.name} (biblioteca de poses)"] if esc.biblioteca else
+                [f"{esc.ejercicio}_{esc.fase}.jpg (Free Exercise DB)"] if esc.ejercicio else [])
+            d["bloques"] = [f"vista: {esc.vista}"] + ([f"pose: {esc.ejercicio} ({'final' if esc.fase else 'inicio'})"
+                                                     + (" · de la biblioteca" if esc.biblioteca else "")] if esc.ejercicio else [])
+            d["pintado"] = p.get("pintado") or ("flux" if p["pintar"] else None)
+            d["bloques"] += [f"rojo: {esc.musculo.nombre if esc.musculo else 'zona escrita'}"
+                             + (" · lo pinta el programa" if p.get("pintado") == "puntos" else " · 2 pasadas" if p["pintar"] else "")
+                             ] if esc.zona else ["sin rojo"]
+            d["checks"] = esc.checks
+            d["versiones"] = [_version(x) for x in ep.versiones(fila.id)]
+            for v, x in zip(d["versiones"], ep.versiones(fila.id)):
+                meta = leer_json(registro_de(x))
+                v["juez"] = meta.get("juez")
+                v["prompt_pintar"] = meta.get("prompt_pintar")
+            actual = ep.actual(fila.id, estado)
+            aprobada = ep.aprobada(fila.id, estado)
+            d["actual"] = actual.name if actual else None
+            d["aprobada"] = aprobada.name if aprobada else None
+            d["redo"] = bool(not aprobada and ep.en_redo(fila.id, estado))
+            d["estado"] = "aprobada" if aprobada else "pendiente" if actual else "sin_imagen"
+            if actual is not None:
+                meta = leer_json(registro_de(actual))
+                d["juez"] = meta.get("juez")
+                if meta.get("tipo") == "nueva" and meta.get("prompt") and not meta.get("prompt_editado") and not meta.get("origen"):
+                    ahora_p = prompts_de(esc, estilo, meta.get("extra", ""))["pose"]
+                    d["prompt_cambiado"] = " ".join(ahora_p.split()) != " ".join(meta["prompt"].split()) and \
+                        not set(meta["prompt"].split()) >= set(ahora_p.split())  # una ronda reescrita no cuenta
+            t = ultimas.get(fila.id)
+            if t and d["juez"] is None:
+                d["juez"] = {"nota": t.get("nota"), "revision_manual": t.get("revision_manual")}
+        elif fila.modo == "solo_texto":
+            d["estado"] = "solo_texto"
+        elif fila.repite:
+            d["estado"] = "repetir"
+        filas.append(d)
+    return filas
+
+
+def estilo_para_la_web(ep, cfg: Config) -> dict:
+    """La pestaña Estilo de un episodio de ejercicios."""
+    e = cargar_estilo(ep.carpeta)
+    musculos = cargar_musculos(cfg.raiz / "musculos.toml")
+    return {
+        "ejercicios": True, "fecha": e.fecha, "canal": e.canal, "personaje": e.personaje, "estilo": e.estilo,
+        "referencias": [{"vista": v, "archivo": r.name, "existe": r.is_file()} for v, r in e.referencias.items()],
+        "plantillas": {"ejercicio": e.plantilla_ejercicio, "personaje": e.plantilla_personaje, "pintar": e.plantilla_pintar,
+                       "rojo_una_pasada": e.plantilla_rojo_una_pasada, "material": e.plantilla_material,
+                       "sin_material": e.plantilla_sin_material},
+        "generacion": {"ancho": e.ancho, "alto": e.alto, "pasos": e.pasos, "dos_pasadas": e.dos_pasadas, "pintado": e.pintado,
+                       "semillas": e.semillas, "rondas": e.rondas, "juez_visual": e.juez_visual},
+        "musculos": [{"clave": m.clave, "nombre": m.nombre, "vistas": sorted(m.zonas), "fuentes": m.fuentes} for m in musculos.values()],
+        "archivo": str(ep.carpeta / ARCHIVO_ESTILO),
+    }
+
+
+def minutos_por_escena(estilo: Estilo, con_rojo: bool) -> float:
+    """Estimación (medida el 16/11/2026): ~14 s por imagen y ~4 s por juicio, más los cambios de modelo."""
+    flux_pinta = con_rojo and estilo.dos_pasadas and estilo.pintado == "flux"
+    imagenes = estilo.semillas * (2 if flux_pinta else 1)
+    poses = estilo.semillas * 3 if con_rojo and estilo.dos_pasadas and not flux_pinta else 0  # DWPose y pintar: ~3 s
+    return round((imagenes * 14 + poses + (estilo.semillas * 4 if estilo.juez_visual else 0) + 20) / 60, 1)
+
+
+# --------------------------------------------------------------------------
+# Biblioteca de poses del canal (0.10.2)
+# --------------------------------------------------------------------------
+# Cada imagen que el creador aprueba de un ejercicio se guarda SIN el rojo (la pasada de la pose) en
+# biblioteca-poses/<canal>/<ejercicio>_<fase>_<vista>.png. La próxima vez que salga ese ejercicio, en esa fase
+# y esa vista, es la «image 2» en vez de la foto de Free Exercise DB: el modelo copia mucho mejor la pose, las
+# manos y las mancuernas de un dibujo de su mismo estilo que de una foto. La primera aprobada se queda; para
+# cambiarla, se borra el archivo (o se aprueba otra con «usar como pose de la biblioteca»).
+CARPETA_BIBLIOTECA = "biblioteca-poses"
+
+
+def _slug(texto: str) -> str:
+    s = "".join(c.lower() if c.isalnum() else "-" for c in (texto or "").strip())
+    while "--" in s:
+        s = s.replace("--", "-")
+    return s.strip("-") or "canal"
+
+
+def carpeta_biblioteca(cfg: Config, estilo: Estilo) -> Path:
+    return cfg.raiz / CARPETA_BIBLIOTECA / _slug(estilo.canal)
+
+
+def nombre_biblioteca(ejercicio: str, fase: int, vista: str) -> str:
+    return f"{ejercicio}_{int(fase)}_{vista}.png"
+
+
+def pose_de_biblioteca(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, vista: str) -> Path | None:
+    ruta = carpeta_biblioteca(cfg, estilo) / nombre_biblioteca(ejercicio, fase, vista)
+    return ruta if ruta.is_file() else None
+
+
+def _pose_sin_rojo(ep, version: Path) -> Path | None:
+    """La imagen de la pose (sin rojo) de una versión: la candidata «…_pose.png» de la que salió o, si la
+    escena no lleva rojo, la propia versión."""
+    meta = leer_json(registro_de(version))
+    pose_manos = (meta.get("manos") or {}).get("pose")
+    if pose_manos and (ep.carpeta / "imagenes" / "candidatas" / pose_manos).is_file():
+        return ep.carpeta / "imagenes" / "candidatas" / pose_manos  # con las manos rehechas (0.10.3)
+    cand = ((meta.get("juez") or {}).get("candidata") or "")
+    if not cand and str(meta.get("origen", "")).startswith("candidata:"):
+        cand = str(meta["origen"]).split(":", 1)[1]
+    if cand:
+        pose = ep.carpeta / "imagenes" / "candidatas" / cand.replace("_rojo.png", "_pose.png")
+        if pose.is_file():
+            return pose
+        if not cand.endswith("_rojo.png"):
+            directa = ep.carpeta / "imagenes" / "candidatas" / cand
+            if directa.is_file():
+                return directa
+    if not meta.get("zona_roja") and not meta.get("prompt_pintar") and not meta.get("pintado"):
+        return version
+    return None
+
+
+def guardar_en_biblioteca(ep, cfg: Config, id_: str, sustituir: bool = False) -> dict:
+    """Guarda en la biblioteca del canal la pose de la versión aprobada (o en uso) de la escena.
+    Devuelve {"guardada": nombre | None, "motivo": texto}."""
+    fila = ep.fila(id_)
+    if not fila.ejercicio:
+        return {"guardada": None, "motivo": "la escena no es de un ejercicio de Free Exercise DB"}
+    estilo = cargar_estilo(ep.carpeta)
+    esc = escena_de(ep, cfg, estilo, cargar_musculos(cfg.raiz / "musculos.toml"), fila)
+    destino = carpeta_biblioteca(cfg, estilo) / nombre_biblioteca(esc.ejercicio, esc.fase, esc.vista)
+    if destino.is_file() and not sustituir:
+        return {"guardada": None, "motivo": f"ya hay una pose en la biblioteca: {destino.name}"}
+    estado = ep.leer_estado()
+    version = ep.aprobada(fila.id, estado) or ep.actual(fila.id, estado)
+    if version is None:
+        return {"guardada": None, "motivo": "la escena no tiene imagen"}
+    pose = _pose_sin_rojo(ep, version)
+    if pose is None:
+        return {"guardada": None, "motivo": "no encuentro la imagen sin rojo de esta versión"}
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    escribir_seguro(destino, pose.read_bytes())
+    escribir_json(registro_de(destino), {"ejercicio": esc.ejercicio, "fase": esc.fase, "vista": esc.vista,
+                                         "episodio": ep.nombre, "escena": fila.id, "version": version.name,
+                                         "origen": pose.name, "fecha": ahora()})
+    return {"guardada": destino.name, "motivo": "guardada en la biblioteca de poses"}
+

@@ -34,6 +34,7 @@ from .prompts import ErrorBloques, cargar
 _RE_NOMBRE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\- ]{0,40}$")
 ARCHIVO_DATOS = "episodio.json"
 ARCHIVO_BLOQUES = "bloques-prompt.toml"
+ARCHIVO_ESTILO_EJERCICIOS = "estilo-ejercicios.toml"  # canales de ejercicios con ComfyUI (0.10)
 CANAL_ANTIGUO = "21 Days In"  # el de los episodios de antes de la 0.7
 # Hasta la 0.6, las referencias y los bloques eran comunes a toda la web. Cuando existe
 # esta marca, ya se copiaron a cada episodio y no se vuelve a hacer.
@@ -93,6 +94,15 @@ class Episodio:
     @property
     def tiene_estilo(self) -> bool:
         return tiene_estilo(self.carpeta)
+
+    @property
+    def es_ejercicios(self) -> bool:
+        """Canal de ejercicios: se genera con ComfyUI, gratis (0.10)."""
+        return es_ejercicios(self.carpeta)
+
+    @property
+    def motor(self) -> str:
+        return "comfyui" if self.es_ejercicios else "gemini"
 
     @property
     def datos(self) -> dict:
@@ -210,7 +220,11 @@ def leer_datos(carpeta: Path) -> dict:
 
 
 def tiene_estilo(carpeta: Path) -> bool:
-    return (carpeta / ARCHIVO_BLOQUES).is_file()
+    return (carpeta / ARCHIVO_BLOQUES).is_file() or (carpeta / ARCHIVO_ESTILO_EJERCICIOS).is_file()
+
+
+def es_ejercicios(carpeta: Path) -> bool:
+    return (carpeta / ARCHIVO_ESTILO_EJERCICIOS).is_file()
 
 
 def _copiar_refs(origen: Path, destino: Path) -> None:
@@ -227,7 +241,9 @@ def copiar_estilo(origen: Path, destino: Path) -> None:
         raise ValueError(f"{destino.name} ya tiene estilo: no lo sustituyo.")
     if (origen / "refs").is_dir():
         _copiar_refs(origen / "refs", destino / "refs")
-    shutil.copy2(origen / ARCHIVO_BLOQUES, destino / ARCHIVO_BLOQUES)
+    for archivo in (ARCHIVO_BLOQUES, ARCHIVO_ESTILO_EJERCICIOS):
+        if (origen / archivo).is_file():
+            shutil.copy2(origen / archivo, destino / archivo)
 
 
 def migrar_estilo_por_episodio(cfg: Config) -> list[str]:
@@ -289,7 +305,7 @@ def _con_planos_de_escala(filas: list[Fila], carpeta: Path) -> list[Fila]:
     lleva su plano de escala detrás (E01-L03 → E01-L03-E) y sus escenas con Gus lo citan. Los
     episodios con bloques anteriores siguen igual. El salón y los demás entornos fijos no lo llevan."""
     try:
-        b = cargar(carpeta / ARCHIVO_BLOQUES) if tiene_estilo(carpeta) else None
+        b = cargar(carpeta / ARCHIVO_BLOQUES) if (carpeta / ARCHIVO_BLOQUES).is_file() else None
     except ErrorBloques:
         return filas  # el error ya lo enseña la página del episodio
     if b is None or "plano_escala" not in b.bloques:

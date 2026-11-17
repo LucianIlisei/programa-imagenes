@@ -31,6 +31,7 @@ class Config:
     reintentos: int = 5
     puerto: int = 8765
     moneda: str = "EUR"  # «EUR» (con el cambio del BCE) o «USD»
+    comfy_url: str = "http://127.0.0.1:8188"  # ComfyUI, para los canales de ejercicios (0.10)
     rutas: dict = field(default_factory=dict)
 
     # --- rutas resueltas -------------------------------------------------
@@ -130,6 +131,8 @@ class Config:
             errores.append("Falta el modelo.")
         if self.moneda not in ("EUR", "USD"):
             errores.append("Moneda no válida: EUR o USD.")
+        if not str(self.comfy_url).startswith(("http://127.0.0.1", "http://localhost", "http://[::1]")):
+            errores.append("La dirección de ComfyUI tiene que ser de este ordenador (http://127.0.0.1:…).")
         return errores
 
 
@@ -195,6 +198,9 @@ def guardar_config(cfg: Config) -> Path:
         "",
         '# Moneda de los precios en la web: "EUR" (cambio diario del BCE) o "USD".',
         f"moneda = {_toml(cfg.moneda)}",
+        "",
+        "# ComfyUI (canales de ejercicios, gratis): Comfy Desktop suele usar el 8188 o el 8000.",
+        f"comfy_url = {_toml(cfg.comfy_url)}",
     ]
     if cfg.rutas:
         lineas += ["", "[rutas]"] + [f"{k} = {_toml(v)}" for k, v in cfg.rutas.items()]

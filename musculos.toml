@@ -1,0 +1,117 @@
+# Zonas rojas de los canales de ejercicios (Imágenes-Lucian 0.10).
+#
+# Cada músculo dice, para cada vista, QUÉ zona se pinta de rojo, descrita por su FORMA y su POSICIÓN
+# (el modelo de 4B no sabe qué es «el trapecio»). Conviene decir también lo que se queda azul.
+# El CSV de escenas cita el músculo por su clave (columna zona_roja) y la vista (columna vista).
+#
+#   nombre    = cómo se llama (lo ve el creador; nunca va al prompt)
+#   frontal / lateral / espalda / tres_cuartos = la zona en inglés (va al prompt de la segunda pasada)
+#   manchas   = cuántas manchas rojas separadas se esperan en cada vista (el juez de píxeles las cuenta)
+#   rojo_max  = qué parte del personaje, como mucho, puede ser roja (0.06 = 6 %)
+#   fuentes   = de dónde sale que ese ejercicio trabaja ese músculo (estudios EMG)
+#
+# Lo prueba el juez: si una zona sale mal a menudo, cámbiala aquí (y apunta por qué).
+
+[deltoides_lateral]
+nombre = "deltoides lateral (medio)"
+frontal = "the small rounded muscle on the very top outer corner of each shoulder (the deltoid cap where the arm meets the torso). The upper arms, biceps, triceps, elbows, forearms, chest and neck stay blue"
+espalda = "the small rounded muscle on the very top outer corner of each shoulder, seen from behind. The upper arms, the back and the neck stay blue"
+lateral = "the small rounded muscle on the top of the shoulder that faces the viewer. The upper arm, the chest and the neck stay blue"
+tres_cuartos = "the small rounded muscle on the very top outer corner of each shoulder (the deltoid cap where the arm meets the torso). The upper arms, chest and neck stay blue"
+manchas = { frontal = 2, espalda = 2, lateral = 1, tres_cuartos = 2 }
+rojo_max = 0.07
+fuentes = ["Coratella et al. 2020, IJERPH 17(17):6015 (PMC7503819)", "Campos et al. 2020, J Hum Kinet, doi 10.2478/hukin-2020-0033"]
+
+[deltoides_anterior]
+nombre = "deltoides anterior (frontal)"
+frontal = "the small rounded muscle on the front of each shoulder, just above the armpit where the arm meets the chest. The upper arms, chest and neck stay blue"
+lateral = "the small rounded muscle on the front of the shoulder that faces the viewer, where the arm meets the chest. The upper arm and the chest stay blue"
+tres_cuartos = "the small rounded muscle on the front of each shoulder, where the arm meets the chest. The upper arms and the chest stay blue"
+manchas = { frontal = 2, lateral = 1, tres_cuartos = 2 }
+rojo_max = 0.07
+fuentes = ["Coratella et al. 2020, IJERPH 17(17):6015 (PMC7503819): la elevación frontal activa sobre todo el deltoides anterior", "Luczak et al. 2013, J Sports Med 2013:612650 (PMC4590897): el press de hombro activa más el deltoides anterior que el press inclinado y el de banca"]
+
+[deltoides_posterior]
+nombre = "deltoides posterior"
+espalda = "the small rounded muscle on the back of each shoulder, at the top outer corner of the back where the arm joins it. The upper arms and the middle of the back stay blue"
+manchas = { espalda = 2 }
+rojo_max = 0.07
+
+[trapecio_superior]
+nombre = "trapecio superior"
+espalda = "a diamond shape from the base of the skull down to the middle of the back between the shoulder blades, reaching the top of both shoulders. The lower back, the arms and the sides of the back stay blue"
+frontal = "the sloping muscle between the neck and the top of each shoulder (the slope from the neck to the shoulder). The chest, the shoulders' outer corners and the arms stay blue"
+tres_cuartos = "the sloping muscle between the neck and the top of each shoulder. The chest and the arms stay blue"
+manchas = { espalda = 1, frontal = 2, tres_cuartos = 2 }
+rojo_max = 0.10
+fuentes = ["Coratella et al. 2020: la elevación lateral con rotación interna activa más el trapecio superior", "Ekstrom et al. 2003, JOSPT 33(5):247-58: el encogimiento de hombros, el mayor EMG del trapecio superior"]
+
+[cuadriceps]
+# Sentadilla profunda: mejor «lateral». De frente, los shorts tapan los muslos y el rojo sale como una franja en el
+# borde de los shorts (bg01, 16/11/2026).
+nombre = "cuádriceps"
+frontal = "the front of both thighs, between the bottom edge of the shorts and the kneecaps. The shorts stay dark gray; the knees, shins and feet stay blue"
+tres_cuartos = "the front of both thighs, between the bottom edge of the shorts and the kneecaps. The shorts stay dark gray; the knees, shins and feet stay blue"
+lateral = "the front of the thigh that faces the viewer, between the bottom edge of the shorts and the kneecap. The shorts stay dark gray; the knee, shin and foot stay blue"
+manchas = { frontal = 2, tres_cuartos = 2, lateral = 1 }
+rojo_max = 0.10
+fuentes = ["Hammond et al. 2016, J Fitness Research 5(3):57-67: el vasto medial oblicuo, la mayor actividad EMG en la sentadilla trasera", "Isokinetics and Exercise Science 2021 (IES-210125): sin diferencias de EMG en vasto medial y lateral entre sentadilla y zancada"]
+
+[isquiotibiales]
+nombre = "isquiotibiales"
+espalda = "the back of both thighs, between the bottom edge of the shorts and the backs of the knees. The shorts stay dark gray; the calves stay blue"
+lateral = "the back of the thigh, between the bottom edge of the shorts and the back of the knee. The shorts stay dark gray; the calf stays blue"
+manchas = { espalda = 2, lateral = 1 }
+rojo_max = 0.10
+fuentes = ["Coratella et al. 2022, IJERPH 19(3):1903 (PMC8835508): peso muerto rumano y con piernas rígidas, cadena posterior"]
+
+[gluteos]
+nombre = "glúteos"
+espalda = "the two rounded buttock muscles, drawn as red on the shorts' seat area only. The rest of the shorts stays dark gray and the legs stay blue"
+lateral = "the rounded buttock muscle at the back of the hips, red on the seat of the shorts only. The rest of the shorts stays dark gray"
+manchas = { espalda = 2, lateral = 1 }
+rojo_max = 0.10
+
+[pectoral]
+nombre = "pectoral mayor"
+frontal = "the two large flat chest muscles, from the collarbones to the bottom of the chest. The shoulders, arms and abs stay blue"
+tres_cuartos = "the two large flat chest muscles, from the collarbones to the bottom of the chest. The shoulders, arms and abs stay blue"
+manchas = { frontal = 2, tres_cuartos = 2 }
+rojo_max = 0.12
+
+[biceps]
+nombre = "bíceps"
+frontal = "the front of both upper arms, between the shoulder and the elbow. The shoulders, forearms and chest stay blue"
+lateral = "the front of the upper arm that faces the viewer, between the shoulder and the elbow. The shoulder and forearm stay blue"
+tres_cuartos = "the front of both upper arms, between the shoulder and the elbow. The shoulders, forearms and chest stay blue"
+manchas = { frontal = 2, lateral = 1, tres_cuartos = 2 }
+rojo_max = 0.10
+fuentes = ["Marcolin et al. 2018, PeerJ 6:e5165: curl con mancuernas y con barra, bíceps braquial", "Parpa et al. 2025, Muscles 4(4):45"]
+
+[triceps]
+nombre = "tríceps"
+espalda = "the back of both upper arms, between the shoulder and the elbow. The shoulders, forearms and back stay blue"
+lateral = "the back of the upper arm, between the shoulder and the elbow. The shoulder and forearm stay blue"
+manchas = { espalda = 2, lateral = 1 }
+rojo_max = 0.08
+
+[dorsal]
+nombre = "dorsal ancho"
+espalda = "the two wide wing-shaped muscles on the sides of the back, from under the armpits down to the waist. The spine area, the shoulders and the arms stay blue"
+manchas = { espalda = 2 }
+rojo_max = 0.14
+
+[abdominales]
+nombre = "recto abdominal"
+frontal = "the abs, the six-pack area between the bottom of the chest and the waistband of the shorts. The chest and the sides stay blue"
+tres_cuartos = "the abs, the six-pack area between the bottom of the chest and the waistband of the shorts. The chest and the sides stay blue"
+manchas = { frontal = 1, tres_cuartos = 1 }
+rojo_max = 0.08
+
+[gemelos]
+nombre = "gemelos"
+espalda = "the back of both lower legs, the calf muscles between the knees and the ankles. The thighs and feet stay blue"
+lateral = "the back of the lower leg, the calf muscle between the knee and the ankle. The thigh and the foot stay blue"
+manchas = { espalda = 2, lateral = 1 }
+rojo_max = 0.12  # pintado con los puntos del cuerpo: el gemelo entero, de la corva a media pierna (16/11/2026)
+fuentes = ["Avancini et al. 2015, PLoS ONE (PMC4441502): con la rodilla doblada, el EMG del gemelo es unas 5 veces menor que con la rodilla estirada"]

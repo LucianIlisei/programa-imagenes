@@ -75,6 +75,38 @@ Google hace las mismas imágenes, con el mismo modelo y las mismas referencias, 
 - **Storyboard** (botón en Revisión): una escena cada vez, en orden (primero los elementos del episodio y luego la historia; los entornos no salen, se aprueban en la cuadrícula). La imagen en grande y debajo su frase del guion. Botones: **Aprobar**, **Editar**, **Regenerar**, **Editar el prompt** y **Subir imagen**. Al aprobar pasa a la siguiente por revisar. Las que aún esperan a un entorno o elemento también salen, con lo que les falta. Teclas: ← → para moverte y A para aprobar. Abajo, la tira con todas las escenas (verde = aprobada, ámbar = en la redo list).
 - **Redo list**: las que has editado, regenerado, con el prompt cambiado o sustituidas, desde el storyboard o desde cualquier otro sitio. Desde ahí las vuelves a editar, regenerar o cambiar el prompt, o las apruebas; al aprobarlas salen de la lista. Pulsa la imagen para verla en grande con su historial.
 
+## Canales de ejercicios (ComfyUI, gratis) — desde la 0.10
+
+Para canales como el del personaje azul: cada imagen es el personaje haciendo un ejercicio, con el músculo que trabaja en rojo. Se genera **en tu ordenador con ComfyUI, gratis**, y un **juez** elige la mejor de varias candidatas.
+
+**Antes de empezar:** abre ComfyUI (Comfy Desktop) y espera a ver el lienzo. Déjalo abierto mientras se genera. Si usa otro puerto, cámbialo en **Ajustes → ComfyUI**.
+
+1. **El guion → el CSV.** Pásale el guion al chat de claude.ai: te devuelve `escenas-epNN.csv` (y, si hace falta, `checks-epNN.json`). Además de las columnas de siempre, lleva:
+   - `vista`: `frontal`, `lateral`, `espalda` o `tres_cuartos` (qué imagen del personaje se adjunta);
+   - `ejercicio`: el id de Free Exercise DB (por ejemplo `Side_Lateral_Raise`), de donde sale la pose; vacío = la pose solo por el texto;
+   - `fase`: `0` (posición inicial) o `1` (final);
+   - `zona_roja`: el músculo, con su clave de `musculos.toml` (por ejemplo `deltoides_lateral`); vacío = sin rojo;
+   - `posicion`: `left`, `center` o `right` (dónde va el personaje, para dejar hueco al texto).
+   Modos: `ejercicio` (con foto de la base) y `personaje` (sin foto).
+2. **Añadir episodio** y, en «Estilo», elige **Canal de ejercicios: Blue Gains (ComfyUI, gratis)**. Copia al episodio el estilo del canal: las 4 vistas del personaje y sus prompts.
+3. **Prompts:** verás el prompt de la pose y, debajo, el de la segunda pasada (la que pinta el músculo). Arriba, cuántas escenas y cuánto tardará. Pulsa **Generar**.
+4. **Lo que pasa en cada escena:** 4 candidatas con la pose (sin rojo); en cada una, el detector de poses de ComfyUI (DWPose) encuentra hombros, codos, rodillas y tobillos, y **el programa pinta el músculo** sobre la piel azul (nunca los shorts, las manos ni las pesas); con esos mismos puntos mide si las manos están a la altura pedida y si los brazos están rectos; el juez de píxeles (rojo, posición, fondo) y el juez visual (Qwen3-VL: la pose, el lado del brazo, la palma, si el rojo cae en su sitio). Se queda la de más nota que pasa todo lo importante. Si no pasa ninguna, reescribe el prompt con lo que ha fallado y lo intenta otra vez (hasta 3 rondas). Si aun así no hay ninguna buena, deja la de más nota y la escena va a la **Redo list** para que la mires.
+5. **Revisión:** como siempre, apruebas cada imagen (o la corriges, la regeneras o subes otra). Cada imagen lleva la nota del juez.
+6. **Juez** (pestaña del episodio, donde estaba el Laboratorio): todas las candidatas de cada escena, con su nota y cada comprobación (❌ importante, ⚠️ aviso). Puedes **usar otra candidata** y marcar cada una como **buena, regular o mala**: con eso se mide cuánto acierta el juez (arriba, en %). Todo queda en `episodios\epNN\juez\` (`informe.csv` se abre con Excel).
+7. **Exportar**, igual que siempre.
+
+**Biblioteca de poses (desde la 0.10.2):** cuando apruebas una imagen de un ejercicio, su pose (sin el rojo) se guarda en `biblioteca-poses\<canal>\` con el nombre del ejercicio, la fase y la vista (por ejemplo `Side_Lateral_Raise_1_frontal.png`). La próxima vez que salga ese ejercicio en esa vista, el modelo copia la pose de ese dibujo en vez de la foto de Free Exercise DB, y sale mucho mejor: brazos, manos y mancuernas. Se queda la primera que apruebas; para cambiarla, en el visor de la imagen pulsa **Usar como pose de la biblioteca** (o borra el archivo).
+
+**Pasada de manos (desde la 0.10.3):** si el ejercicio lleva material (de momento, mancuernas) y en `biblioteca-poses\<canal>\manos\` hay una mano para ese material (`dumbbell.png`), al terminar cada escena el programa rehace las dos manos de la imagen elegida mirando esa mano: el puño cerrado en el mango y una pesa a cada lado. Tarda unos 15 segundos por mano. Para las escenas de espaldas usa `dumbbell_espalda.png` (el dorso de la mano y la mancuerna colgando, vista desde atrás); si no existe, usa la general. Vale lo mismo para cualquier vista: `dumbbell_<vista>.png`. La mano de referencia es un primer plano del personaje con el antebrazo entrando recto desde abajo o desde arriba (colgando); si la cambias, el programa vuelve a medirla solo. Para no hacerla, pon `pasada_manos = false` en `[generacion]` del `estilo-ejercicios.toml`.
+
+Qué se puede cambiar (con el Bloc de notas):
+- `episodios\epNN\estilo-ejercicios.toml`: el personaje, las plantillas de los prompts, cuántas candidatas por escena (`semillas`), cuántas rondas, y si se pinta en dos pasadas.
+- `musculos.toml` (carpeta del programa): la zona roja de cada músculo en cada vista. Se describe por su **forma y posición** y diciendo lo que se queda azul (el modelo no sabe qué es «el trapecio»).
+- `juez-reglas.toml`: las frases con las que el juez reescribe el prompt según lo que falle.
+- Un **canal nuevo** con el mismo estilo y otro personaje: copia `estiloslue-gains` con otro nombre, cambia las 4 imágenes de `refs\` y el bloque `personaje` (y `canal`). Sale solo en «Añadir episodio».
+
+Lo que necesita ComfyUI (ya instalado el 16/11/2026): `flux-2-klein-4b.safetensors`, `qwen_3_4b.safetensors`, `flux2-vae.safetensors`; para el juez, `qwen3vl_4b_fp8_scaled.safetensors`; y, para pintar el músculo, el paquete de nodos **comfyui_controlnet_aux** (DWPose; sus modelos se bajan solos la primera vez).
+
 ## Las otras páginas
 
 - **Imágenes** (el estudio, común a todos los episodios): para crear o editar imágenes con libertad, como en Higgsfield. El prompt se envía tal cual, sin las reglas de ningún episodio, salvo que marques «Añadir el estilo de» y elijas el episodio.

@@ -329,6 +329,29 @@ def comprobar(ruta_o_imagen, checks: dict | None = None, c: dict = CALIB) -> dic
     }
 
 
+def calibrar(ref: str | Path | Image.Image, c: dict = CALIB, margen: int = 17) -> dict:
+    """La calibración para un personaje de OTRO color (0.10): busca en su referencia el tono más
+    frecuente de lo saturado (sin el rojo de los músculos ni el fondo) y pone el rango «azul» alrededor.
+    Con la referencia azul da ≈ el rango de CALIB. Si no encuentra color, devuelve CALIB tal cual."""
+    im = ref if isinstance(ref, Image.Image) else Image.open(ref)
+    with im:
+        rgb = im.convert("RGB")
+        ancho = min(c["ancho_trabajo"], rgb.width)
+        peq = rgb.resize((ancho, max(1, round(rgb.height * ancho / rgb.width))), Image.BOX)
+    hh, ss, vv = (b.tobytes() for b in peq.convert("HSV").split())
+    hist = [0] * 256
+    for h, s, v in zip(hh, ss, vv):
+        if s > c["azul_s_min"] and v > c["azul_v_min"] and c["rojo_h_bajo"] < h < c["rojo_h_alto"]:
+            hist[h] += 1
+    total = sum(hist)
+    if total < 200:
+        return dict(c)
+    suave = [sum(hist[(i + d) % 256] for d in range(-4, 5)) for i in range(256)]
+    pico = max(range(256), key=lambda i: suave[i])
+    lo, hi = max(c["rojo_h_bajo"] + 1, pico - margen), min(c["rojo_h_alto"] - 1, pico + margen)
+    return {**c, "azul_h": (lo, hi), "calibrado_con_pico": pico}
+
+
 def veredicto(checks: list[dict]) -> str:
     """«mala» si falla algo crítico, «regular» si falla algo que no lo es y «buena» si pasa todo."""
     if not all(r["ok"] for r in checks if r["critico"]):

@@ -693,6 +693,9 @@ def _avisos_de_continuidad(fila: Fila, b: Bloques, con_fernando: set[str]) -> li
 
 
 def plan(ep: Episodio, cfg: Config) -> list[dict]:
+    if ep.es_ejercicios:  # canal de ejercicios (ComfyUI, 0.10)
+        from .canal_ejercicios import plan_ejercicios
+        return plan_ejercicios(ep, cfg)
     b = bloques_de(cfg)
     estado = ep.leer_estado()
     usan: dict[str, list[str]] = {}
@@ -773,14 +776,18 @@ def estados_de(ep: Episodio, cfg: Config) -> list[dict]:
     """Solo el estado de cada fila (lo que necesita la lista de episodios), sin montar los
     prompts como plan(): así la lista no tarda más por tener más episodios o más escenas.
     Avisa de los mismos fallos del estilo que plan()."""
-    bloques_de(cfg)
+    if ep.es_ejercicios:  # canal de ejercicios (ComfyUI): sin bloques ni Gus
+        from .canal_ejercicios import cargar_estilo
+        cargar_estilo(ep.carpeta)
+    else:
+        bloques_de(cfg)
     estado = ep.leer_estado()
     filas = []
     for fila in ep.filas:
         if not fila.es_generable:
             filas.append({"generable": False, "estado": "no_se_genera", "redo": False})
             continue
-        if not existe(cfg.gus_maestra):
+        if not ep.es_ejercicios and not existe(cfg.gus_maestra):
             raise ErrorFatal(f"Falta la imagen maestra de Gus: {cfg.gus_maestra}")
         aprobada = ep.aprobada(fila.id, estado)
         if aprobada:

@@ -16,8 +16,12 @@ episodios/.papelera/
 refs/**/.miniaturas/
 episodios/*/refs/**/.miniaturas/
 pruebas/
+ejercicios/
+episodios/*/juez/
+estilos/**/.miniaturas/
 estudio/
 cambio.json
 ajuste-gasto.json
 plantilla-clave.txt
 diagnostico.txt
+biblioteca-poses/
