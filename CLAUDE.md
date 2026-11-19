@@ -1,6 +1,6 @@
 # Programa de imágenes — 21 Days In
 
-Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.10.9** (`programa/__init__.py`). Desde la 0.10 hace también **canales de ejercicios** (el primero, Blue Gains), gratis en local con ComfyUI.
+Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.10.10** (`programa/__init__.py`). Desde la 0.10 hace también **canales de ejercicios** (el primero, Blue Gains), gratis en local con ComfyUI.
 
 ## Cómo trabajar con el creador
 
@@ -27,7 +27,7 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 - Abrir el programa: doble clic en `imagenes.bat` (instala `.venv` la primera vez y abre http://127.0.0.1:8765). La ventana negra tiene que quedarse abierta.
 - **Cambios en `galeria.html`:** basta con F5 en el navegador, porque la página se lee en cada petición.
 - **Cambios en Python:** hay que cerrar la ventana negra y abrir otra vez `imagenes.bat`. Una versión nueva cierra sola la anterior.
-- Pruebas (sin gastar; hoy son 222, las de los canales de ejercicios en `tests/test_ejercicios.py`, `tests/test_pintar.py` y `tests/test_manos.py`, las del juez de píxeles en `tests/test_juez.py` (con las 6 imágenes de `tests/fixtures/juez/`), las de los lotes en `tests/test_lotes.py`, las del plano de escala en `tests/test_plano_escala.py`, las de borrar en `tests/test_borrar_episodio.py` y las de rapidez en `tests/test_rapidez.py`; `entorno()` de `test_programa.py` usa por defecto bloques sin plano de escala, como el ep. 1): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
+- Pruebas (sin gastar; hoy son 223, las de los canales de ejercicios en `tests/test_ejercicios.py`, `tests/test_pintar.py` y `tests/test_manos.py`, las del juez de píxeles en `tests/test_juez.py` (con las 6 imágenes de `tests/fixtures/juez/`), las de los lotes en `tests/test_lotes.py`, las del plano de escala en `tests/test_plano_escala.py`, las de borrar en `tests/test_borrar_episodio.py` y las de rapidez en `tests/test_rapidez.py`; `entorno()` de `test_programa.py` usa por defecto bloques sin plano de escala, como el ep. 1): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
 - JavaScript: si hay Node, saca los `<script>` de `galeria.html` a un archivo y pásale `node --check`.
 - Probar la web a mano sin gastar: `.venv\Scripts\python herramientas\demo_sin_gastar.py`. Trabaja sobre una copia de los datos en `%TEMP%`, usa el puerto 8799 y un Gemini falso, que también finge los lotes (terminan en unos 40 s). Con `--no-abrir` no abre el navegador del creador; en `.claude/launch.json` está como «demo-sin-gastar», para el navegador integrado. Para que el navegador lea el HTML nuevo, recarga de verdad (cambiar solo el `#` no recarga).
 - Si algo falla al arrancar: `diagnostico.bat`, que escribe `diagnostico.txt`.
@@ -81,7 +81,8 @@ programa/
                        rehacen) → pasada de manos (generar_escena_ejercicio; semillas por tanda; mano de la
                        biblioteca por ejercicio, mano_de_biblioteca); «image 2» de la colección si no hay pose en
                        la biblioteca (referencia_de_coleccion, 0.10.6: «exacta», «suelta» o «parecida»); el material según
-                       el ejercicio (aspecto_material, 0.10.7); sin pintar con pintar_musculo = false; una imagen concreta
+                       el ejercicio (aspecto_material, 0.10.7); sin pintar con pintar_musculo = false; candidatas una a una
+                       con una_a_una = true (0.10.10, la primera con 100 se queda); una imagen concreta
                        de la colección por escena ("referencia" en los checks, referencia_elegida, 0.10.8);
                        corregir, usar una candidata, informe del juez (juez/<id>.json, informe.csv) y
                        veredictos del creador; plan_ejercicios() da las filas a la web como plan()

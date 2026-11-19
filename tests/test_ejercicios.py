@@ -997,6 +997,44 @@ class PruebaBucle(unittest.TestCase):
         self.assertTrue(any("no_existe.png" in a for a in falta.avisos))
         self.assertEqual(falta.coleccion.name, "Side_Lateral_Raise_frontal_fin__BG 1_lat.png")  # la que toca
 
+    def test_una_a_una(self):
+        """0.10.10: con una_a_una, se dibuja una candidata cada vez y la primera con un 100 se queda."""
+        estilo = ce.cargar_estilo(self.ep.carpeta)
+        self.assertFalse(estilo.una_a_una)
+        estilo.una_a_una = True
+        primera = ce.semillas("E09-001", 1, 4, 1)[0]
+
+        class ComfyUna(ComfyFalso):
+            """La primera candidata sale de lado (un aviso: no llega a 100); las demás, bien."""
+            def preguntar_varias(self, imagenes, preguntas, max_tokens=500):
+                self.preguntas += list(zip(imagenes, preguntas))
+                res = []
+                for im, pr in zip(imagenes, preguntas):
+                    r = self.respuesta(pr)
+                    if f"_s{primera}_" in im:
+                        r = {**r, "view": "side"}
+                    res.append("```json\n" + json.dumps(r) + "\n```")
+                return res
+
+        c = ComfyUna()
+        avisos = []
+        ruta = ce.generar_escena_ejercicio(self.ep, self.cfg, c, "E09-001", aviso=avisos.append, estilo=estilo)
+        self.assertEqual(len(c.pedidos), 2)  # la 1.ª (92) y la 2.ª (100); la 3.ª y la 4.ª no se dibujan
+        cands = ce.tandas(self.ep)["E09-001"]["rondas"][0]["candidatas"]
+        self.assertEqual([x["nota"] < 100 for x in cands], [True, False])
+        self.assertTrue(any("candidata 2 saca 100" in a for a in avisos))
+        meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["juez"]["candidata"], cands[1]["archivo"])
+        # sin la opción, las 4 de golpe
+        c2 = ComfyUna()
+        estilo.una_a_una = False
+        ce.generar_escena_ejercicio(self.ep, self.cfg, c2, "E09-001", aviso=lambda *_: None, estilo=estilo)
+        self.assertEqual(len(c2.pedidos), 4)
+        (self.ep.carpeta / ce.ARCHIVO_ESTILO).write_text(
+            (self.ep.carpeta / ce.ARCHIVO_ESTILO).read_text(encoding="utf-8").replace(
+                "[generacion]", "[generacion]\nuna_a_una = true"), encoding="utf-8")
+        self.assertTrue(ce.cargar_estilo(self.ep.carpeta).una_a_una)
+
     def test_regenerar_no_pisa_las_candidatas(self):
         """Cada tanda tiene sus semillas: regenerar da otras candidatas y no sobrescribe las de antes."""
         cand = self.ep.imagenes / "candidatas"

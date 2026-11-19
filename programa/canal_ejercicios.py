@@ -169,6 +169,9 @@ class Estilo:
     # pintar_musculo = false (0.10.7, el creador: «a partir de ahora dame sin pintados»): no se pinta el músculo y
     # el juez exige que no haya nada rojo (así caen también las que copian el rojo de la referencia)
     pintar_musculo: bool = True
+    # una_a_una = true (0.10.10): dibuja una candidata, la juzga y, si saca 100, se queda con ella sin dibujar más; si
+    # no, la siguiente (hasta «semillas»). Más rápido cuando sale bien a la primera; cada vuelta cambia de modelo
+    una_a_una: bool = False
     plantilla_coleccion_suelta: str = ""  # vacía = COLECCION_SUELTA_POR_DEFECTO
     plantilla_coleccion_parecida: str = ""  # vacía = COLECCION_PARECIDA_POR_DEFECTO
 
@@ -218,6 +221,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         mirar_manos=bool(gen.get("mirar_manos", True)),
         usar_coleccion=bool(gen.get("usar_coleccion", True)),
         pintar_musculo=bool(gen.get("pintar_musculo", True)),
+        una_a_una=bool(gen.get("una_a_una", False)),
         coleccion=str(gen.get("coleccion", "")).strip(),
         plantilla_coleccion_suelta=" ".join(str(pl.get("coleccion_suelta") or COLECCION_SUELTA_POR_DEFECTO).split()),
         plantilla_coleccion_parecida=" ".join(str(pl.get("coleccion_parecida") or COLECCION_PARECIDA_POR_DEFECTO).split()),
@@ -876,29 +880,45 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             aviso(f"  {fila.id}: ronda {ronda}, {len(ss)} semillas")
             pedidos = [dict(prompt=prompts["pose"], referencias=refs, semilla=s, ancho=estilo.ancho, alto=estilo.alto,
                             prefijo=f"{sub}/{fila.id}_r{ronda}_s{s}_pose", pasos=estilo.pasos) for s in ss]
-            poses = comfy.generar_varias(pedidos)
-            candidatas = []
-            for h in poses:
-                nombre = f"{fila.id}_r{ronda}_s{h.semilla}_pose.png"
-                escribir_seguro(cand_dir / nombre, h.datos)
-                candidatas.append({"hecha": h, "archivo": nombre, "archivo_pose": nombre})
-            if prompts.get("pintado") == "puntos":
-                pintar_candidatas(comfy, esc, candidatas, cand_dir, sub, fila, ronda)
-            elif necesita_puntos(esc, estilo):  # solo medir la pose
-                pintar_candidatas(comfy, esc, candidatas, cand_dir, sub, fila, ronda, pinta=False)
-            elif prompts.get("pintar"):
-                pintadas = comfy.generar_varias([dict(
-                    prompt=prompts["pintar"], referencias=[c["hecha"].salida.como_entrada], semilla=c["hecha"].semilla,
-                    ancho=estilo.ancho, alto=estilo.alto, prefijo=f"{sub}/{fila.id}_r{ronda}_s{c['hecha'].semilla}_rojo",
-                    pasos=estilo.pasos) for c in candidatas])
-                if necesita_puntos(esc, estilo):
-                    pintar_candidatas(comfy, esc, candidatas, cand_dir, sub, fila, ronda, pinta=False)
-                for c, h in zip(candidatas, pintadas):
-                    h.segundos = round(h.segundos + c["hecha"].segundos, 1)
-                    nombre = f"{fila.id}_r{ronda}_s{h.semilla}_rojo.png"
+
+            def hacer(pedidos_: list[dict]) -> list[dict]:
+                """Dibuja, pinta o mide y juzga esas candidatas."""
+                poses = comfy.generar_varias(pedidos_)
+                cands = []
+                for h in poses:
+                    nombre = f"{fila.id}_r{ronda}_s{h.semilla}_pose.png"
                     escribir_seguro(cand_dir / nombre, h.datos)
-                    c["hecha"], c["archivo"] = h, nombre
-            juzgar(comfy, estilo, esc, candidatas, calib)
+                    cands.append({"hecha": h, "archivo": nombre, "archivo_pose": nombre})
+                if prompts.get("pintado") == "puntos":
+                    pintar_candidatas(comfy, esc, cands, cand_dir, sub, fila, ronda)
+                elif necesita_puntos(esc, estilo):  # solo medir la pose
+                    pintar_candidatas(comfy, esc, cands, cand_dir, sub, fila, ronda, pinta=False)
+                elif prompts.get("pintar"):
+                    pintadas = comfy.generar_varias([dict(
+                        prompt=prompts["pintar"], referencias=[c["hecha"].salida.como_entrada], semilla=c["hecha"].semilla,
+                        ancho=estilo.ancho, alto=estilo.alto, prefijo=f"{sub}/{fila.id}_r{ronda}_s{c['hecha'].semilla}_rojo",
+                        pasos=estilo.pasos) for c in cands])
+                    if necesita_puntos(esc, estilo):
+                        pintar_candidatas(comfy, esc, cands, cand_dir, sub, fila, ronda, pinta=False)
+                    for c, h in zip(cands, pintadas):
+                        h.segundos = round(h.segundos + c["hecha"].segundos, 1)
+                        nombre = f"{fila.id}_r{ronda}_s{h.semilla}_rojo.png"
+                        escribir_seguro(cand_dir / nombre, h.datos)
+                        c["hecha"], c["archivo"] = h, nombre
+                juzgar(comfy, estilo, esc, cands, calib)
+                return cands
+
+            if estilo.una_a_una:
+                # 0.10.10: una a una; la primera con un 100 (todo bien, sin avisos) se queda y no se dibujan más
+                candidatas = []
+                for i, pedido in enumerate(pedidos, 1):
+                    c = hacer([pedido])[0]
+                    candidatas.append(c)
+                    if c["pasa"] and c["nota"] >= 100:
+                        aviso(f"  {fila.id}: la candidata {i} saca 100; no hago más")
+                        break
+            else:
+                candidatas = hacer(pedidos)
             todas += [(c, ronda) for c in candidatas]
             buenas = sorted((c for c in candidatas if c["pasa"]), key=lambda c: -c["nota"])
             fallos = [x["id"] for c in candidatas for x in c["checks"] if not x["ok"]]
