@@ -1,6 +1,6 @@
 # Programa de imágenes — 21 Days In
 
-Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.10.7** (`programa/__init__.py`). Desde la 0.10 hace también **canales de ejercicios** (el primero, Blue Gains), gratis en local con ComfyUI.
+Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.10.8** (`programa/__init__.py`). Desde la 0.10 hace también **canales de ejercicios** (el primero, Blue Gains), gratis en local con ComfyUI.
 
 ## Cómo trabajar con el creador
 
@@ -81,7 +81,8 @@ programa/
                        rehacen) → pasada de manos (generar_escena_ejercicio; semillas por tanda; mano de la
                        biblioteca por ejercicio, mano_de_biblioteca); «image 2» de la colección si no hay pose en
                        la biblioteca (referencia_de_coleccion, 0.10.6: «exacta», «suelta» o «parecida»); el material según
-                       el ejercicio (aspecto_material, 0.10.7); sin pintar con pintar_musculo = false;
+                       el ejercicio (aspecto_material, 0.10.7); sin pintar con pintar_musculo = false; una imagen concreta
+                       de la colección por escena ("referencia" en los checks, referencia_elegida, 0.10.8);
                        corregir, usar una candidata, informe del juez (juez/<id>.json, informe.csv) y
                        veredictos del creador; plan_ejercicios() da las filas a la web como plan()
   comfy.py             cliente de ComfyUI con urllib (encolar, esperar, ver, subir) y los flujos: imagen
@@ -182,6 +183,7 @@ Pregunta antes de hacer cualquiera de estas cosas:
 - **De frente, la mancuerna sigue la dirección del antebrazo:** en la elevación lateral queda en diagonal. Quizá convenga girarla hacia la horizontal en la muñeca; no se ha decidido.
 - **De frente, el juez suele rechazar la palma** (BG04-001: 12 de 12). Desde la 0.10.4 la pasada de manos se hace igual y el juez vuelve a mirar la imagen arreglada; desde la 0.10.5 hay una mano con la palma abajo para la elevación lateral (`dumbbell_Side_Lateral_Raise_1_frontal.png`), sin probar aún en una escena entera.
 - **Referencias de la colección** como «image 2» (0.10.6): probadas con bg05. FLUX copia la vista y la fase de la imagen aunque el texto pida otra, y con máquinas calca la imagen. La fase de los nombres la apuntó el juez y a veces está mal.
+- **Lo aprendido con bg05** (19/11/2026): de espaldas, FLUX pone la barra del jalón por detrás de la nuca (mejor de lado); con una imagen del canal muy clara copia su vista y su fase (elegir la imagen de la fase buena con «referencia» en los checks); «on both ends» en la frase de la barra la ponía atravesada de lado; el juez no ve la perspectiva del material ni la fase.
 - **El creador ya no quiere el músculo pintado** (19/11/2026): `pintar_musculo = false` en `estilos/blue-gains` y bg05. Las pruebas quitan esa línea al copiar el estilo (`entorno_ej`).
 - `test_programa.PruebaSeguridadYArranque.test_solo_ordenes_de_la_propia_web` falla a veces con todas las pruebas juntas (`WinError 10053`, Windows corta la conexión); sola pasa.
 - **Pasada de manos con las manos juntas** (BG05-002, press de hombro): queda una mancha gris de las pesas viejas entre las dos mancuernas nuevas.

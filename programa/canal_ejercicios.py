@@ -100,7 +100,8 @@ COLECCION_PARECIDA_POR_DEFECTO = (
 PARENTESIS_MANCUERNAS = "(dumbbells as black hexagonal dumbbells)"
 ASPECTO_MATERIAL = {
     "dumbbell": "(black hexagonal dumbbells, each with exactly two weights, one on each side of the fist)",
-    "barbell": "(a long straight metal barbell with round black weight plates on both ends)",
+    # sin «on both ends» ni «long»: de lado, FLUX enseñaba los dos extremos y ponía la barra atravesada (bg05, 19/11/2026)
+    "barbell": "(a barbell with round black weight plates)",
     "e-z curl bar": "(a short zigzag metal curl bar with round black weight plates on both ends)",
     "kettlebells": "(a black kettlebell: a round iron ball with a handle on top)",  # sin «not a dumbbell»: lo dibuja
     "cable": "(the cable machine; the handle or bar on the cable is plain metal with no weights on it)",
@@ -370,11 +371,21 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
     if equipo in ("body only", "none"):
         checks["equipo"] = "none"  # sin mancuernas: el modelo tiende a añadirlas (bg01, 16/11/2026)
     checks.update((checks_ep or {}).get(fila.id, {}))
-    # «referencia»: «foto» en checks-epNN.json = la foto de Free Exercise DB aunque haya biblioteca o colección (0.10.7)
-    forzar = str(checks.pop("referencia", "") or "").strip().lower()
-    bib = pose_de_biblioteca(cfg, estilo, ejercicio, fase, vista) if ejercicio and forzar != "foto" else None
-    col = (None if bib or not ejercicio or forzar == "foto"
-           else referencia_de_coleccion(cfg, estilo, ejercicio, fase, vista, base, equipo))
+    # «referencia» en checks-epNN.json (0.10.7): «foto» = la foto de Free Exercise DB aunque haya biblioteca o
+    # colección; o el nombre de una imagen de la colección («…__BG 29_dl_bot.png»), que se usa en vez de la que elegiría
+    # el programa (con «referencia_modo»: «exacta», «suelta» o «parecida», si no, según la vista y el ejercicio).
+    elegida = str(checks.pop("referencia", "") or "").strip()
+    modo_elegido = str(checks.pop("referencia_modo", "") or "").strip().lower()
+    forzar = elegida.lower()
+    col = None
+    if elegida and forzar != "foto":
+        col = referencia_elegida(cfg, estilo, elegida, ejercicio, fase, vista, equipo, modo_elegido)
+        if col is None:
+            avisos.append(f"no encuentro la referencia «{elegida}» en la colección: uso la que toca")
+    bib = (pose_de_biblioteca(cfg, estilo, ejercicio, fase, vista)
+           if ejercicio and forzar != "foto" and col is None else None)
+    if col is None and not bib and ejercicio and forzar != "foto":
+        col = referencia_de_coleccion(cfg, estilo, ejercicio, fase, vista, base, equipo)
     return Escena(fila, vista, ejercicio, fase, musculo, zona, posicion, checks, ref, foto, avisos, bib, equipo,
                   col.ruta if col else None, col.modo if col else "", col.ejercicio if col else "",
                   col.mismo_material if col else True)
@@ -1383,6 +1394,39 @@ def _mejor_imagen(carpeta: Path, ejercicio: str, fase: int, vista: str, equipo: 
         if mejor is None or clave > mejor[0]:
             mejor = (clave, carpeta / nombre, d["vista"] == vista and puntos_fase > 0, igual)
     return mejor
+
+
+def referencia_elegida(cfg: Config, estilo: Estilo, nombre: str, ejercicio: str, fase: int, vista: str, equipo: str = "",
+                       modo: str = "") -> RefColeccion | None:
+    """La imagen de la colección que dice «referencia» en los checks de la escena (el nombre del archivo, o
+    «carpeta/archivo»), buscada en coleccion/*/ordenadas/<ejercicios|variantes|otras|descartadas>/<carpeta>/. Modo:
+    el pedido; si no, «exacta» si es del mismo ejercicio, la misma vista y una fase que no choca, y si no, «suelta»
+    (el personaje, el material y el agarre de la imagen; la pose y la cámara, del texto)."""
+    nombre = nombre.replace("\\", "/").strip("/")
+    carpeta_pedida, archivo = (nombre.rsplit("/", 1) if "/" in nombre else ("", nombre))
+    try:
+        colecciones = sorted(p for p in (cfg.raiz / CARPETA_COLECCION).iterdir()
+                             if p.is_dir() and (not estilo.coleccion or p.name == estilo.coleccion))
+    except OSError:
+        return None
+    for col in colecciones:
+        for grupo in ("ejercicios", "variantes", "otras", "descartadas"):
+            try:
+                carpetas = sorted(p for p in (col / "ordenadas" / grupo).iterdir() if p.is_dir())
+            except OSError:
+                continue
+            for carpeta in carpetas:
+                if carpeta_pedida and carpeta.name != carpeta_pedida.rsplit("/", 1)[-1]:
+                    continue
+                if archivo not in _archivos_de(carpeta):
+                    continue
+                d = datos_de_coleccion(archivo, carpeta.name)
+                querida = FASES_COLECCION.get(fase, "")
+                exacta = carpeta.name == ejercicio and d["vista"] == vista and d["fase"] in (querida, "medio", "")
+                elegido = modo if modo in ("exacta", "suelta", "parecida") else ("exacta" if exacta else "suelta")
+                return RefColeccion(carpeta / archivo, elegido, carpeta.name,
+                                    mismo_material(archivo, equipo, _materiales_de(col)))
+    return None
 
 
 def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, vista: str,

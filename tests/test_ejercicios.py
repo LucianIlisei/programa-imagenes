@@ -978,6 +978,22 @@ class PruebaBucle(unittest.TestCase):
         self.assertTrue(ce.mismo_material("X__BG 1_lat.png", "barbell", {"bg 1_lat.png": ["barbell"]}))
         self.assertFalse(ce.mismo_material("X__BG 1_lat.png", "body only", {"bg 1_lat.png": ["barbell"]}))
         self.assertTrue(ce.mismo_material("X__BG 2.png", "barbell", {}))  # no se sabe: sí
+        # «referencia»: el nombre de una imagen de la colección, de otro ejercicio: esa, en modo «suelta»
+        otra_carpeta = self.tmp / "coleccion" / "c1" / "ordenadas" / "ejercicios" / "Barbell_Deadlift"
+        otra_carpeta.mkdir(parents=True)
+        Image.new("RGB", (64, 36), (66, 160, 240)).save(otra_carpeta / "Barbell_Deadlift_lateral_inicio__BG 29_dl.png")
+        elegida = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila,
+                               {"E09-001": {"referencia": "Barbell_Deadlift_lateral_inicio__BG 29_dl.png"}})
+        self.assertEqual(elegida.coleccion.name, "Barbell_Deadlift_lateral_inicio__BG 29_dl.png")
+        self.assertEqual((elegida.coleccion_modo, elegida.coleccion_de), ("suelta", "Barbell_Deadlift"))
+        self.assertNotIn("referencia", elegida.checks)
+        con_modo = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila, {"E09-001": {
+            "referencia": "Barbell_Deadlift/Barbell_Deadlift_lateral_inicio__BG 29_dl.png", "referencia_modo": "exacta"}})
+        self.assertEqual(con_modo.coleccion_modo, "exacta")
+        self.assertNotIn("referencia_modo", con_modo.checks)
+        falta = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila, {"E09-001": {"referencia": "no_existe.png"}})
+        self.assertTrue(any("no_existe.png" in a for a in falta.avisos))
+        self.assertEqual(falta.coleccion.name, "Side_Lateral_Raise_frontal_fin__BG 1_lat.png")  # la que toca
 
     def test_regenerar_no_pisa_las_candidatas(self):
         """Cada tanda tiene sus semillas: regenerar da otras candidatas y no sobrescribe las de antes."""
