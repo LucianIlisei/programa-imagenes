@@ -7,6 +7,7 @@ tests/fixtures/juez (escenas 11, 12 y 13; seeds 11 y 22).
 """
 from __future__ import annotations
 
+import dataclasses
 import io
 import json
 import shutil
@@ -852,6 +853,69 @@ class PruebaBucle(unittest.TestCase):
             (self.ep.carpeta / ce.ARCHIVO_ESTILO).read_text(encoding="utf-8").replace(
                 "[generacion]", "[generacion]\nmirar_manos = false"), encoding="utf-8")
         self.assertFalse(ce.cargar_estilo(self.ep.carpeta).mirar_manos)
+
+    def test_referencia_de_la_coleccion(self):
+        """0.10.6: sin pose en la biblioteca, «image 2» es una imagen de la colección del canal del mismo ejercicio
+        (la de la misma vista y fase, sin rojo); si no, la foto de Free Exercise DB."""
+        estilo = ce.cargar_estilo(self.ep.carpeta)
+        carpeta = self.tmp / "coleccion" / "c1" / "ordenadas" / "ejercicios" / "Side_Lateral_Raise"
+        carpeta.mkdir(parents=True)
+        for n in ("Side_Lateral_Raise_frontal_fin_rojo-shoulders__a.png", "Side_Lateral_Raise_frontal_fin__b.png",
+                  "Side_Lateral_Raise_frontal_fin_tecnica-mal__c.png", "Side_Lateral_Raise_espalda_fin__d.png",
+                  "Side_Lateral_Raise_frontal_estatica__e.png"):
+            Image.new("RGB", (64, 36), (66, 160, 240)).save(carpeta / n)
+        musculos = ce.cargar_musculos(self.cfg.raiz / "musculos.toml")
+        fila = self.ep.fila("E09-001")  # frontal, fase 1
+        esc = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila)
+        self.assertEqual(esc.coleccion.name, "Side_Lateral_Raise_frontal_fin__b.png")  # sin rojo y no la de técnica mal
+        self.assertEqual(esc.coleccion_modo, "exacta")
+        self.assertEqual(ce.referencias_de(esc), [esc.ref_personaje, esc.coleccion])
+        pose = ce.prompts_de(esc, estilo)["pose"]
+        self.assertIn("in exactly the same pose and framing as the character in image 2", pose)
+        self.assertIn(ce.SIN_ROJO_DE_LA_REFERENCIA, pose)
+        plan = {f["id"]: f for f in ce.plan_ejercicios(self.ep, self.cfg)}
+        self.assertIn("colección del canal", plan["E09-001"]["referencias"][1])
+        # otra vista o fase («suelta»): el personaje, el material y el agarre de la imagen; la pose y la cámara, del
+        # texto. De espaldas, la de espaldas; y si no hay de esa vista, cualquiera
+        tres = ce.referencia_de_coleccion(self.cfg, estilo, "Side_Lateral_Raise", 1, "tres_cuartos")
+        self.assertTrue(tres.ruta.name.startswith("Side_Lateral_Raise_frontal_fin"))
+        self.assertEqual(tres.modo, "suelta")
+        suelta = dataclasses.replace(esc, coleccion=tres.ruta, coleccion_modo="suelta", vista="tres_cuartos")
+        self.assertIn("follow exactly the pose and the camera view written here", ce.prompts_de(suelta, estilo)["pose"])
+        self.assertEqual(ce.referencia_de_coleccion(self.cfg, estilo, "Side_Lateral_Raise", 1, "espalda").ruta.name,
+                         "Side_Lateral_Raise_espalda_fin__d.png")
+        self.assertEqual(ce.referencia_de_coleccion(self.cfg, estilo, "Side_Lateral_Raise", 1, "lateral").modo, "suelta")
+        self.assertEqual(ce.referencia_de_coleccion(self.cfg, estilo, "Side_Lateral_Raise", 0, "frontal").modo, "suelta")
+        # ninguna del mismo ejercicio: una de uno parecido («parecida»), y de ella solo el personaje y el dibujo
+        par = ce.referencia_de_coleccion(self.cfg, estilo, "Cable_Lateral_Raise", 1, "frontal", ce.base_de(self.cfg))
+        self.assertEqual((par.modo, par.ejercicio), ("parecida", "Side_Lateral_Raise"))
+        parecida = dataclasses.replace(esc, coleccion=par.ruta, coleccion_modo="parecida", coleccion_de=par.ejercicio)
+        pose = ce.prompts_de(parecida, estilo)["pose"]
+        self.assertIn("similar exercise", pose)
+        self.assertIn(ce.MATERIAL_DEL_TEXTO, pose)
+        self.assertIsNone(ce.referencia_de_coleccion(self.cfg, estilo, "Pushups", 1, "frontal"))  # nada parecido
+        self.assertEqual(ce._palabras("Leg_Extensions"), {"leg", "extension"})
+        self.assertEqual(ce._palabras("Dumbbell_Side_Lateral_Raise"), {"lateral", "raise"})
+        # la biblioteca va antes; sin la opción o con otra colección, la foto
+        estilo.coleccion = "otra"
+        self.assertIsNone(ce.referencia_de_coleccion(self.cfg, estilo, "Side_Lateral_Raise", 1, "frontal"))
+        estilo.coleccion, estilo.usar_coleccion = "c1", False
+        self.assertIsNone(ce.referencia_de_coleccion(self.cfg, estilo, "Side_Lateral_Raise", 1, "frontal"))
+        estilo.usar_coleccion = True
+        bib = ce.carpeta_biblioteca(self.cfg, estilo) / ce.nombre_biblioteca("Side_Lateral_Raise", 1, "frontal")
+        bib.parent.mkdir(parents=True)
+        Image.new("RGB", (64, 36), (66, 160, 240)).save(bib)
+        esc2 = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila)
+        self.assertEqual(esc2.biblioteca, bib)
+        self.assertIsNone(esc2.coleccion)
+        self.assertNotIn(ce.SIN_ROJO_DE_LA_REFERENCIA, ce.prompts_de(esc2, estilo)["pose"])
+        # generar de verdad (con el Comfy falso) sube la de la colección como segunda referencia
+        bib.unlink()
+        c = ComfyFalso()
+        ruta = ce.generar_escena_ejercicio(self.ep, self.cfg, c, "E09-001", aviso=lambda *_: None, estilo=estilo)
+        meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["referencias"][1], "Side_Lateral_Raise_frontal_fin__b.png")
+        self.assertTrue(any(s.startswith("Side_Lateral_Raise_frontal_fin__b-") for s in c.subidas))
 
     def test_regenerar_no_pisa_las_candidatas(self):
         """Cada tanda tiene sus semillas: regenerar da otras candidatas y no sobrescribe las de antes."""
