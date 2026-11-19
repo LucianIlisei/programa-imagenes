@@ -280,7 +280,7 @@ programa-imagenes\
 
 ## Pendiente
 
-- [ ] **Pasada de manos de frente:** la mano `dumbbell.png` agarra la mancuerna en vertical y el juez suspendía la palma en la elevación lateral (BG04-001, 12 de 12). Desde la 0.10.5 hay una mano para ese ejercicio con la palma hacia el suelo (`dumbbell_Side_Lateral_Raise_1_frontal.png`): falta probarla en una escena entera.
+- [ ] **Pasada de manos de frente:** la mano `dumbbell.png` agarra la mancuerna en vertical y el juez suspendía la palma en la elevación lateral (BG04-001, 12 de 12). Desde la 0.10.5 hay una mano para ese ejercicio con la palma hacia el suelo (`dumbbell_Side_Lateral_Raise_1_frontal.png`): falta probarla en una escena entera. **Ojo:** la pose de la biblioteca de la elevación lateral (`Side_Lateral_Raise_1_frontal.png`) era una imagen de prueba del 17/11 que nadie aprobó, con la pesa de canto tapando el puño, y FLUX copiaba esas manos en todas las candidatas. El 19/11/2026 el creador eligió otra (puños cerrados en el mango, sin rojo); la vieja está al lado como `…_antigua.png`.
 - [ ] **Referencias de la colección en el programa:** probadas fuera del programa (10 escenas, mancuernas bien agarradas en las 10). Antes de meterlas: una sola referencia de pose por escena (con dos, salían dos personajes o brazos de más) y repetir las 4 que fallaron.
 - [ ] **Si las manos siguen saliendo mal:** probar en la pasada de manos un inpainting con máscara (FLUX solo redibuja dentro de la zona de la mano; con nodos que ya trae ComfyUI). Más adelante, y solo con permiso para instalar: un LoRA entrenado con la colección del canal.
 - [ ] **Los 333 vídeos de la colección** (`bg_coleccion_1131`) están sin mirar: haría falta instalar algo para sacar fotogramas.
