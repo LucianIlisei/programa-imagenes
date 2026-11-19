@@ -346,6 +346,21 @@ class TestCollageYPegar(unittest.TestCase):
 
 
 class TestPromptYFlujo(unittest.TestCase):
+    def test_agarre_de_la_mano(self):
+        """Una mano de la biblioteca puede traer su agarre en la ficha (una mancuerna vista de frente no tiene «una
+        pesa a cada lado del puño»): va al prompt en vez del general, y se conserva si se vuelve a medir."""
+        self.assertIn("one on each side of the fist", manos.prompt_mano("Dumbbell", "flat."))
+        p = manos.prompt_mano("Dumbbell", "flat.", agarre="only ONE weight is visible, facing the viewer.")
+        self.assertIn("only ONE weight is visible", p)
+        self.assertNotIn("one on each side of the fist", p)
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / "dumbbell_espalda.png"
+            mano_biblioteca().save(ruta)
+            ruta.with_suffix(".json").write_text(json.dumps({"tamano": [1, 1], "agarre": "end-on."}), encoding="utf-8")
+            bib = manos.cargar_mano_biblioteca(ruta)  # el tamaño no casa: se vuelve a medir
+            self.assertEqual(bib.agarre, "end-on.")
+            self.assertEqual(json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))["agarre"], "end-on.")
+
     def test_prompt(self):
         p = manos.prompt_mano("Dumbbell", "thick clean black outlines.")
         self.assertIn("holding the dumbbell", p)

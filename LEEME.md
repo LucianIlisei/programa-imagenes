@@ -97,7 +97,7 @@ Para canales como el del personaje azul: cada imagen es el personaje haciendo un
 
 **Biblioteca de poses (desde la 0.10.2):** cuando apruebas una imagen de un ejercicio, su pose (sin el rojo) se guarda en `biblioteca-poses\<canal>\` con el nombre del ejercicio, la fase y la vista (por ejemplo `Side_Lateral_Raise_1_frontal.png`). La próxima vez que salga ese ejercicio en esa vista, el modelo copia la pose de ese dibujo en vez de la foto de Free Exercise DB, y sale mucho mejor: brazos, manos y mancuernas. Se queda la primera que apruebas; para cambiarla, en el visor de la imagen pulsa **Usar como pose de la biblioteca** (o borra el archivo).
 
-**Pasada de manos (desde la 0.10.3):** si el ejercicio lleva material (de momento, mancuernas) y en `biblioteca-poses\<canal>\manos\` hay una mano para ese material (`dumbbell.png`), al terminar cada escena el programa rehace las dos manos de la imagen elegida mirando esa mano: el puño cerrado en el mango y una pesa a cada lado. Tarda unos 15 segundos por mano. Para las escenas de espaldas usa `dumbbell_espalda.png` (el dorso de la mano y la mancuerna colgando, vista desde atrás); si no existe, usa la general. Vale lo mismo para cualquier vista: `dumbbell_<vista>.png`. La mano de referencia es un primer plano del personaje con el antebrazo entrando recto desde abajo o desde arriba (colgando); si la cambias, el programa vuelve a medirla solo. Para no hacerla, pon `pasada_manos = false` en `[generacion]` del `estilo-ejercicios.toml`.
+**Pasada de manos (desde la 0.10.3):** si el ejercicio lleva material (de momento, mancuernas) y en `biblioteca-poses\<canal>\manos\` hay una mano para ese material (`dumbbell.png`), al terminar cada escena el programa rehace las dos manos de la imagen elegida mirando esa mano: el puño cerrado en el mango y una pesa a cada lado. Tarda unos 15 segundos por mano. Para las escenas de espaldas usa `dumbbell_espalda.png` (el dorso de la mano y la mancuerna colgando, vista desde atrás); si no existe, usa la general. Vale lo mismo para cualquier vista: `dumbbell_<vista>.png`. Desde la 0.10.5 también puede haber una mano para un ejercicio concreto, que va antes que la de la vista: `dumbbell_<ejercicio>_<fase>_<vista>.png` (por ejemplo `dumbbell_Side_Lateral_Raise_1_frontal.png`, con la palma hacia el suelo), `dumbbell_<ejercicio>_<vista>.png` o `dumbbell_<ejercicio>.png`. Si en el `.json` de la mano pones `"agarre"` (en inglés), esa frase sustituye a la del prompt que dice cómo se coge la mancuerna. La mano de referencia es un primer plano del personaje con el antebrazo entrando recto desde abajo o desde arriba (colgando); si la cambias, el programa vuelve a medirla solo. Para no hacerla, pon `pasada_manos = false` en `[generacion]` del `estilo-ejercicios.toml`.
 
 Desde la 0.10.4, la mano nueva se nota menos pegada:
 - se pone sobre el antebrazo tal como está dibujado, con su centro y su ancho de cerca de la muñeca;
@@ -108,6 +108,15 @@ Desde la 0.10.4, la mano nueva se nota menos pegada:
 
 Si no pasa ninguna candidata, la de más nota también pasa por las manos y el juez la vuelve a mirar: si con la mano nueva ya pasa, la escena no va a la Redo list. Cada vez que regeneras una escena se usan semillas nuevas: salen imágenes distintas y las candidatas de antes no se sobrescriben.
 
+**Desde la 0.10.5, las manos que ya están bien no se rehacen.** Antes de la pasada de manos, el juez mira cada mano de cerca (un recorte agrandado) y contesta dos cosas: si se ven los dedos y cuántas pesas ve. Si es de frente o de lado y en las dos manos se ven los dedos y 1 o 2 pesas, se quedan como están. Se rehacen siempre:
+- de espaldas (ahí el juez no distingue una mano buena de una mala, y la mano de la biblioteca ya da la pesa de canto);
+- si el juez ve la palma mal (la mano de la biblioteca la puede arreglar);
+- si DWPose no encuentra las dos manos.
+
+Tarda unos 5-10 segundos más por escena. Para no mirarlas (y rehacerlas siempre, como antes), pon `mirar_manos = false` en `[generacion]`. En el `.json` de la imagen, `manos.mirada` dice qué vio el juez y `manos.pasada` si se rehicieron.
+
+**El juez cuenta personajes y mancuernas (0.10.5):** si ve más de un personaje, o más de dos mancuernas en un ejercicio con mancuernas, la candidata no pasa. Se probó con 58 imágenes: cazó las tres que tenían cosas de más (dos personajes, cuatro mancuernas, cuatro brazos con cuatro mancuernas) y dio una falsa alarma (contó 4 mancuernas en una buena); eso solo cuesta una ronda más. Las frases para reescribir el prompt cuando falla vienen con el programa; si quieres otras, ponlas en `juez-reglas.toml` con las claves `[personajes]` y `[mancuernas]`.
+
 Qué se puede cambiar (con el Bloc de notas):
 - `episodios\epNN\estilo-ejercicios.toml`: el personaje, las plantillas de los prompts, cuántas candidatas por escena (`semillas`), cuántas rondas, y si se pinta en dos pasadas.
 - `musculos.toml` (carpeta del programa): la zona roja de cada músculo en cada vista. Se describe por su **forma y posición** y diciendo lo que se queda azul (el modelo no sabe qué es «el trapecio»).
@@ -115,6 +124,11 @@ Qué se puede cambiar (con el Bloc de notas):
 - Un **canal nuevo** con el mismo estilo y otro personaje: copia `estiloslue-gains` con otro nombre, cambia las 4 imágenes de `refs\` y el bloque `personaje` (y `canal`). Sale solo en «Añadir episodio».
 
 Lo que necesita ComfyUI (ya instalado el 16/11/2026): `flux-2-klein-4b.safetensors`, `qwen_3_4b.safetensors`, `flux2-vae.safetensors`; para el juez, `qwen3vl_4b_fp8_scaled.safetensors`; y, para pintar el músculo, el paquete de nodos **comfyui_controlnet_aux** (DWPose; sus modelos se bajan solos la primera vez).
+
+**Ordenar una colección de imágenes del canal (0.10.5):** con ComfyUI abierto, el juez puede mirar una carpeta entera de imágenes y decir qué es cada una (ejercicio, vista, fase, material, músculo en rojo). Pon las imágenes en `coleccion\<nombre>\imagenes\` y, en la ventana negra (en la carpeta del programa):
+1. `.venv\Scripts\python herramientas\clasificar_coleccion.py coleccion\<nombre>` → `juez.jsonl` (unos 4-5 s por imagen; si se corta, al volver a lanzarlo sigue por donde iba). Con `--muestra 40` mira solo 40 al azar, para probar.
+2. `.venv\Scripts\python herramientas\renombrar_coleccion.py coleccion\<nombre>` → copias con el nombre del ejercicio en `ordenadas\` (`ejercicios\<Ejercicio>\`, `variantes\`, `otras\` y `descartadas\`) y la lista de todas en `ficha.csv` (se abre con Excel). Las correcciones a mano van en `revision.json`.
+Las imágenes originales no se tocan nunca, y las copias que ya existen no se sobrescriben. La colección `bg_coleccion_1131` (1.219 imágenes) ya está ordenada.
 
 ## Las otras páginas
 

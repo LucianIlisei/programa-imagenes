@@ -241,6 +241,7 @@ class ManoBiblioteca:
     muneca: tuple[float, float]
     ancho: float
     ruta: Path | None = None
+    agarre: str = ""  # cómo se agarra en esta mano, si no es como dice MATERIALES (la ficha .json, «agarre»)
 
 
 def medir_mano_biblioteca(im: Image.Image) -> tuple[tuple[float, float], float]:
@@ -299,6 +300,7 @@ def cargar_mano_biblioteca(ruta: Path) -> ManoBiblioteca | None:
         except (OSError, ValueError):
             datos = {}
     if datos.get("tamano") != list(im.size) or "muneca" not in datos:
+        agarre = datos.get("agarre")
         girada = False
         try:
             muneca, ancho = medir_mano_biblioteca(im)
@@ -309,13 +311,16 @@ def cargar_mano_biblioteca(ruta: Path) -> ManoBiblioteca | None:
         datos = {"tamano": list(im.size), "muneca": list(muneca), "ancho_antebrazo": ancho, "girada": girada,
                  "nota": "medido por el programa: muñeca y ancho del antebrazo (que entra desde abajo; "
                          "si «girada», la imagen se usa girada 180°)"}
+        if agarre:
+            datos["agarre"] = agarre
         try:
             meta.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
         except OSError:
             pass
     if datos.get("girada"):
         im = im.rotate(180)
-    return ManoBiblioteca(im, tuple(datos["muneca"]), float(datos["ancho_antebrazo"]), ruta)
+    return ManoBiblioteca(im, tuple(datos["muneca"]), float(datos["ancho_antebrazo"]), ruta,
+                          str(datos.get("agarre") or ""))
 
 
 def referencia_alineada(bib: ManoBiblioteca, mano: Mano, ancho_t: float, lado_px: int = LADO_PX,
@@ -863,9 +868,11 @@ def pegar(im: Image.Image, rehecho: Image.Image, caja: tuple[int, int, int], umb
     return out, n
 
 
-def prompt_mano(equipo: str, estilo: str, plantilla: str = "") -> str:
+def prompt_mano(equipo: str, estilo: str, plantilla: str = "", agarre: str = "") -> str:
+    """El prompt de la pasada de manos. `agarre`: el de la mano de la biblioteca, si su ficha lo trae (una mancuerna
+    vista de frente no tiene «una pesa a cada lado del puño»: con ese texto, FLUX la ponía de lado, 17/11/2026)."""
     m = MATERIALES.get(nombre_material(equipo), {"objeto": f"the {equipo}", "agarre": "the fist closed around it.",
                                                  "solo": "Only one hand."})
-    texto = (plantilla or PROMPT_POR_DEFECTO).format(objeto=m["objeto"], agarre=m["agarre"], solo=m["solo"],
+    texto = (plantilla or PROMPT_POR_DEFECTO).format(objeto=m["objeto"], agarre=agarre.strip() or m["agarre"], solo=m["solo"],
                                                      estilo=estilo.rstrip(".") + ".")
     return " ".join(texto.split())

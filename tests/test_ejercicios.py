@@ -542,6 +542,45 @@ class PruebaJuezVisual(unittest.TestCase):
         self.assertTrue(vis["sobra_algo"]["critico"])
         self.assertEqual(visual.evaluar(None, {})[0]["id"], "juez_visual")
 
+    def test_recuento(self):
+        """0.10.5: dos personajes o más de dos mancuernas no pasan (BG01-005, -009 y -015 del 19/11/2026)."""
+        self.assertIn('"characters"', visual.pregunta({}, "x"))
+        self.assertNotIn('"dumbbells"', visual.pregunta({}, "x"))
+        self.assertIn('"dumbbells"', visual.pregunta({}, "x", material="dumbbell"))
+        mal = {c["id"]: c for c in visual.evaluar({"characters": 2, "dumbbells": 4}, {}, material="dumbbell")}
+        self.assertFalse(mal["personajes"]["ok"])
+        self.assertFalse(mal["mancuernas"]["ok"])
+        self.assertTrue(mal["personajes"]["critico"] and mal["mancuernas"]["critico"])
+        bien = {c["id"]: c for c in visual.evaluar({"characters": "1", "dumbbells": 2}, {}, material="dumbbell")}
+        self.assertTrue(bien["personajes"]["ok"] and bien["mancuernas"]["ok"])
+        # sin mancuernas en el ejercicio, no se cuentan; sin la respuesta, no hay comprobación
+        self.assertNotIn("mancuernas", {c["id"] for c in visual.evaluar({"dumbbells": 4}, {})})
+        self.assertNotIn("personajes", {c["id"] for c in visual.evaluar({"view": "front"}, {})})
+        # las frases para reescribir el prompt vienen con el programa, y las de juez-reglas.toml mandan
+        tmp = Path(tempfile.mkdtemp(prefix="reglas-"))
+        self.assertIn("ONE character", ce.cargar_reglas(tmp / "no-existe.toml")["personajes"]["frase"])
+        (tmp / "r.toml").write_text('[personajes]\nfrase = "Solo uno."\n', encoding="utf-8")
+        reglas = ce.cargar_reglas(tmp / "r.toml")
+        self.assertEqual(reglas["personajes"]["frase"], "Solo uno.")
+        self.assertIn("mancuernas", reglas)
+
+    def test_mano_de_cerca(self):
+        """0.10.5: de una mano recortada solo cuentan los dedos y las pesas (las respuestas reales del 19/11/2026)."""
+        self.assertIn("fingers_visible", visual.pregunta_mano())
+        buena = {"fingers_visible": True, "fist_around_handle": True, "weights": 2, "hand_merged_with_weight": False,
+                 "looks_correct": True}
+        tapada = {"fingers_visible": False, "fist_around_handle": True, "weights": 1, "hand_merged_with_weight": True,
+                  "looks_correct": True}  # la elevación lateral con la pesa tapando la mano: «looks_correct» decía true
+        discos = {"fingers_visible": True, "fist_around_handle": False, "weights": 5, "hand_merged_with_weight": False,
+                  "looks_correct": True}  # mancuernas con discos enormes
+        self.assertTrue(visual.evaluar_mano(buena)["ok"])
+        self.assertTrue(visual.evaluar_mano({**buena, "weights": 1, "fist_around_handle": False})["ok"])
+        self.assertFalse(visual.evaluar_mano(tapada)["ok"])
+        self.assertIn("dedos", visual.evaluar_mano(tapada)["motivo"])
+        self.assertFalse(visual.evaluar_mano(discos)["ok"])
+        self.assertFalse(visual.evaluar_mano({**buena, "weights": 0})["ok"])
+        self.assertFalse(visual.evaluar_mano(None)["ok"])
+
 
 class PruebaCalibracion(unittest.TestCase):
     def test_azul_y_otro_color(self):
@@ -664,6 +703,14 @@ class PruebaBucle(unittest.TestCase):
         self.assertEqual(ce.mano_de_biblioteca(self.cfg, estilo, "Dumbbell", "espalda").name, "dumbbell_espalda.png")
         self.assertEqual(ce.mano_de_biblioteca(self.cfg, estilo, "Dumbbell", "frontal").name, "dumbbell.png")
         self.assertIsNone(ce.mano_de_biblioteca(self.cfg, estilo, "body only", "frontal"))
+        # una mano para un ejercicio (y fase y vista) concretos: va antes que la de la vista
+        (ruta_mano.parent / "dumbbell_Side_Lateral_Raise_1_frontal.png").write_bytes(ruta_mano.read_bytes())
+        self.assertEqual(ce.mano_de_biblioteca(self.cfg, estilo, "Dumbbell", "frontal", "Side_Lateral_Raise", 1).name,
+                         "dumbbell_Side_Lateral_Raise_1_frontal.png")
+        self.assertEqual(ce.mano_de_biblioteca(self.cfg, estilo, "Dumbbell", "frontal", "Side_Lateral_Raise", 0).name,
+                         "dumbbell.png")
+        self.assertEqual(ce.mano_de_biblioteca(self.cfg, estilo, "Dumbbell", "espalda", "Side_Lateral_Raise", 1).name,
+                         "dumbbell_espalda.png")
         # sin la pasada (estilo) o sin material: no se toca
         estilo.pasada_manos = False
         c2 = ComfyFalso()
@@ -722,6 +769,89 @@ class PruebaBucle(unittest.TestCase):
         self.assertIn("palma", meta2["manos"]["juez_tras_manos"]["fallos"])
         self.assertTrue(meta2["juez"]["revision_manual"])
         self.assertTrue(self.ep.en_redo("E09-001"))
+
+    def test_manos_ya_bien_sin_pasada(self):
+        """0.10.5: si el juez ve de cerca las dos manos bien (dedos y 1 o 2 pesas), no se rehacen. Si una está
+        mal, sí."""
+        from test_manos import mano_biblioteca
+        estilo = ce.cargar_estilo(self.ep.carpeta)
+        ruta_mano = ce.carpeta_biblioteca(self.cfg, estilo) / "manos" / "dumbbell.png"
+        ruta_mano.parent.mkdir(parents=True)
+        mano_biblioteca().save(ruta_mano)
+        MANO_BIEN = {"fingers_visible": True, "fist_around_handle": True, "weights": 2,
+                     "hand_merged_with_weight": False, "looks_correct": True}
+
+        class ComfyManos(ComfyFalso):
+            """Contesta a la pregunta de la mano de cerca; la mano «mala» (d o i), sin dedos."""
+            def __init__(self, mala=""):
+                super().__init__()
+                self.mala = mala
+
+            def preguntar_varias(self, imagenes, preguntas, max_tokens=500):
+                self.preguntas += list(zip(imagenes, preguntas))
+                res = []
+                for im, pr in zip(imagenes, preguntas):
+                    if "close-up of one hand" in pr:
+                        r = {**MANO_BIEN, "fingers_visible": not (self.mala and f"_mano_{self.mala}_mirar" in im)}
+                    else:
+                        r = self.respuesta(pr)
+                    res.append("```json\n" + json.dumps(r) + "\n```")
+                return res
+
+        c = ComfyManos()
+        avisos = []
+        ruta = ce.generar_escena_ejercicio(self.ep, self.cfg, c, "E09-001", aviso=avisos.append)
+        meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(c.manos_pedidas, [])
+        self.assertFalse(meta["manos"]["pasada"])
+        self.assertTrue(meta["manos"]["mirada"]["bien"])
+        self.assertEqual(sorted(m["lado"] for m in meta["manos"]["mirada"]["manos"]), ["d", "i"])
+        self.assertEqual(sum("close-up of one hand" in p for _, p in c.preguntas), 2)
+        self.assertTrue(any("ya están bien" in a for a in avisos))
+        self.assertTrue(meta["juez"]["pasa"])
+        self.assertTrue(ce._pose_sin_rojo(self.ep, ruta).name.endswith("_pose.png"))
+        self.assertNotIn("_manos_", ce._pose_sin_rojo(self.ep, ruta).name)
+        # una mano mal (sin dedos): se rehacen
+        c2 = ComfyManos(mala="d")
+        ruta2 = ce.generar_escena_ejercicio(self.ep, self.cfg, c2, "E09-001", aviso=lambda *_: None)
+        meta2 = json.loads(ruta2.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(len(c2.manos_pedidas), 2)
+        self.assertTrue(meta2["manos"]["pasada"])
+        self.assertFalse(meta2["manos"]["mirada"]["bien"])
+        self.assertIn("mano d", meta2["manos"]["mirada"]["motivo"])
+        self.assertEqual(meta2["manos"]["mano_biblioteca"], "dumbbell.png")
+
+    def test_mirar_manos_cuando_no_toca(self):
+        """De espaldas o con la palma mal se rehacen sin preguntar; sin la opción, ni se mira."""
+        import dataclasses
+        from test_manos import mano_biblioteca
+        estilo = ce.cargar_estilo(self.ep.carpeta)
+        ruta_mano = ce.carpeta_biblioteca(self.cfg, estilo) / "manos" / "dumbbell.png"
+        ruta_mano.parent.mkdir(parents=True)
+        mano_biblioteca().save(ruta_mano)
+        esc = ce.escena_de(self.ep, self.cfg, estilo, ce.cargar_musculos(self.cfg.raiz / "musculos.toml"),
+                           self.ep.fila("E09-001"))
+        self.assertEqual(esc.equipo, "dumbbell")
+        c = ComfyFalso()
+        cand = self.ep.imagenes / "candidatas"
+        fila = self.ep.fila("E09-001")
+        espalda = ce.mirar_manos(c, self.cfg, estilo, dataclasses.replace(esc, vista="espalda"), {"checks": []}, cand,
+                                 "sub", fila, 1)
+        self.assertFalse(espalda["bien"])
+        self.assertIn("espaldas", espalda["motivo"])
+        palma = ce.mirar_manos(c, self.cfg, estilo, esc, {"checks": [{"id": "palma", "ok": False}]}, cand, "sub", fila, 1)
+        self.assertFalse(palma["bien"])
+        self.assertIn("palma", palma["motivo"])
+        self.assertIsNone(ce.mirar_manos(c, self.cfg, estilo, esc, {"checks": []}, cand, "sub", fila, 1))  # sin puntos
+        self.assertIsNone(ce.mirar_manos(c, self.cfg, estilo, dataclasses.replace(esc, equipo=""), {"checks": []},
+                                         cand, "sub", fila, 1))
+        estilo.mirar_manos = False
+        self.assertIsNone(ce.mirar_manos(c, self.cfg, estilo, esc, {"checks": []}, cand, "sub", fila, 1))
+        self.assertEqual(c.preguntas, [])
+        (self.ep.carpeta / ce.ARCHIVO_ESTILO).write_text(
+            (self.ep.carpeta / ce.ARCHIVO_ESTILO).read_text(encoding="utf-8").replace(
+                "[generacion]", "[generacion]\nmirar_manos = false"), encoding="utf-8")
+        self.assertFalse(ce.cargar_estilo(self.ep.carpeta).mirar_manos)
 
     def test_regenerar_no_pisa_las_candidatas(self):
         """Cada tanda tiene sus semillas: regenerar da otras candidatas y no sobrescribe las de antes."""

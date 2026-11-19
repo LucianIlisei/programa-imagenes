@@ -1,6 +1,6 @@
 # Programa de imágenes — 21 Days In
 
-Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.10.4** (`programa/__init__.py`). Desde la 0.10 hace también **canales de ejercicios** (el primero, Blue Gains), gratis en local con ComfyUI.
+Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las ilustraciones de los vídeos del creador. Desde la 0.7 se llama **Imágenes-Lucian** y no se centra solo en el canal de YouTube **21 Days In** (Gus, una capibara que no sabe decir que no, pasa 21 días en un lugar extremo, con Fernando, su helecho): **cada episodio lleva su estilo** (refs y bloques) en su carpeta, con su canal y su título. Las reglas de los bloques siguen siendo las de Gus, Fernando y las siluetas; para otros canales, el creador dirá cómo son sus prompts. La usa un solo creador, en Windows 11, desde el navegador. Versión actual: **0.10.5** (`programa/__init__.py`). Desde la 0.10 hace también **canales de ejercicios** (el primero, Blue Gains), gratis en local con ComfyUI.
 
 ## Cómo trabajar con el creador
 
@@ -13,7 +13,7 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 
 1. **La clave de la API:** nunca leas, enseñes, copies ni subas `.env`. Tampoco `plantilla-clave.txt` con datos reales.
 2. **ComfyUI (canales de ejercicios) es gratis, pero ocupa la tarjeta del creador:** no lances tandas largas sin avisar. **No gastes dinero:** no hagas llamadas reales a Gemini (generar, corregir, mandar un lote, Laboratorio, Estudio o «Generar una imagen de prueba») salvo que el creador lo pida en ese momento. Para probar, usa las pruebas automáticas (cliente falso) o `herramientas/demo_sin_gastar.py`. «Comprobar la clave» es gratis.
-3. **Sus datos son trabajo real:** `episodios/*/imagenes`, `estado.json`, `exportadas/`, `episodios/*/refs`, `episodios/*/bloques-prompt.toml`, `episodios/*/laboratorio`, `episodios/*/episodio.json`, `episodios/*/lotes-google.json`, `episodios/.papelera/` (los episodios borrados desde la web), `refs/`, `pruebas/`, `estudio/`, `config.toml`, `ajuste-gasto.json`, `cambio.json` y, desde la 0.10, `episodios/*/juez/` (informes y veredictos del creador), `episodios/*/estilo-ejercicios.toml`, `estilos/`, `musculos.toml`, `juez-reglas.toml`, `ejercicios/` (Free Exercise DB guardada) y, desde la 0.10.2, `biblioteca-poses/` (las poses aprobadas de cada canal; desde la 0.10.3, también `biblioteca-poses/<canal>/manos/`, las manos de referencia). No los borres, no los sobrescribas y no los «limpies» sin preguntar. Las versiones de las imágenes nunca se borran.
+3. **Sus datos son trabajo real:** `episodios/*/imagenes`, `estado.json`, `exportadas/`, `episodios/*/refs`, `episodios/*/bloques-prompt.toml`, `episodios/*/laboratorio`, `episodios/*/episodio.json`, `episodios/*/lotes-google.json`, `episodios/.papelera/` (los episodios borrados desde la web), `refs/`, `pruebas/`, `estudio/`, `config.toml`, `ajuste-gasto.json`, `cambio.json` y, desde la 0.10, `episodios/*/juez/` (informes y veredictos del creador), `episodios/*/estilo-ejercicios.toml`, `estilos/`, `musculos.toml`, `juez-reglas.toml`, `ejercicios/` (Free Exercise DB guardada) y, desde la 0.10.2, `biblioteca-poses/` (las poses aprobadas de cada canal; desde la 0.10.3, también `biblioteca-poses/<canal>/manos/`, las manos de referencia) y, desde la 0.10.5, `coleccion/` (las colecciones de imágenes del canal: originales, `juez.jsonl`, `revision.json`, `ficha.csv` y `ordenadas/`). No los borres, no los sobrescribas y no los «limpies» sin preguntar. Las versiones de las imágenes nunca se borran.
 4. **Prompts:** el texto de `bloques-prompt.toml` (el de la raíz) es una copia exacta de la sección «Prompt base para imágenes» de `docs-proyecto/03-guia-visual.md`. Desde la 0.7 cada episodio usa su copia (`episodios/<ep>/bloques-prompt.toml`), que salió de esa: el ep. 1 y la biblioteca siguen con la del 22/10, sin plano de escala. Los episodios nuevos copian la de la raíz con la opción «21 Days In, con los últimos bloques de la Guía visual» (`ESTILO_BASE`). Antes de cambiar un prompt: enseña la propuesta y espera a que la apruebe. Al aplicarla:
    - cambia a la vez `bloques-prompt.toml`, `docs-proyecto/03-guia-visual.md` y `tests/fixtures/03-guia-visual-prompt-base.md`, que tiene que coincidir con la Guía;
    - pregúntale a qué episodios se aplica y cambia también su `bloques-prompt.toml`;
@@ -27,7 +27,7 @@ Aplicación web local (Python + API de Gemini) que genera, revisa y exporta las 
 - Abrir el programa: doble clic en `imagenes.bat` (instala `.venv` la primera vez y abre http://127.0.0.1:8765). La ventana negra tiene que quedarse abierta.
 - **Cambios en `galeria.html`:** basta con F5 en el navegador, porque la página se lee en cada petición.
 - **Cambios en Python:** hay que cerrar la ventana negra y abrir otra vez `imagenes.bat`. Una versión nueva cierra sola la anterior.
-- Pruebas (sin gastar; hoy son 215, las de los canales de ejercicios en `tests/test_ejercicios.py`, `tests/test_pintar.py` y `tests/test_manos.py`, las del juez de píxeles en `tests/test_juez.py` (con las 6 imágenes de `tests/fixtures/juez/`), las de los lotes en `tests/test_lotes.py`, las del plano de escala en `tests/test_plano_escala.py`, las de borrar en `tests/test_borrar_episodio.py` y las de rapidez en `tests/test_rapidez.py`; `entorno()` de `test_programa.py` usa por defecto bloques sin plano de escala, como el ep. 1): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
+- Pruebas (sin gastar; hoy son 220, las de los canales de ejercicios en `tests/test_ejercicios.py`, `tests/test_pintar.py` y `tests/test_manos.py`, las del juez de píxeles en `tests/test_juez.py` (con las 6 imágenes de `tests/fixtures/juez/`), las de los lotes en `tests/test_lotes.py`, las del plano de escala en `tests/test_plano_escala.py`, las de borrar en `tests/test_borrar_episodio.py` y las de rapidez en `tests/test_rapidez.py`; `entorno()` de `test_programa.py` usa por defecto bloques sin plano de escala, como el ep. 1): `.venv\Scripts\python -m unittest discover -s tests -q`. `test_sdk.PruebaAPI.test_sin_conexion` falla en este ordenador desde antes de la 0.7 (la conexión tarda en fallar): no es de tus cambios.
 - JavaScript: si hay Node, saca los `<script>` de `galeria.html` a un archivo y pásale `node --check`.
 - Probar la web a mano sin gastar: `.venv\Scripts\python herramientas\demo_sin_gastar.py`. Trabaja sobre una copia de los datos en `%TEMP%`, usa el puerto 8799 y un Gemini falso, que también finge los lotes (terminan en unos 40 s). Con `--no-abrir` no abre el navegador del creador; en `.claude/launch.json` está como «demo-sin-gastar», para el navegador integrado. Para que el navegador lea el HTML nuevo, recarga de verdad (cambiar solo el `#` no recarga).
 - Si algo falla al arrancar: `diagnostico.bat`, que escribe `diagnostico.txt`.
@@ -77,7 +77,9 @@ programa/
   canal_ejercicios.py  canales de ejercicios (0.10, ComfyUI, gratis): estilo-ejercicios.toml del episodio,
                        musculos.toml y juez-reglas.toml (raíz); prompts (pose; el rojo lo pinta pintar.py
                        con los puntos, o el modo antiguo «recolor only <zona>»), bucle generar → juez → elegir
-                       → reescribir → pasada de manos (generar_escena_ejercicio; semillas por tanda),
+                       → reescribir → mirar las manos de cerca (mirar_manos, 0.10.5: si ya están bien, no se
+                       rehacen) → pasada de manos (generar_escena_ejercicio; semillas por tanda; mano de la
+                       biblioteca por ejercicio, mano_de_biblioteca),
                        corregir, usar una candidata, informe del juez (juez/<id>.json, informe.csv) y
                        veredictos del creador; plan_ejercicios() da las filas a la web como plan()
   comfy.py             cliente de ComfyUI con urllib (encolar, esperar, ver, subir) y los flujos: imagen
@@ -89,7 +91,8 @@ programa/
                        pixeles.py, el juez de píxeles (solo Pillow, a 336 px de ancho): personaje, manchas y
                        proporción de rojo, posición, encuadre, línea de suelo → buena/regular/mala; calibrar()
                        saca el color del personaje de su referencia; visual.py, las preguntas cerradas al juez
-                       visual, leer su JSON y compararlo con los checks
+                       visual (con el recuento de personajes y mancuernas, 0.10.5), leer su JSON y compararlo
+                       con los checks; pregunta_mano/evaluar_mano, la mano recortada (dedos y pesas)
   config.py, archivos.py, fondo.py  ajustes, utilidades de archivos, quitar fondo.
                        archivos.foto()/con_foto: dentro de una petición de lectura, cada archivo se mira una
                        vez (usa existe(), leer_json() y versiones_de(), no ruta.exists(), en lo que pinta la web)
@@ -101,6 +104,8 @@ tests/                 test_programa.py (cliente falso ClienteFalso, entorno() c
                        test_ejercicios.py (ComfyFalso; las respuestas reales de Qwen3-VL a las 6 de fixtures/juez);
                        fixtures/ con CSV de ejemplo y la sección de prompts de la Guía
 herramientas/demo_sin_gastar.py   web con Gemini falso
+herramientas/clasificar_coleccion.py, renombrar_coleccion.py   colección de imágenes del canal (coleccion/<nombre>/):
+                       el juez visual clasifica cada imagen y se hacen copias con el nombre del ejercicio
 docs-proyecto/         copias de los documentos del proyecto de claude.ai (ver más abajo)
 ```
 
@@ -166,14 +171,17 @@ El canal se organiza en un proyecto de claude.ai con varios chats (Guiones, Voz,
 - Claude Code no puede escribir en el proyecto de claude.ai. Cuando cambies la `06` (o la `03`), recuérdale al creador que la suba al proyecto y sustituya `claude/06-programa-de-imagenes.md` (o `claude/03-guia-visual.md`).
 - Si el creador te trae una versión nueva de un documento o de un CSV, sustituye la copia de aquí.
 
-## Pendiente de los canales de ejercicios (17/11/2026)
+## Pendiente de los canales de ejercicios (19/11/2026)
 
 Pregunta antes de hacer cualquiera de estas cosas:
 
 - **Otros materiales** (barra, kettlebell, polea): no tienen mano de referencia, así que no hay pasada de manos. Hace falta una mano de biblioteca por material (y por vista si hace falta): se generan con FLUX, se elige la mejor y se mide con `medir_mano_biblioteca`.
 - **Manos vacías mal dibujadas** (ejercicios sin material): no se corrigen. Se podría con una mano «vacía» de referencia. Antes, mira si fallan de verdad.
 - **De frente, la mancuerna sigue la dirección del antebrazo:** en la elevación lateral queda en diagonal. Quizá convenga girarla hacia la horizontal en la muñeca; no se ha decidido.
-- **De frente, el juez suele rechazar la palma** (BG04-001: 12 de 12). Desde la 0.10.4 la pasada de manos se hace igual y el juez vuelve a mirar la imagen arreglada.
+- **De frente, el juez suele rechazar la palma** (BG04-001: 12 de 12). Desde la 0.10.4 la pasada de manos se hace igual y el juez vuelve a mirar la imagen arreglada; desde la 0.10.5 hay una mano con la palma abajo para la elevación lateral (`dumbbell_Side_Lateral_Raise_1_frontal.png`), sin probar aún en una escena entera.
+- **Referencias de la colección** (`coleccion/bg_coleccion_1131/ordenadas/ejercicios/`) como «image 2»: probadas fuera del programa el 19/11/2026 (10 escenas, mancuernas bien agarradas en las 10, 4 fallos por otras cosas). Antes de meterlas: una sola referencia de pose por escena y repetir las 4 que fallaron.
+- **Si las manos siguen saliendo mal:** inpainting con máscara en la pasada de manos (nodos que ya trae ComfyUI). Un LoRA entrenado con la colección, solo con permiso para instalar.
+- El recuento dentro de la pregunta del juez dio una falsa alarma en 58 (BG01-007: contó 4 mancuernas, seguramente las pesas).
 - El cálculo de minutos con rojo (`minutos_por_escena`, `con_rojo`) da 0 en el modo «puntos».
 - El juez no comprueba que de espaldas no se vean ojos ni cara.
 - La pose de gemelos no sale de puntillas.

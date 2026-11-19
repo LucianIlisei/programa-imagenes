@@ -26,9 +26,13 @@ SOBRAN_GRAVE = ("text", "letter", "word", "arrow", "number", "logo", "watermark"
 SOBRAN_LEVE = ("ground line", "floor line", "line", "shadow")
 
 
-def pregunta(checks: dict, personaje: str, zona: str = "") -> str:
+def con_mancuernas(material: str) -> bool:
+    return "dumbbell" in _norm(material)
+
+
+def pregunta(checks: dict, personaje: str, zona: str = "", material: str = "") -> str:
     """La pregunta para el juez (en inglés). `personaje` es el bloque PERSONAJE del estilo del canal;
-    `zona`, la zona roja esperada (o vacío si no hay rojo)."""
+    `zona`, la zona roja esperada (o vacío si no hay rojo); `material`, el de Free Exercise DB («dumbbell»…)."""
     campos = [
         '"view": "front" | "back" | "three_quarter" | "side"',
         '"same_character": true | false   (is it ' + personaje.strip().rstrip(".") + "?)",
@@ -49,6 +53,11 @@ def pregunta(checks: dict, personaje: str, zona: str = "") -> str:
     if _norm(checks.get("equipo")):
         campos.append('"equipment": list of every piece of gym equipment visible anywhere in the image, held or not '
                       '(e.g. "dumbbell", "barbell", "bench", "kettlebell"), or []')
+    # Recuento (0.10.5): con las 10 de prueba del 19/11/2026 daba por buenas imágenes con dos personajes o con cuatro
+    # mancuernas. Contando, acertó en 58 de 58. Los brazos no: contaba 4 en imágenes normales.
+    campos.append('"characters": number of characters (people or figures) in the whole image, count carefully')
+    if con_mancuernas(material):
+        campos.append('"dumbbells": total number of dumbbells you can see in the whole image, count carefully')
     campos.append('"extra_elements": list of anything that is not the character or the exercise equipment he is using, on '
                   'the plain background (ground line, shadow, text, arrows, other objects), or []')
     return ("You are a strict quality inspector for flat 2D illustrations of a cartoon character. Look ONLY at the "
@@ -78,7 +87,14 @@ def _norm(v) -> str:
     return str(v or "").strip().lower()
 
 
-def evaluar(respuesta: dict | None, checks: dict, zona: str = "") -> list[dict]:
+def _entero(v) -> int | None:
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def evaluar(respuesta: dict | None, checks: dict, zona: str = "", material: str = "") -> list[dict]:
     """Compara la respuesta con los checks. Cada resultado es {id, ok, valor, motivo, critico}, como
     los del juez de píxeles. Sin respuesta legible: un único fallo no crítico."""
     if respuesta is None:
@@ -150,6 +166,16 @@ def evaluar(respuesta: dict | None, checks: dict, zona: str = "") -> list[dict]:
             ok = any(equipo.rstrip("s") in _norm(v) for v in visto)
             add("equipo", ok, visto, f"material: {', '.join(visto) or 'ninguno'} (se esperaba {equipo})", False)
 
+    personajes = _entero(respuesta.get("characters"))
+    if personajes is not None:
+        add("personajes", personajes <= 1, personajes,
+            "un solo personaje" if personajes <= 1 else f"hay {personajes} personajes; tiene que haber uno", True)
+    mancuernas = _entero(respuesta.get("dumbbells"))
+    if con_mancuernas(material) and mancuernas is not None:
+        add("mancuernas", mancuernas <= 2, mancuernas,
+            f"{mancuernas} mancuerna(s)" if mancuernas <= 2 else f"hay {mancuernas} mancuernas; como mucho, una en cada mano",
+            True)
+
     sobran = respuesta.get("extra_elements") or []
     if not isinstance(sobran, list):
         sobran = [str(sobran)]
@@ -162,6 +188,43 @@ def evaluar(respuesta: dict | None, checks: dict, zona: str = "") -> list[dict]:
     else:
         add("sobra_algo", True, sobran, "no sobra nada" + (" (solo una sombra)" if sobran else ""), False)
     return res
+
+
+# --------------------------------------------------------------------------
+# Las manos, de cerca (0.10.5)
+# --------------------------------------------------------------------------
+# Con la imagen entera, el juez decía que todas las manos estaban bien (58 de 58, también las 42 malas), y
+# preguntándole «¿está bien dibujada?» con la mano recortada, también. Lo que sí distingue, con la mano de cerca:
+# si se ven los dedos y cuántas pesas ve. Probado el 19/11/2026 con 58 imágenes y la opinión del creador: de frente
+# y de lado, «dedos y 1 o 2 pesas en las dos manos» no dio por buena ninguna mano mala.
+def pregunta_mano() -> str:
+    return (
+        "This is a close-up of one hand of a blue cartoon character in a flat 2D illustration. The hand should be "
+        "holding one black hexagonal dumbbell. Answer with a single JSON object, no other text:\n{\n"
+        ' "fingers_visible": true | false   (you can see the fingers of the hand),\n'
+        ' "fist_around_handle": true | false   (the fingers are closed around a short handle),\n'
+        ' "weights": number of black weights on this dumbbell that you can see (0, 1 or 2),\n'
+        ' "hand_merged_with_weight": true | false   (the hand disappears into the weight, as if glued to it),\n'
+        ' "looks_correct": true | false   (anyone would clearly understand that the hand is gripping a dumbbell, '
+        "and it is well drawn)\n}"
+    )
+
+
+def evaluar_mano(respuesta: dict | None) -> dict:
+    """{ok, dedos, pesas, motivo} de una mano recortada. Solo cuentan los dedos y las pesas: «looks_correct» y
+    «fist_around_handle» decían que sí casi siempre. Sin respuesta legible, no está bien (se hace la pasada)."""
+    if respuesta is None:
+        return {"ok": False, "dedos": None, "pesas": None, "motivo": "el juez no ha dado una respuesta legible"}
+    dedos = respuesta.get("fingers_visible") is True or _norm(respuesta.get("fingers_visible")) == "true"
+    pesas = _entero(respuesta.get("weights"))
+    ok = dedos and pesas is not None and 1 <= pesas <= 2
+    if ok:
+        motivo = f"se ven los dedos y {pesas} pesa(s)"
+    elif not dedos:
+        motivo = "no se ven los dedos (la pesa tapa la mano o está fundida con ella)"
+    else:
+        motivo = f"ve {pesas if pesas is not None else '?'} pesas"
+    return {"ok": ok, "dedos": dedos, "pesas": pesas, "motivo": motivo}
 
 
 def nota(*listas: list[dict]) -> int:

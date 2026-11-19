@@ -20,6 +20,9 @@ Por cada escena (generar_escena_ejercicio):
   5. Pasada de manos (0.10.3, manos.py): si el ejercicio lleva material y la biblioteca del canal tiene una
      mano para ese material, se rehacen las manos de la elegida mirando esa mano, y se vuelve a pintar.
      Desde la 0.10.4 también cuando no pasa ninguna (sobre la de más nota), y el juez la vuelve a mirar.
+     Desde la 0.10.5, antes el juez mira cada mano de cerca (mirar_manos): de frente y de lado, si en las dos
+     se ven los dedos y 1 o 2 pesas, ya están bien y no se rehacen. De espaldas, o si el juez ve la palma
+     mal, se rehacen siempre.
 Todas las candidatas se guardan en imagenes/candidatas/ (nunca se borran) y el informe de cada escena
 en juez/<id>.json; juez/informe.csv resume todas.
 """
@@ -109,6 +112,8 @@ class Estilo:
     # Pasada de manos (0.10.3): rehace las manos que sujetan material mirando la mano de la biblioteca
     pasada_manos: bool = True
     plantilla_manos: str = ""  # vacía = manos.PROMPT_POR_DEFECTO
+    # Antes de la pasada, el juez mira cada mano de cerca y, si ya está bien, no se rehace (0.10.5)
+    mirar_manos: bool = True
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -153,6 +158,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         plantilla_sin_material=" ".join(str(pl.get("sin_material") or SIN_MATERIAL_POR_DEFECTO).split()),
         pasada_manos=bool(gen.get("pasada_manos", True)),
         plantilla_manos=" ".join(str(pl.get("manos") or "").split()),
+        mirar_manos=bool(gen.get("mirar_manos", True)),
     )
 
 
@@ -184,11 +190,19 @@ def cargar_musculos(ruta: Path) -> dict[str, Musculo]:
     return salida
 
 
+# Las frases de los checks que trae el programa (0.10.5): valen hasta que juez-reglas.toml tenga la suya.
+REGLAS_POR_DEFECTO = {
+    "personajes": {"pasada": 1, "frase": "Only ONE character in the whole image: no second figure, no copy of him."},
+    "mancuernas": {"pasada": 1, "frase": "At most one dumbbell in each hand and no other dumbbells anywhere in the "
+                                         "image."},
+}
+
+
 def cargar_reglas(ruta: Path) -> dict[str, dict]:
     if not Path(ruta).is_file():
-        return {}
+        return dict(REGLAS_POR_DEFECTO)
     d = tomllib.loads(Path(ruta).read_text(encoding="utf-8-sig"))
-    return {k: v for k, v in d.items() if isinstance(v, dict) and v.get("frase")}
+    return {**REGLAS_POR_DEFECTO, **{k: v for k, v in d.items() if isinstance(v, dict) and v.get("frase")}}
 
 
 def checks_del_episodio(carpeta: Path) -> dict[str, dict]:
@@ -422,11 +436,11 @@ def juzgar(comfy, estilo: Estilo, esc: Escena, candidatas: list[dict], calib: di
         c["visual"], c["respuesta"] = [], ""
     para_juez = [c for c in candidatas if c["pixeles"]["criticos_ok"]]
     if estilo.juez_visual and para_juez:
-        pregunta = visual.pregunta(esc.checks, estilo.personaje, esc.zona)
+        pregunta = visual.pregunta(esc.checks, estilo.personaje, esc.zona, esc.equipo)
         textos = comfy.preguntar_varias([c["hecha"].salida.como_entrada for c in para_juez], [pregunta] * len(para_juez))
         for c, t in zip(para_juez, textos):
             c["respuesta"] = t
-            c["visual"] = visual.evaluar(visual.leer_respuesta(t), esc.checks, esc.zona)
+            c["visual"] = visual.evaluar(visual.leer_respuesta(t), esc.checks, esc.zona, esc.equipo)
     for c in candidatas:
         todos = c["pixeles"]["checks"] + c["visual"] + c.get("checks_puntos", [])
         if "pintado" in c:  # pintado con puntos (0.10.1): si no se encontró el cuerpo, no vale
@@ -547,18 +561,91 @@ def pintar_candidatas(comfy, esc: Escena, candidatas: list[dict], cand_dir: Path
         c["archivo"], c["pintado"] = nombre, info
 
 
-def mano_de_biblioteca(cfg: Config, estilo: Estilo, equipo: str, vista: str = "") -> Path | None:
-    """La mano aprobada para ese material y esa vista: biblioteca-poses/<canal>/manos/<material>_<vista>.png
-    (p. ej. dumbbell_espalda.png) y, si no hay, la general <material>.png (dumbbell.png). De espaldas la mano
-    va de otra manera (se ve el dorso y la pesa de canto): con la general salía la mano al revés (17/11/2026)."""
+def mano_de_biblioteca(cfg: Config, estilo: Estilo, equipo: str, vista: str = "", ejercicio: str = "",
+                       fase: int | None = None) -> Path | None:
+    """La mano aprobada para ese material en biblioteca-poses/<canal>/manos/, de la más concreta a la general:
+    - <material>_<ejercicio>_<fase>_<vista>.png (p. ej. dumbbell_Side_Lateral_Raise_1_frontal.png: en lo alto de la
+      elevación lateral la palma mira al suelo y la mancuerna se ve de frente; con la general, que agarra el mango
+      en vertical, el juez suspendía la palma, 17/11/2026), <material>_<ejercicio>_<vista>.png,
+      <material>_<ejercicio>.png;
+    - <material>_<vista>.png (p. ej. dumbbell_espalda.png: de espaldas la mano va de otra manera; con la general
+      salía al revés) y, si no hay, <material>.png (dumbbell.png)."""
     nombre = manos.nombre_material(equipo)
     if not nombre or nombre in ("body-only", "none"):
         return None
     carpeta = carpeta_biblioteca(cfg, estilo) / manos.CARPETA
-    for archivo in ([f"{nombre}_{vista}.png"] if vista else []) + [f"{nombre}.png"]:
+    archivos = []
+    if ejercicio:
+        if fase is not None and vista:
+            archivos.append(f"{nombre}_{ejercicio}_{int(fase)}_{vista}.png")
+        if vista:
+            archivos.append(f"{nombre}_{ejercicio}_{vista}.png")
+        archivos.append(f"{nombre}_{ejercicio}.png")
+    if vista:
+        archivos.append(f"{nombre}_{vista}.png")
+    archivos.append(f"{nombre}.png")
+    for archivo in archivos:
         if (carpeta / archivo).is_file():
             return carpeta / archivo
     return None
+
+
+def _manos_de_candidata(c: dict, cand_dir: Path) -> tuple[Image.Image, str, list] | None:
+    """(la imagen SIN rojo, los puntos de DWPose, un manos.Mano por cada mano encontrada) de una candidata, o None
+    si no tiene puntos o falta su imagen."""
+    js = c.get("openpose")
+    limpia = cand_dir / (c.get("archivo_pose") or "")
+    if not js or not c.get("archivo_pose") or not limpia.is_file():
+        return None
+    with Image.open(io.BytesIO(limpia.read_bytes())) as im0:
+        im = im0.convert("RGB")
+    pts = pintar.puntos_de(js, im.width, im.height)
+    return im, js, manos.cajas(pts, manos.manos_de(js, im.width, im.height), im.width, im.height)
+
+
+LADO_MIRAR = 448  # px del recorte de cada mano que mira el juez (como en la prueba del 19/11/2026)
+
+
+def mirar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, cand_dir: Path, sub: str, fila: Fila,
+                ronda: int) -> dict | None:
+    """¿Hace falta la pasada de manos? El juez mira cada mano recortada de cerca (visual.pregunta_mano).
+    Devuelve {"bien": True/False, "motivo", "manos": [...]} o None si no toca mirar (sin pasada de manos, sin
+    material, sin mano en la biblioteca, sin puntos o con mirar_manos = false). «bien» solo si es de frente o de
+    lado, el juez no ve la palma mal, se encuentran las dos manos y en las dos se ven los dedos y 1 o 2 pesas."""
+    if not (estilo.mirar_manos and estilo.pasada_manos and esc.equipo):
+        return None
+    if mano_de_biblioteca(cfg, estilo, esc.equipo, esc.vista, esc.ejercicio, esc.fase) is None:
+        return None
+    if esc.vista == "espalda":
+        # de espaldas el juez no distingue una mano buena de una mala, y la de la biblioteca da la pesa de canto
+        return {"bien": False, "motivo": "de espaldas: las manos se rehacen siempre", "manos": []}
+    if any(x["id"] == "palma" and not x["ok"] for x in c.get("checks") or []):
+        return {"bien": False, "motivo": "el juez ve la palma mal: la pasada de manos la puede arreglar", "manos": []}
+    hay = _manos_de_candidata(c, cand_dir)
+    if hay is None:
+        return None
+    im, _, lista = hay
+    if len(lista) < 2:
+        return {"bien": False, "motivo": f"solo se encuentra{'n' if len(lista) != 1 else ''} {len(lista)} mano(s)",
+                "manos": []}
+    citas = []
+    for m in lista:
+        x, y, s = m.caja
+        recorte = im.crop((x, y, x + s, y + s)).resize((LADO_MIRAR, LADO_MIRAR), Image.LANCZOS)
+        buf = io.BytesIO()
+        recorte.save(buf, "PNG")
+        datos = buf.getvalue()
+        nombre = f"{fila.id}_r{ronda}_s{c['hecha'].semilla}_mano_{m.lado}_mirar"
+        citas.append(comfy.subir(datos, f"{nombre}-{hashlib.sha1(datos).hexdigest()[:10]}.png", sub))
+    textos = comfy.preguntar_varias(citas, [visual.pregunta_mano()] * len(citas), max_tokens=150)
+    vistas = []
+    for m, t in zip(lista, textos):
+        v = visual.evaluar_mano(visual.leer_respuesta(t))
+        vistas.append({"lado": m.lado, "caja": list(m.caja), **v, "respuesta": t})
+    bien = all(v["ok"] for v in vistas)
+    motivo = ("las dos manos ya están bien: se ven los dedos y la mancuerna" if bien else
+              "; ".join(f"mano {v['lado']}: {v['motivo']}" for v in vistas if not v["ok"]))
+    return {"bien": bien, "motivo": motivo, "manos": vistas}
 
 
 def arreglar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, cand_dir: Path, sub: str, fila: Fila,
@@ -568,12 +655,11 @@ def arreglar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, can
     Devuelve (la imagen nueva, info) o None si no toca (sin material, sin mano en la biblioteca, sin puntos)."""
     if not estilo.pasada_manos or not esc.equipo:
         return None
-    ruta_mano = mano_de_biblioteca(cfg, estilo, esc.equipo, esc.vista)
+    ruta_mano = mano_de_biblioteca(cfg, estilo, esc.equipo, esc.vista, esc.ejercicio, esc.fase)
     if ruta_mano is None:
         return None
-    js = c.get("openpose")
-    limpia = cand_dir / (c.get("archivo_pose") or "")
-    if not js or not c.get("archivo_pose") or not limpia.is_file():
+    hay = _manos_de_candidata(c, cand_dir)
+    if hay is None:
         return None
     try:
         bib = manos.cargar_mano_biblioteca(ruta_mano)
@@ -581,14 +667,10 @@ def arreglar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, can
         aviso(f"  {fila.id}: no uso la mano de la biblioteca ({ruta_mano.name}): {exc}")
         return None
     t0 = time.monotonic()
-    datos_limpia = limpia.read_bytes()
-    with Image.open(io.BytesIO(datos_limpia)) as im0:
-        im = im0.convert("RGB")
-    pts = pintar.puntos_de(js, im.width, im.height)
-    lista = manos.cajas(pts, manos.manos_de(js, im.width, im.height), im.width, im.height)
+    im, js, lista = hay
     if not lista:
         return None
-    prompt = manos.prompt_mano(esc.equipo, estilo.estilo, estilo.plantilla_manos)
+    prompt = manos.prompt_mano(esc.equipo, estilo.estilo, estilo.plantilla_manos, bib.agarre)
     semilla = c["hecha"].semilla or 0
     pedidos = []
 
@@ -736,6 +818,18 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                 aviso(f"  {fila.id}: ninguna pasa en la ronda {ronda}; " + ("reescribo el prompt" if añadidas else "repito con otras semillas"))
             else:
                 aviso(f"  {fila.id}: ninguna pasa en la ronda {ronda}; me quedo con la de más nota")
+
+        def pasada(c: dict, ronda_c: int) -> tuple[dict | None, tuple[Hecha, dict] | None]:
+            """(lo que vio el juez en las manos de cerca, el arreglo de la pasada o None). Si las manos ya están
+            bien, no se rehacen (0.10.5)."""
+            mirada = mirar_manos(comfy, cfg, estilo, esc, c, cand_dir, sub, fila, ronda_c)
+            if mirada is not None:
+                aviso(f"  {fila.id}: " + ("las manos ya están bien, no las rehago" if mirada["bien"]
+                                          else f"manos de cerca: {mirada['motivo']}; las rehago"))
+                if mirada["bien"]:
+                    return mirada, None
+            return mirada, arreglar_manos(comfy, cfg, estilo, esc, c, cand_dir, sub, fila, ronda_c, aviso)
+
         if elegida is None:  # la de más nota de todas, para revisar a mano
             c, ronda_elegida = max(todas, key=lambda x: x[0]["nota"])
             revision_manual = True
@@ -743,7 +837,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             hecha = c["hecha"]
             # La pasada de manos también: de frente, el juez solía rechazarlas todas por la palma, justo lo que
             # arregla la mano de la biblioteca, y así no se hacía nunca (17/11/2026). Luego el juez la vuelve a mirar.
-            arreglo = arreglar_manos(comfy, cfg, estilo, esc, c, cand_dir, sub, fila, ronda_elegida, aviso)
+            mirada, arreglo = pasada(c, ronda_elegida)
             if arreglo:
                 hecha, manos_info = arreglo
                 otra = juzgar_arreglada(comfy, estilo, esc, c, hecha, manos_info, calib, sub)
@@ -759,9 +853,11 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             c, ronda_elegida = elegida
             cand_info = _resumen_candidata(c, ronda_elegida)
             hecha = c["hecha"]
-            arreglo = arreglar_manos(comfy, cfg, estilo, esc, c, cand_dir, sub, fila, ronda_elegida, aviso)
+            mirada, arreglo = pasada(c, ronda_elegida)
             if arreglo:
                 hecha, manos_info = arreglo
+        if mirada is not None:
+            manos_info = {**(manos_info or {}), "mirada": mirada, "pasada": arreglo is not None}
     usado = rondas[ronda_elegida - 1]["prompts"]
     juez = {"nota": cand_info["nota"], "veredicto": cand_info["veredicto"], "pasa": cand_info["pasa"],
             "rondas": len(rondas), "tanda": tanda, "revision_manual": revision_manual, "candidata": cand_info["archivo"],
