@@ -907,6 +907,8 @@ class PruebaBucle(unittest.TestCase):
         self.assertIsNone(ce.referencia_de_coleccion(self.cfg, estilo, "Pushups", 1, "frontal"))  # nada parecido
         self.assertEqual(ce._palabras("Leg_Extensions"), {"leg", "extension"})
         self.assertEqual(ce._palabras("Dumbbell_Side_Lateral_Raise"), {"lateral", "raise"})
+        self.assertEqual(ce._palabras("Crunches"), {"crunch"})
+        self.assertEqual(ce._palabras("Dumbbell_Lunges"), {"lunge"})
         # la biblioteca va antes; sin la opción o con otra colección, la foto
         estilo.coleccion = "otra"
         self.assertIsNone(ce.referencia_de_coleccion(self.cfg, estilo, "Side_Lateral_Raise", 1, "frontal"))

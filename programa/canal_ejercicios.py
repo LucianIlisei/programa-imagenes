@@ -1361,7 +1361,9 @@ def _palabras(ejercicio: str) -> set[str]:
     """Las palabras de movimiento de un id («Barbell_Curl» → {"curl"}; «Leg_Extensions» → {"leg", "extension"})."""
     res = set()
     for w in ejercicio.lower().replace("-", "_").split("_"):
-        if len(w) > 4 and w.endswith("s") and not w.endswith("ss"):
+        if len(w) > 5 and w.endswith(("ches", "shes", "sses", "xes")):
+            w = w[:-2]  # «crunches» → «crunch» (con quitar la s quedaba «crunche» y no casaba con «Crunch»)
+        elif len(w) > 4 and w.endswith("s") and not w.endswith("ss"):
             w = w[:-1]
         if w and w not in PALABRAS_MATERIAL and w not in PALABRAS_SUELTAS:
             res.add(w)
