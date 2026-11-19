@@ -93,9 +93,37 @@ COLECCION_PARECIDA_POR_DEFECTO = (
     "similar exercise in the channel's own drawing style: use it only for how the character and the drawing look; the "
     "exercise, the equipment, the pose and the camera view are exactly the ones written here. Keep the character from "
     "image 1 exactly: {personaje}. {material} Keep the flat 2D vector art style of image 1: {estilo}. {posicion} No text.")
+# Cómo es cada material (0.10.7). La frase «material» del estilo decía «(dumbbells as black hexagonal dumbbells)» en
+# todos los ejercicios, y FLUX ponía pesas hexagonales en la barra del jalón y una mancuerna en el goblet squat que
+# pedía kettlebell (bg05, 19/11/2026). Ahora ese paréntesis se cambia por el del material del ejercicio (el
+# «equipment» de Free Exercise DB). Con mancuernas pide además dos pesas por mancuerna: salían tres.
+PARENTESIS_MANCUERNAS = "(dumbbells as black hexagonal dumbbells)"
+ASPECTO_MATERIAL = {
+    "dumbbell": "(black hexagonal dumbbells, each with exactly two weights, one on each side of the fist)",
+    "barbell": "(a long straight metal barbell with round black weight plates on both ends)",
+    "e-z curl bar": "(a short zigzag metal curl bar with round black weight plates on both ends)",
+    "kettlebells": "(a black kettlebell: a round iron ball with a handle on top)",  # sin «not a dumbbell»: lo dibuja
+    "cable": "(the cable machine; the handle or bar on the cable is plain metal with no weights on it)",
+    "machine": "(the gym machine itself)",
+    "bands": "(a resistance band)",
+}
+
+
+def aspecto_material(texto: str, equipo: str) -> str:
+    """La frase {material} con el paréntesis de las mancuernas cambiado por el del material del ejercicio (o quitado
+    si es otro). Si el estilo trae otra frase, no se toca."""
+    if PARENTESIS_MANCUERNAS not in texto:
+        return texto
+    nuevo = ASPECTO_MATERIAL.get((equipo or "").strip().lower(), "")
+    texto = texto.replace(PARENTESIS_MANCUERNAS, nuevo)
+    return " ".join(texto.replace(" ;", ";").replace(" ,", ",").split())
+
+
 # {material} con una imagen de otro ejercicio: el material sale del texto, no de «image 2»
 MATERIAL_DEL_TEXTO = ("Draw only the equipment named in this description, in the same flat style (dumbbells as black "
                       "hexagonal dumbbells); do not add any other equipment or furniture.")
+# Con una imagen de la colección que lleva otro material que la escena (un peso muerto con mancuernas para uno con barra)
+OTRO_MATERIAL = "The equipment is the one written here, not the one in image 2."
 # Las imágenes de la colección suelen llevar el músculo en rojo: el rojo lo pone luego el programa.
 SIN_ROJO_DE_LA_REFERENCIA = "Ignore any red color on the character in image 2: his whole body stays blue."
 
@@ -137,6 +165,9 @@ class Estilo:
     # biblioteca: «coleccion» = qué carpeta de coleccion/ (vacío = todas); usar_coleccion = false, solo la foto
     usar_coleccion: bool = True
     coleccion: str = ""
+    # pintar_musculo = false (0.10.7, el creador: «a partir de ahora dame sin pintados»): no se pinta el músculo y
+    # el juez exige que no haya nada rojo (así caen también las que copian el rojo de la referencia)
+    pintar_musculo: bool = True
     plantilla_coleccion_suelta: str = ""  # vacía = COLECCION_SUELTA_POR_DEFECTO
     plantilla_coleccion_parecida: str = ""  # vacía = COLECCION_PARECIDA_POR_DEFECTO
 
@@ -185,6 +216,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         plantilla_manos=" ".join(str(pl.get("manos") or "").split()),
         mirar_manos=bool(gen.get("mirar_manos", True)),
         usar_coleccion=bool(gen.get("usar_coleccion", True)),
+        pintar_musculo=bool(gen.get("pintar_musculo", True)),
         coleccion=str(gen.get("coleccion", "")).strip(),
         plantilla_coleccion_suelta=" ".join(str(pl.get("coleccion_suelta") or COLECCION_SUELTA_POR_DEFECTO).split()),
         plantilla_coleccion_parecida=" ".join(str(pl.get("coleccion_parecida") or COLECCION_PARECIDA_POR_DEFECTO).split()),
@@ -268,6 +300,7 @@ class Escena:
     coleccion: Path | None = None  # si no hay biblioteca: una imagen de la colección del canal (0.10.6)
     coleccion_modo: str = ""  # «exacta» (se copia la pose), «suelta» (otra vista o fase) o «parecida» (otro ejercicio)
     coleccion_de: str = ""  # el ejercicio de esa imagen
+    coleccion_mismo_material: bool = True  # la imagen lleva el material de la escena (según juez.jsonl)
 
 
 def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fila: Fila,
@@ -307,7 +340,7 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
     elif fila.modo == "ejercicio":
         avisos.append("modo ejercicio sin columna ejercicio: la pose sale solo del texto")
     musculo, zona = None, ""
-    clave = (fila.zona_roja or "").strip()
+    clave = (fila.zona_roja or "").strip() if estilo.pintar_musculo else ""
     if clave:
         if clave in musculos:
             musculo = musculos[clave]
@@ -337,10 +370,14 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
     if equipo in ("body only", "none"):
         checks["equipo"] = "none"  # sin mancuernas: el modelo tiende a añadirlas (bg01, 16/11/2026)
     checks.update((checks_ep or {}).get(fila.id, {}))
-    bib = pose_de_biblioteca(cfg, estilo, ejercicio, fase, vista) if ejercicio else None
-    col = None if bib or not ejercicio else referencia_de_coleccion(cfg, estilo, ejercicio, fase, vista, base)
+    # «referencia»: «foto» en checks-epNN.json = la foto de Free Exercise DB aunque haya biblioteca o colección (0.10.7)
+    forzar = str(checks.pop("referencia", "") or "").strip().lower()
+    bib = pose_de_biblioteca(cfg, estilo, ejercicio, fase, vista) if ejercicio and forzar != "foto" else None
+    col = (None if bib or not ejercicio or forzar == "foto"
+           else referencia_de_coleccion(cfg, estilo, ejercicio, fase, vista, base, equipo))
     return Escena(fila, vista, ejercicio, fase, musculo, zona, posicion, checks, ref, foto, avisos, bib, equipo,
-                  col.ruta if col else None, col.modo if col else "", col.ejercicio if col else "")
+                  col.ruta if col else None, col.modo if col else "", col.ejercicio if col else "",
+                  col.mismo_material if col else True)
 
 
 def _formatear(plantilla: str, **v) -> str:
@@ -383,18 +420,22 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     sin_material = str(esc.checks.get("equipo", "")).lower() in ("none", "ninguno")
     comunes["material"] = estilo.plantilla_sin_material if sin_material else estilo.plantilla_material
     modo = "" if esc.biblioteca or not esc.coleccion else esc.coleccion_modo
+    if not sin_material and (modo == "parecida" or (modo and not esc.coleccion_mismo_material)):
+        comunes["material"] = MATERIAL_DEL_TEXTO  # el material, del texto: el de «image 2» es otro
     if esc.biblioteca or modo == "exacta":
         plantilla = estilo.plantilla_biblioteca  # «image 2» es un dibujo del mismo personaje, la misma vista y fase
     elif modo == "suelta":
         plantilla = estilo.plantilla_coleccion_suelta
     elif modo == "parecida":
         plantilla = estilo.plantilla_coleccion_parecida
-        if not sin_material:
-            comunes["material"] = MATERIAL_DEL_TEXTO
     else:
         plantilla = estilo.plantilla_ejercicio if esc.ejercicio else estilo.plantilla_personaje
+    if not sin_material:
+        comunes["material"] = aspecto_material(comunes["material"], esc.equipo)
     pose = _formatear(plantilla, **comunes)
     if esc.coleccion and not esc.biblioteca:
+        if modo in ("exacta", "suelta") and not esc.coleccion_mismo_material and not sin_material:
+            pose += " " + OTRO_MATERIAL
         pose += " " + SIN_ROJO_DE_LA_REFERENCIA
     pintar = None
     if pinta_con_puntos(esc, estilo):
@@ -964,7 +1005,8 @@ def usar_candidata(ep, cfg: Config, id_: str, archivo: str) -> Path:
     for tanda in reversed(leer_json(carpeta_juez(ep) / f"{fila.id}.json").get("tandas", [])):
         for r in tanda.get("rondas", []):
             for c in r.get("candidatas", []):
-                if c.get("archivo") == nombre and info is None:
+                # también la de la pose sin pintar (…_pose.png) de una candidata pintada (0.10.7)
+                if nombre in (c.get("archivo"), c.get("archivo_pose")) and info is None:
                     info, prompts = c, r.get("prompts", {})
     hecha = Hecha(ruta.read_bytes(), None, "", (info or {}).get("segundos") or 0, (info or {}).get("semilla"))
     meta = {"tipo": "nueva", "origen": f"candidata:{nombre}", "semilla": (info or {}).get("semilla")}
@@ -1242,6 +1284,46 @@ class RefColeccion:
     ruta: Path
     modo: str  # «exacta», «suelta» o «parecida»
     ejercicio: str  # la carpeta de la colección (en «parecida», otro ejercicio)
+    mismo_material: bool = True  # lleva el material de la escena (según lo que apuntó el juez al clasificarla)
+
+
+# El material de la escena (Free Exercise DB) → la palabra que lo delata en lo que apuntó el juez de cada imagen
+PALABRA_MATERIAL = {"dumbbell": "dumbbell", "barbell": "barbell", "kettlebells": "kettlebell", "cable": "cable",
+                    "machine": "machine", "e-z curl bar": "bar", "bands": "band"}
+_CACHE_MATERIALES: dict[tuple[str, int], dict[str, list[str]]] = {}
+
+
+def _materiales_de(coleccion: Path) -> dict[str, list[str]]:
+    """{nombre original en minúsculas: material que vio el juez} de coleccion/<nombre>/juez.jsonl (recordado mientras
+    no cambie)."""
+    ruta = coleccion / "juez.jsonl"
+    try:
+        clave = (str(ruta), ruta.stat().st_mtime_ns)
+    except OSError:
+        return {}
+    if clave not in _CACHE_MATERIALES:
+        res = {}
+        for linea in ruta.read_text(encoding="utf-8").splitlines():
+            try:
+                f = json.loads(linea)
+                res[str(f["archivo"]).lower()] = [str(x).lower() for x in (f.get("respuesta") or {}).get("equipment") or []]
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+        _CACHE_MATERIALES[clave] = res
+    return _CACHE_MATERIALES[clave]
+
+
+def mismo_material(nombre: str, equipo: str, materiales: dict[str, list[str]]) -> bool:
+    """¿La imagen de la colección (nombre de la copia) lleva el material de la escena? Si no se sabe, sí."""
+    original = nombre.split("__", 1)[1].lower() if "__" in nombre else ""
+    visto = materiales.get(original)
+    equipo = (equipo or "").strip().lower()
+    if visto is None or not equipo:
+        return True
+    if equipo in ("body only", "none"):
+        return not any(p in v for v in visto for p in PALABRA_MATERIAL.values())
+    palabra = PALABRA_MATERIAL.get(equipo)
+    return True if not palabra else any(palabra in v for v in visto)
 
 
 def _archivos_de(carpeta: Path) -> list[str]:
@@ -1283,8 +1365,10 @@ def _material_de(ejercicio: str, datos: dict | None) -> str:
                 "body only" if "bodyweight" in palabras else "")
 
 
-def _mejor_imagen(carpeta: Path, ejercicio: str, fase: int, vista: str) -> tuple[tuple, Path, bool] | None:
-    """(clave, la imagen, si es «exacta») de la mejor imagen de una carpeta de la colección para esa vista y fase."""
+def _mejor_imagen(carpeta: Path, ejercicio: str, fase: int, vista: str, equipo: str = "",
+                  materiales: dict | None = None) -> tuple[tuple, Path, bool, bool] | None:
+    """(clave, la imagen, si es «exacta», si lleva el material de la escena) de la mejor imagen de una carpeta de la
+    colección para esa vista y fase."""
     mejor = None
     for nombre in _archivos_de(carpeta):
         d = datos_de_coleccion(nombre, ejercicio)
@@ -1294,19 +1378,21 @@ def _mejor_imagen(carpeta: Path, ejercicio: str, fase: int, vista: str) -> tuple
                         1 if not d["vista"] else 0)
         querida = FASES_COLECCION.get(fase, "")
         puntos_fase = 2 if d["fase"] == querida else 1 if d["fase"] in ("medio", "") else 0
-        clave = (puntos_vista, puntos_fase, not d["rojo"])
+        igual = mismo_material(nombre, equipo, materiales or {})
+        clave = (puntos_vista, puntos_fase, igual, not d["rojo"])
         if mejor is None or clave > mejor[0]:
-            mejor = (clave, carpeta / nombre, d["vista"] == vista and puntos_fase > 0)
+            mejor = (clave, carpeta / nombre, d["vista"] == vista and puntos_fase > 0, igual)
     return mejor
 
 
 def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, vista: str,
-                            base: BaseEjercicios | None = None) -> RefColeccion | None:
+                            base: BaseEjercicios | None = None, equipo: str = "") -> RefColeccion | None:
     """La imagen de la colección del canal que mejor sirve de «image 2», o None (entonces, la foto). Mira
     coleccion/<nombre>/ordenadas/ejercicios/ (todas las colecciones, o la que diga «coleccion» en el estilo):
     1. el mismo ejercicio: la de la misma vista (si no, una cercana, una sin vista apuntada y, al final, cualquiera),
        luego la misma fase (si no, «medio»; las estáticas, al final) y sin rojo. Nunca las de «técnica mal».
-       «exacta» si la vista es la misma y la fase no choca; si no, «suelta».
+       «exacta» si la vista es la misma y la fase no choca; si no, «suelta». Desempata también que lleve el mismo
+       material que la escena (lo que apuntó el juez en juez.jsonl); si no lo lleva, el material sale del texto.
     2. si no hay ninguna del mismo ejercicio, uno parecido («parecida»): comparte palabras de movimiento («curl»,
        «squat», «press»…); desempatan el mismo músculo principal y el mismo material (o ninguno) de Free Exercise
        DB. La fase de los nombres la apuntó el juez al clasificar y a veces se equivoca."""
@@ -1319,11 +1405,11 @@ def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: i
         return None
     mejor = None
     for col in colecciones:
-        m = _mejor_imagen(col / ejercicio, ejercicio, fase, vista)
+        m = _mejor_imagen(col / ejercicio, ejercicio, fase, vista, equipo, _materiales_de(col.parent.parent))
         if m and (mejor is None or m[0] > mejor[0]):
             mejor = m
     if mejor:
-        return RefColeccion(mejor[1], "exacta" if mejor[2] else "suelta", ejercicio)
+        return RefColeccion(mejor[1], "exacta" if mejor[2] else "suelta", ejercicio, mejor[3])
     # 2. un ejercicio parecido
     mias = _palabras(ejercicio)
     if not mias:

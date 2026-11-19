@@ -188,6 +188,12 @@ def entorno_ej(csv_texto: str = CSV) -> tuple[Path, Config]:
     (ep / "escenas-ep09.csv").write_text(csv_texto, encoding="utf-8")
     shutil.copytree(ESTILO / "refs", ep / "refs")
     shutil.copy(ESTILO / ce.ARCHIVO_ESTILO, ep / ce.ARCHIVO_ESTILO)
+    # Las pruebas no dependen de lo que el creador elija en su estilo (desde el 19/11/2026 lo tiene sin pintar):
+    # se prueban con el músculo pintado, que es lo que viene por defecto.
+    for archivo in (tmp / "estilos" / "blue-gains" / ce.ARCHIVO_ESTILO, ep / ce.ARCHIVO_ESTILO):
+        texto = archivo.read_text(encoding="utf-8")
+        archivo.write_text("\n".join(l for l in texto.splitlines() if not l.strip().startswith("pintar_musculo")) + "\n",
+                           encoding="utf-8")
     # Free Exercise DB guardada: así no sale a internet
     fotos = tmp / "ejercicios" / "fotos"
     fotos.mkdir(parents=True)
@@ -669,6 +675,11 @@ class PruebaBucle(unittest.TestCase):
         self.assertEqual(self.ep.actual("E09-001").name, "E09-001_v2.png")
         with self.assertRaises(ValueError):
             ce.usar_candidata(self.ep, self.cfg, "E09-002", cands[2]["archivo"])
+        # la pose sin pintar de una candidata pintada (0.10.7): sale sin rojo y con lo que dijo el juez
+        sin = ce.usar_candidata(self.ep, self.cfg, "E09-001", cands[2]["archivo_pose"])
+        meta = json.loads(sin.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["origen"], f"candidata:{cands[2]['archivo_pose']}")
+        self.assertEqual(meta["juez"]["nota"], cands[2]["nota"])
 
     def test_pasada_de_manos(self):
         """0.10.3: con una mano de la biblioteca para «dumbbell», se rehacen las dos manos de la elegida (sin rojo) y
@@ -892,7 +903,7 @@ class PruebaBucle(unittest.TestCase):
         parecida = dataclasses.replace(esc, coleccion=par.ruta, coleccion_modo="parecida", coleccion_de=par.ejercicio)
         pose = ce.prompts_de(parecida, estilo)["pose"]
         self.assertIn("similar exercise", pose)
-        self.assertIn(ce.MATERIAL_DEL_TEXTO, pose)
+        self.assertIn("Draw only the equipment named in this description", pose)
         self.assertIsNone(ce.referencia_de_coleccion(self.cfg, estilo, "Pushups", 1, "frontal"))  # nada parecido
         self.assertEqual(ce._palabras("Leg_Extensions"), {"leg", "extension"})
         self.assertEqual(ce._palabras("Dumbbell_Side_Lateral_Raise"), {"lateral", "raise"})
@@ -916,6 +927,57 @@ class PruebaBucle(unittest.TestCase):
         meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
         self.assertEqual(meta["referencias"][1], "Side_Lateral_Raise_frontal_fin__b.png")
         self.assertTrue(any(s.startswith("Side_Lateral_Raise_frontal_fin__b-") for s in c.subidas))
+
+    def test_sin_pintar_material_y_referencia_por_escena(self):
+        """0.10.7: pintar_musculo = false (sin rojo y el juez exige que no haya); el paréntesis de las mancuernas
+        cambia según el material; «referencia»: «foto» en los checks; el material de la imagen de la colección."""
+        estilo = ce.cargar_estilo(self.ep.carpeta)
+        musculos = ce.cargar_musculos(self.cfg.raiz / "musculos.toml")
+        fila = self.ep.fila("E09-001")
+        self.assertTrue(estilo.pintar_musculo)
+        estilo.pintar_musculo = False
+        esc = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila)
+        self.assertEqual((esc.zona, esc.musculo), ("", None))
+        self.assertEqual((esc.checks["manchas_rojas_esperadas"], esc.checks["rojo_max"]), (0, 0.0))
+        self.assertNotIn("pintado", ce.prompts_de(esc, estilo))
+        c = ComfyFalso(respuesta=lambda p: {"same_character": True, "raised_arms": 2, "red_areas": [],
+                                             "extra_elements": []})
+        ruta = ce.generar_escena_ejercicio(self.ep, self.cfg, c, "E09-001", aviso=lambda *_: None, estilo=estilo)
+        meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["zona_roja"], "")
+        self.assertTrue(meta["juez"]["candidata"].endswith("_pose.png"))
+        (self.ep.carpeta / ce.ARCHIVO_ESTILO).write_text(
+            (self.ep.carpeta / ce.ARCHIVO_ESTILO).read_text(encoding="utf-8").replace(
+                "[generacion]", "[generacion]\npintar_musculo = false"), encoding="utf-8")
+        self.assertFalse(ce.cargar_estilo(self.ep.carpeta).pintar_musculo)
+        # el aspecto de cada material
+        frase = ce.MATERIAL_POR_DEFECTO
+        self.assertIn("exactly two weights", ce.aspecto_material(frase, "dumbbell"))
+        self.assertIn("kettlebell", ce.aspecto_material(frase, "kettlebells"))
+        self.assertNotIn("dumbbell", ce.aspecto_material(frase, "kettlebells"))
+        self.assertNotIn("hexagonal", ce.aspecto_material(frase, "cable"))
+        self.assertNotIn("(", ce.aspecto_material(frase, "other"))
+        self.assertEqual(ce.aspecto_material("Otra frase.", "barbell"), "Otra frase.")
+        self.assertIn("exactly two weights", ce.prompts_de(esc, estilo)["pose"])  # E09-001 es con mancuernas
+        # «referencia»: «foto» en los checks: la foto aunque haya colección; y no llega al juez
+        carpeta = self.tmp / "coleccion" / "c1" / "ordenadas" / "ejercicios" / "Side_Lateral_Raise"
+        carpeta.mkdir(parents=True)
+        Image.new("RGB", (64, 36), (66, 160, 240)).save(carpeta / "Side_Lateral_Raise_frontal_fin__BG 1_lat.png")
+        self.assertIsNotNone(ce.escena_de(self.ep, self.cfg, estilo, musculos, fila).coleccion)
+        foto = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila, {"E09-001": {"referencia": "foto"}})
+        self.assertIsNone(foto.coleccion)
+        self.assertNotIn("referencia", foto.checks)
+        # el material de la imagen de la colección, según juez.jsonl: si no es el de la escena, el del texto
+        (self.tmp / "coleccion" / "c1" / "juez.jsonl").write_text(json.dumps(
+            {"archivo": "BG 1_lat.png", "respuesta": {"equipment": ["barbell"]}}) + "\n", encoding="utf-8")
+        otra = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila)
+        self.assertFalse(otra.coleccion_mismo_material)
+        pose = ce.prompts_de(otra, estilo)["pose"]
+        self.assertIn(ce.OTRO_MATERIAL, pose)
+        self.assertIn("Draw only the equipment named in this description", pose)
+        self.assertTrue(ce.mismo_material("X__BG 1_lat.png", "barbell", {"bg 1_lat.png": ["barbell"]}))
+        self.assertFalse(ce.mismo_material("X__BG 1_lat.png", "body only", {"bg 1_lat.png": ["barbell"]}))
+        self.assertTrue(ce.mismo_material("X__BG 2.png", "barbell", {}))  # no se sabe: sí
 
     def test_regenerar_no_pisa_las_candidatas(self):
         """Cada tanda tiene sus semillas: regenerar da otras candidatas y no sobrescribe las de antes."""
