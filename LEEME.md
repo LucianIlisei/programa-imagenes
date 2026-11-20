@@ -145,7 +145,7 @@ Qué se puede cambiar (con el Bloc de notas):
 - `episodios\epNN\estilo-ejercicios.toml`: el personaje, las plantillas de los prompts, cuántas candidatas por escena (`semillas`), cuántas rondas, y si se pinta en dos pasadas.
 - `musculos.toml` (carpeta del programa): la zona roja de cada músculo en cada vista. Se describe por su **forma y posición** y diciendo lo que se queda azul (el modelo no sabe qué es «el trapecio»).
 - `juez-reglas.toml`: las frases con las que el juez reescribe el prompt según lo que falle.
-- Un **canal nuevo** con el mismo estilo y otro personaje: copia `estiloslue-gains` con otro nombre, cambia las 4 imágenes de `refs\` y el bloque `personaje` (y `canal`). Sale solo en «Añadir episodio».
+- Un **canal nuevo** con el mismo estilo y otro personaje: copia `estilos\blue-gains` con otro nombre, cambia las 4 imágenes de `refs\` y el bloque `personaje` (y `canal`). Sale solo en «Añadir episodio».
 
 Lo que necesita ComfyUI (ya instalado el 16/11/2026): `flux-2-klein-4b.safetensors`, `qwen_3_4b.safetensors`, `flux2-vae.safetensors`; para el juez, `qwen3vl_4b_fp8_scaled.safetensors`; y, para pintar el músculo, el paquete de nodos **comfyui_controlnet_aux** (DWPose; sus modelos se bajan solos la primera vez).
 
