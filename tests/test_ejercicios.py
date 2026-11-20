@@ -1071,6 +1071,8 @@ class PruebaBucle(unittest.TestCase):
         self.assertNotIn("mancuernas_esperadas", esc.checks)
         con_dos = dataclasses.replace(fila, escena_en="standing tall holding one dumbbell in each hand")
         self.assertEqual(ce.escena_de(self.ep, self.cfg, estilo, musculos, con_dos).checks["mancuernas_esperadas"], 2)
+        de_lado = dataclasses.replace(con_dos, vista="lateral")  # 0.10.12: de lado una queda tapada por el cuerpo
+        self.assertNotIn("mancuernas_esperadas", ce.escena_de(self.ep, self.cfg, estilo, musculos, de_lado).checks)
         # referencias/<canal>/: una ilustración de fuera, como la foto (copia la pose, no a la persona)
         ref = ce.carpeta_referencias(self.cfg, estilo) / "Side_Lateral_Raise_1.png"
         ref.parent.mkdir(parents=True)

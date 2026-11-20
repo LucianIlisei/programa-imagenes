@@ -382,9 +382,10 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
         checks["posicion_personaje"] = posicion
     if equipo in ("body only", "none"):
         checks["equipo"] = "none"  # sin mancuernas: el modelo tiende a añadirlas (bg01, 16/11/2026)
-    if "dumbbell" in equipo:
+    if "dumbbell" in equipo and vista != "lateral":
         # 0.10.11: si el texto pide una mancuerna en cada mano, el juez suspende si se ven menos (al curl martillo de
-        # bg06 le faltaba la de la mano que cuelga)
+        # bg06 le faltaba la de la mano que cuelga). De lado no (0.10.12): la otra mancuerna queda tapada por el
+        # cuerpo, como en las ilustraciones de referencia (la zancada de bg06 suspendía por eso las 4 candidatas)
         texto = (fila.escena_en or "").lower()
         if any(s in texto for s in ("each hand", "two dumbbells", "both dumbbells", "other dumbbell", "pair of dumbbells")):
             checks["mancuernas_esperadas"] = 2
