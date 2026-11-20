@@ -98,8 +98,10 @@ def entorno(plano_escala: bool = False) -> tuple[Path, Config]:
     es el caso de un episodio como el ep. 1, con bloques de antes del 30/10/2026."""
     tmp = Path(tempfile.mkdtemp(prefix="imagenes-"))
     (tmp / "refs").mkdir()
+    # Imágenes de mentira: las pruebas no dependen de las refs de la carpeta del programa (el creador quitó refs/ el
+    # 20/11/2026; cada episodio de 21 Days In tiene su copia)
     for nombre in ("gus-master.jpg", "gus-turnaround.jpg"):
-        shutil.copy(RAIZ / "refs" / nombre, tmp / "refs" / nombre)
+        Image.new("RGB", (64, 64), (150, 110, 70)).save(tmp / "refs" / nombre, "JPEG")
     texto = (RAIZ / "bloques-prompt.toml").read_text(encoding="utf-8")
     if not plano_escala:
         texto, n = re.subn(r"^plano_escala = '''.*?'''\n", "", texto, flags=re.S | re.M)

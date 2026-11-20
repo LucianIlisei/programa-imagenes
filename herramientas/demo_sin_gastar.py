@@ -52,7 +52,9 @@ if not destino.exists():
         elif origen.exists():
             shutil.copy(origen, destino / nombre)
 
-maestra = next((p for p in (RAIZ / "refs").glob("gus-master.*")), None)
+# la imagen maestra de Gus: la de refs/ o, si no está (el creador la quitó el 20/11/2026), la de un episodio
+maestra = next((p for c in [RAIZ / "refs", *sorted((RAIZ / "episodios").glob("ep*/refs"))]
+                for p in c.glob("gus-master.*")), None)
 recorte = None
 if maestra:
     recorte = Image.open(quitar_fondo(maestra, Path(tempfile.mkdtemp()) / "gus.png")).convert("RGBA")

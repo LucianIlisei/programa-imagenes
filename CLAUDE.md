@@ -144,7 +144,7 @@ docs-proyecto/         copias de los documentos del proyecto de claude.ai (ver m
   - `tipo` en el `.json`: `nueva`, `derivada`, `correccion`, `subida` o `prueba`.
   - Otros campos: `prompt`, `prompt_editado`, `instruccion`, `referencias`, `uso` (tokens), `coste_estimado_usd`, `interaction_id` y `origen` (`laboratorio:…`, `subida:…`).
 - **`estado.json`**, por escena: `actual` (la versión en uso), `aprobada` y `redo` (está en la Redo list hasta que se aprueba).
-- Referencias de cada episodio en `episodios/<ep>/refs/`: `gus-master`, `gus-turnaround`, `fernando`, `estilo/`, `elementos/` (mochila, salón, móvil) y `anteriores/`. Las de `refs/` (raíz) son las comunes de 21 Days In: solo se usan para copiarlas a un episodio nuevo con los últimos bloques.
+- Referencias de cada episodio en `episodios/<ep>/refs/`: `gus-master`, `gus-turnaround`, `fernando`, `estilo/`, `elementos/` (mochila, salón, móvil) y `anteriores/`. Las de `refs/` (raíz) eran las comunes de 21 Days In, para copiarlas a un episodio nuevo con los últimos bloques: **el creador las quitó el 20/11/2026** (están en la papelera de Windows y en git); para un episodio nuevo de 21 Days In, copiar las de `episodios/ep02/refs/`.
 - `episodios/<ep>/episodio.json`: `canal` y `titulo`. Sin `bloques-prompt.toml` en su carpeta, un episodio está «sin estilo» y no se genera.
 - `episodios/<ep>/lotes-google.json`: los lotes enviados (estado, nombre en Google, ids, imágenes guardadas y fallos). Una escena de un lote pendiente sale en la web con `trabajo.estado = "lote"`. Las imágenes por lotes llevan `por_lotes: true` y cuestan la mitad (`precios.DESCUENTO_LOTES`). El modo por lotes no se ha probado aún con Google de verdad.
 - API de Gemini: modelo `gemini-nano-banana-2.1`.
