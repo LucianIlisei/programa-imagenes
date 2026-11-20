@@ -69,3 +69,6 @@ juez_visual = true    # Qwen3-VL en ComfyUI (text_encoders/qwen3vl_4b_fp8_scaled
 # Pintar el músculo de rojo (0.10.7). El creador, el 19/11/2026: «a partir de ahora dame sin pintados».
 # Con false, el juez exige además que no haya nada rojo.
 pintar_musculo = false
+# Candidatas una a una (0.10.10): la primera que pase con 100, o solo con avisos de fondo, se queda y no se
+# dibujan más. El creador lo quiere así para todos los episodios (21/11/2026). Con false, las 4 de golpe.
+una_a_una = true

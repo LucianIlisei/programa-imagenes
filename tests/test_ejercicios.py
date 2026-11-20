@@ -188,11 +188,11 @@ def entorno_ej(csv_texto: str = CSV) -> tuple[Path, Config]:
     (ep / "escenas-ep09.csv").write_text(csv_texto, encoding="utf-8")
     shutil.copytree(ESTILO / "refs", ep / "refs")
     shutil.copy(ESTILO / ce.ARCHIVO_ESTILO, ep / ce.ARCHIVO_ESTILO)
-    # Las pruebas no dependen de lo que el creador elija en su estilo (desde el 19/11/2026 lo tiene sin pintar):
-    # se prueban con el músculo pintado, que es lo que viene por defecto.
+    # Las pruebas no dependen de lo que el creador elija en su estilo (sin pintar desde el 19/11/2026 y una a una desde el 21/11/2026):
+    # se prueban con lo que viene por defecto.
     for archivo in (tmp / "estilos" / "blue-gains" / ce.ARCHIVO_ESTILO, ep / ce.ARCHIVO_ESTILO):
         texto = archivo.read_text(encoding="utf-8")
-        archivo.write_text("\n".join(l for l in texto.splitlines() if not l.strip().startswith("pintar_musculo")) + "\n",
+        archivo.write_text("\n".join(l for l in texto.splitlines() if not l.strip().startswith(("pintar_musculo", "una_a_una"))) + "\n",
                            encoding="utf-8")
     # Free Exercise DB guardada: así no sale a internet
     fotos = tmp / "ejercicios" / "fotos"
