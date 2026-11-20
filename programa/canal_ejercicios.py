@@ -724,9 +724,21 @@ def mano_de_biblioteca(cfg: Config, estilo: Estilo, equipo: str, vista: str = ""
     return None
 
 
+# Puntos que no pueden quedar dentro del recorte de una mano que se rehace (0.10.15): con la mano junto a la cabeza,
+# al pegar la mancuerna nueva se borraba la cara (BG07-019); con un pie, DWPose lo tomaba por una mano y le pegaba una
+# mancuerna (BG07-021)
+PUNTOS_INTOCABLES = ("nariz", "ojo_d", "ojo_i", "oreja_d", "oreja_i", "tobillo_d", "tobillo_i")
+
+
+def mano_tocable(m, pts: dict) -> bool:
+    """¿Se puede rehacer esta mano? No, si en su recorte cae la cabeza o un tobillo."""
+    x, y, s = m.caja
+    return not any(x <= pts[k][0] <= x + s and y <= pts[k][1] <= y + s for k in PUNTOS_INTOCABLES if k in pts)
+
+
 def _manos_de_candidata(c: dict, cand_dir: Path) -> tuple[Image.Image, str, list] | None:
-    """(la imagen SIN rojo, los puntos de DWPose, un manos.Mano por cada mano encontrada) de una candidata, o None
-    si no tiene puntos o falta su imagen."""
+    """(la imagen SIN rojo, los puntos de DWPose, un manos.Mano por cada mano encontrada que se pueda tocar) de una
+    candidata, o None si no tiene puntos o falta su imagen."""
     js = c.get("openpose")
     limpia = cand_dir / (c.get("archivo_pose") or "")
     if not js or not c.get("archivo_pose") or not limpia.is_file():
@@ -734,7 +746,8 @@ def _manos_de_candidata(c: dict, cand_dir: Path) -> tuple[Image.Image, str, list
     with Image.open(io.BytesIO(limpia.read_bytes())) as im0:
         im = im0.convert("RGB")
     pts = pintar.puntos_de(js, im.width, im.height)
-    return im, js, manos.cajas(pts, manos.manos_de(js, im.width, im.height), im.width, im.height)
+    lista = manos.cajas(pts, manos.manos_de(js, im.width, im.height), im.width, im.height)
+    return im, js, [m for m in lista if mano_tocable(m, pts)]
 
 
 LADO_MIRAR = 448  # px del recorte de cada mano que mira el juez (como en la prueba del 19/11/2026)
@@ -760,8 +773,9 @@ def mirar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, cand_d
         return None
     im, _, lista = hay
     if len(lista) < 2:
-        return {"bien": False, "motivo": f"solo se encuentra{'n' if len(lista) != 1 else ''} {len(lista)} mano(s)",
-                "manos": []}
+        # 0.10.15: antes se rehacían igual, y la «mano» podía ser un pie (BG07-021). Ahora no se tocan.
+        return {"bien": None, "motivo": f"solo se encuentra{'n' if len(lista) != 1 else ''} {len(lista)} mano(s) "
+                "que se pueda tocar: no las rehago", "manos": []}
     citas = []
     for m in lista:
         x, y, s = m.caja
@@ -783,7 +797,7 @@ def mirar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, cand_d
 
 
 def arreglar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, cand_dir: Path, sub: str, fila: Fila,
-                   ronda: int, aviso=print) -> tuple[Hecha, dict] | None:
+                   ronda: int, aviso=print, solo_lados: set[str] | None = None) -> tuple[Hecha, dict] | None:
     """Pasada de manos sobre la candidata elegida (manos.py): rehace cada mano que sujeta material mirando la mano
     de la biblioteca, sobre la imagen SIN rojo, y vuelve a pintar el músculo con los mismos puntos.
     Devuelve (la imagen nueva, info) o None si no toca (sin material, sin mano en la biblioteca, sin puntos)."""
@@ -802,6 +816,8 @@ def arreglar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, can
         return None
     t0 = time.monotonic()
     im, js, lista = hay
+    if solo_lados is not None:  # 0.10.15: solo las que el juez vio mal (rehacía también la que se apoya en el banco)
+        lista = [m for m in lista if m.lado in solo_lados]
     if not lista:
         return None
     prompt = manos.prompt_mano(esc.equipo, estilo.estilo, estilo.plantilla_manos, bib.agarre)
@@ -974,12 +990,18 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             """(lo que vio el juez en las manos de cerca, el arreglo de la pasada o None). Si las manos ya están
             bien, no se rehacen (0.10.5)."""
             mirada = mirar_manos(comfy, cfg, estilo, esc, c, cand_dir, sub, fila, ronda_c)
+            solo = None
             if mirada is not None:
+                if mirada["bien"] is None:
+                    aviso(f"  {fila.id}: {mirada['motivo']}")
+                    return mirada, None
                 aviso(f"  {fila.id}: " + ("las manos ya están bien, no las rehago" if mirada["bien"]
                                           else f"manos de cerca: {mirada['motivo']}; las rehago"))
                 if mirada["bien"]:
                     return mirada, None
-            return mirada, arreglar_manos(comfy, cfg, estilo, esc, c, cand_dir, sub, fila, ronda_c, aviso)
+                if mirada["manos"]:
+                    solo = {m["lado"] for m in mirada["manos"] if not m["ok"]}
+            return mirada, arreglar_manos(comfy, cfg, estilo, esc, c, cand_dir, sub, fila, ronda_c, aviso, solo)
 
         if elegida is None:  # la de más nota de todas, para revisar a mano
             c, ronda_elegida = max(todas, key=lambda x: x[0]["nota"])
@@ -1006,7 +1028,20 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             hecha = c["hecha"]
             mirada, arreglo = pasada(c, ronda_elegida)
             if arreglo:
-                hecha, manos_info = arreglo
+                # 0.10.15: el juez vuelve a mirar la imagen arreglada; antes se daba por buena sin mirarla y salieron
+                # una cara borrada y una mancuerna de más (bg07). Si ya no pasa, se queda la candidata sin rehacer.
+                otra = juzgar_arreglada(comfy, estilo, esc, c, arreglo[0], arreglo[1], calib, sub)
+                arreglo[1]["juez_tras_manos"] = {"pasa": otra["pasa"], "nota": otra["nota"],
+                                                 "fallos": [x["id"] for x in otra["checks"] if not x["ok"]]}
+                if otra["pasa"]:
+                    hecha, manos_info = arreglo
+                    cand_info = {**cand_info, "nota": otra["nota"], "veredicto": otra["veredicto"],
+                                 "checks": otra["checks"], "respuesta_juez": otra.get("respuesta", "")}
+                else:
+                    aviso(f"  {fila.id}: con las manos rehechas ya no pasa el juez: me quedo con la de antes")
+                    manos_info = {"descartada": True, "juez_tras_manos": arreglo[1]["juez_tras_manos"],
+                                  "mano_biblioteca": arreglo[1].get("mano_biblioteca")}
+                    arreglo = None
         if mirada is not None:
             manos_info = {**(manos_info or {}), "mirada": mirada, "pasada": arreglo is not None}
     usado = rondas[ronda_elegida - 1]["prompts"]

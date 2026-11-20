@@ -827,11 +827,43 @@ class PruebaBucle(unittest.TestCase):
         c2 = ComfyManos(mala="d")
         ruta2 = ce.generar_escena_ejercicio(self.ep, self.cfg, c2, "E09-001", aviso=lambda *_: None)
         meta2 = json.loads(ruta2.with_suffix(".json").read_text(encoding="utf-8"))
-        self.assertEqual(len(c2.manos_pedidas), 2)
+        self.assertEqual(len(c2.manos_pedidas), 1)  # 0.10.15: solo la mano que el juez vio mal
+        self.assertIn("_mano_d", c2.manos_pedidas[0]["prefijo"])
         self.assertTrue(meta2["manos"]["pasada"])
         self.assertFalse(meta2["manos"]["mirada"]["bien"])
         self.assertIn("mano d", meta2["manos"]["mirada"]["motivo"])
         self.assertEqual(meta2["manos"]["mano_biblioteca"], "dumbbell.png")
+        self.assertTrue(meta2["manos"]["juez_tras_manos"]["pasa"])  # el juez ha vuelto a mirar la arreglada
+
+        # 0.10.15: si con las manos rehechas ya no pasa el juez, se queda la candidata sin rehacer
+        class ComfyEstropea(ComfyManos):
+            def preguntar_varias(self, imagenes, preguntas, max_tokens=500):
+                textos = super().preguntar_varias(imagenes, preguntas, max_tokens)
+                return ["```json\n" + json.dumps({**visual.leer_respuesta(tx), "characters": 2}) + "\n```"
+                        if "_manos_" in im and "close-up of one hand" not in pr else tx
+                        for im, pr, tx in zip(imagenes, preguntas, textos)]
+
+        c3 = ComfyEstropea(mala="d")
+        avisos3 = []
+        ruta3 = ce.generar_escena_ejercicio(self.ep, self.cfg, c3, "E09-001", aviso=avisos3.append)
+        meta3 = json.loads(ruta3.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(len(c3.manos_pedidas), 1)
+        self.assertTrue(meta3["manos"]["descartada"])
+        self.assertFalse(meta3["manos"]["pasada"])
+        self.assertFalse(meta3["manos"]["juez_tras_manos"]["pasa"])
+        self.assertTrue(meta3["juez"]["pasa"])
+        self.assertTrue(any("me quedo con la de antes" in a for a in avisos3))
+        with Image.open(ruta3) as im:  # la de antes, sin el cuadrado negro de la mano «rehecha»
+            x, y, lado = meta2["manos"]["manos"][0]["caja"]
+            self.assertNotEqual(im.getpixel((x + lado // 2, y + lado // 2))[:3], (0, 0, 0))
+
+    def test_manos_intocables(self):
+        """0.10.15: una mano con la cabeza o un tobillo dentro de su recorte no se rehace."""
+        from programa import manos as m_
+        mano = m_.Mano("d", (100, 100), (150, 150), (160, 160), (120, 120, 100))
+        self.assertTrue(ce.mano_tocable(mano, {"nariz": (400, 50), "tobillo_d": (300, 700)}))
+        self.assertFalse(ce.mano_tocable(mano, {"nariz": (170, 170)}))  # la mano junto a la cara
+        self.assertFalse(ce.mano_tocable(mano, {"tobillo_i": (200, 210)}))  # un pie tomado por una mano
 
     def test_mirar_manos_cuando_no_toca(self):
         """De espaldas o con la palma mal se rehacen sin preguntar; sin la opción, ni se mira."""
