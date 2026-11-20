@@ -32,6 +32,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import time
 import tomllib
 from dataclasses import dataclass, field
@@ -60,6 +61,9 @@ POSICION_EN = {
     "right": "Character on the right third of the image, empty space on the left.",
 }
 VERSION_JUEZ = 1
+# Avisos que no impiden quedarse con una candidata en el modo una a una (0.10.11): con tus imágenes de referencia
+# salen casi siempre (línea de suelo, la máquina o el banco) y por ellos se dibujaban las 4 (bg06, 20/11/2026).
+AVISOS_DE_FONDO = {"fondo_limpio", "sobra_algo"}
 
 
 class ErrorEstilo(ErrorBloques):
@@ -172,6 +176,9 @@ class Estilo:
     # una_a_una = true (0.10.10): dibuja una candidata, la juzga y, si saca 100, se queda con ella sin dibujar más; si
     # no, la siguiente (hasta «semillas»). Más rápido cuando sale bien a la primera; cada vuelta cambia de modelo
     una_a_una: bool = False
+    # contar_miembros (0.10.11): el juez cuenta manos, pies, brazos y piernas en una pregunta aparte (unos 4 s más por
+    # candidata); más de dos por personaje, o «miembros de más», suspende
+    contar_miembros: bool = True
     plantilla_coleccion_suelta: str = ""  # vacía = COLECCION_SUELTA_POR_DEFECTO
     plantilla_coleccion_parecida: str = ""  # vacía = COLECCION_PARECIDA_POR_DEFECTO
 
@@ -222,6 +229,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         usar_coleccion=bool(gen.get("usar_coleccion", True)),
         pintar_musculo=bool(gen.get("pintar_musculo", True)),
         una_a_una=bool(gen.get("una_a_una", False)),
+        contar_miembros=bool(gen.get("contar_miembros", True)),
         coleccion=str(gen.get("coleccion", "")).strip(),
         plantilla_coleccion_suelta=" ".join(str(pl.get("coleccion_suelta") or COLECCION_SUELTA_POR_DEFECTO).split()),
         plantilla_coleccion_parecida=" ".join(str(pl.get("coleccion_parecida") or COLECCION_PARECIDA_POR_DEFECTO).split()),
@@ -374,6 +382,12 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
         checks["posicion_personaje"] = posicion
     if equipo in ("body only", "none"):
         checks["equipo"] = "none"  # sin mancuernas: el modelo tiende a añadirlas (bg01, 16/11/2026)
+    if "dumbbell" in equipo:
+        # 0.10.11: si el texto pide una mancuerna en cada mano, el juez suspende si se ven menos (al curl martillo de
+        # bg06 le faltaba la de la mano que cuelga)
+        texto = (fila.escena_en or "").lower()
+        if any(s in texto for s in ("each hand", "two dumbbells", "both dumbbells", "other dumbbell", "pair of dumbbells")):
+            checks["mancuernas_esperadas"] = 2
     checks.update((checks_ep or {}).get(fila.id, {}))
     # «referencia» en checks-epNN.json (0.10.7): «foto» = la foto de Free Exercise DB aunque haya biblioteca o
     # colección; o el nombre de una imagen de la colección («…__BG 29_dl_bot.png»), que se usa en vez de la que elegiría
@@ -389,7 +403,13 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
     bib = (pose_de_biblioteca(cfg, estilo, ejercicio, fase, vista)
            if ejercicio and forzar != "foto" and col is None else None)
     if col is None and not bib and ejercicio and forzar != "foto":
-        col = referencia_de_coleccion(cfg, estilo, ejercicio, fase, vista, base, equipo)
+        col = referencia_de_coleccion(cfg, estilo, ejercicio, fase, vista, base, equipo, fila.escena_en)
+        if col is None or col.modo != "exacta":
+            # 0.10.11: una ilustración del ejercicio en referencias/<canal>/ va antes que una del canal de otra vista,
+            # fase o ejercicio
+            externa = referencia_externa(cfg, estilo, ejercicio, fase, vista)
+            if externa:
+                col = RefColeccion(externa, "externa", ejercicio)
     return Escena(fila, vista, ejercicio, fase, musculo, zona, posicion, checks, ref, foto, avisos, bib, equipo,
                   col.ruta if col else None, col.modo if col else "", col.ejercicio if col else "",
                   col.mismo_material if col else True)
@@ -443,6 +463,8 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
         plantilla = estilo.plantilla_coleccion_suelta
     elif modo == "parecida":
         plantilla = estilo.plantilla_coleccion_parecida
+    elif modo == "externa":
+        plantilla = estilo.plantilla_ejercicio  # como la foto: copiar la pose, no a la persona, su ropa ni su dibujo
     else:
         plantilla = estilo.plantilla_ejercicio if esc.ejercicio else estilo.plantilla_personaje
     if not sin_material:
@@ -542,6 +564,11 @@ def juzgar(comfy, estilo: Estilo, esc: Escena, candidatas: list[dict], calib: di
         for c, t in zip(para_juez, textos):
             c["respuesta"] = t
             c["visual"] = visual.evaluar(visual.leer_respuesta(t), esc.checks, esc.zona, esc.equipo)
+        if estilo.contar_miembros:
+            miembros = comfy.preguntar_varias([c["hecha"].salida.como_entrada for c in para_juez],
+                                              [visual.pregunta_miembros()] * len(para_juez), max_tokens=150)
+            for c, t in zip(para_juez, miembros):
+                c["visual"] = c["visual"] + visual.evaluar_miembros(visual.leer_respuesta(t))
     for c in candidatas:
         todos = c["pixeles"]["checks"] + c["visual"] + c.get("checks_puntos", [])
         if "pintado" in c:  # pintado con puntos (0.10.1): si no se encontró el cuerpo, no vale
@@ -626,9 +653,13 @@ def caja_personaje(im: Image.Image, margen_x: float = 0.08, margen_y: float = 0.
     return (x0, y0, x1 - x0, y1 - y0)
 
 
-def necesita_puntos(esc: Escena, estilo: Estilo) -> bool:
-    """¿Hay que pedir a DWPose los puntos del cuerpo? Para pintar el músculo o para medir los brazos."""
-    return pinta_con_puntos(esc, estilo) or bool(esc.checks.get("altura_manos") or esc.checks.get("brazos_rectos"))
+def necesita_puntos(esc: Escena, estilo: Estilo, cfg: Config | None = None) -> bool:
+    """¿Hay que pedir a DWPose los puntos del cuerpo? Para pintar el músculo, para medir los brazos o (0.10.11) para
+    mirar las manos de cerca y, si hace falta, rehacerlas: sin pintar no se buscaban y las manos no se miraban."""
+    if pinta_con_puntos(esc, estilo) or esc.checks.get("altura_manos") or esc.checks.get("brazos_rectos"):
+        return True
+    return bool(cfg is not None and estilo.pasada_manos and esc.equipo
+                and mano_de_biblioteca(cfg, estilo, esc.equipo, esc.vista, esc.ejercicio, esc.fase))
 
 
 def pintar_candidatas(comfy, esc: Escena, candidatas: list[dict], cand_dir: Path, sub: str, fila: Fila, ronda: int,
@@ -869,7 +900,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
     t0 = time.monotonic()
     with CERROJO:
         comfy.vivo()
-        if necesita_puntos(esc, estilo) and not comfy.tiene_pose():
+        if necesita_puntos(esc, estilo, cfg) and not comfy.tiene_pose():
             raise ErrorComfy("A ComfyUI le falta el detector de poses (DWPose, del paquete comfyui_controlnet_aux), que "
                              "se usa para pintar el músculo. Instálalo desde el Manager de ComfyUI y reinícialo.")
         refs = [_subir(comfy, r, sub) for r in referencias_de(esc)]
@@ -891,14 +922,14 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                     cands.append({"hecha": h, "archivo": nombre, "archivo_pose": nombre})
                 if prompts.get("pintado") == "puntos":
                     pintar_candidatas(comfy, esc, cands, cand_dir, sub, fila, ronda)
-                elif necesita_puntos(esc, estilo):  # solo medir la pose
+                elif necesita_puntos(esc, estilo, cfg):  # solo medir la pose (o las manos)
                     pintar_candidatas(comfy, esc, cands, cand_dir, sub, fila, ronda, pinta=False)
                 elif prompts.get("pintar"):
                     pintadas = comfy.generar_varias([dict(
                         prompt=prompts["pintar"], referencias=[c["hecha"].salida.como_entrada], semilla=c["hecha"].semilla,
                         ancho=estilo.ancho, alto=estilo.alto, prefijo=f"{sub}/{fila.id}_r{ronda}_s{c['hecha'].semilla}_rojo",
                         pasos=estilo.pasos) for c in cands])
-                    if necesita_puntos(esc, estilo):
+                    if necesita_puntos(esc, estilo, cfg):
                         pintar_candidatas(comfy, esc, cands, cand_dir, sub, fila, ronda, pinta=False)
                     for c, h in zip(cands, pintadas):
                         h.segundos = round(h.segundos + c["hecha"].segundos, 1)
@@ -914,8 +945,9 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                 for i, pedido in enumerate(pedidos, 1):
                     c = hacer([pedido])[0]
                     candidatas.append(c)
-                    if c["pasa"] and c["nota"] >= 100:
-                        aviso(f"  {fila.id}: la candidata {i} saca 100; no hago más")
+                    solo_fondo = all(not x["critico"] and x["id"] in AVISOS_DE_FONDO for x in c["checks"] if not x["ok"])
+                    if c["pasa"] and solo_fondo:
+                        aviso(f"  {fila.id}: la candidata {i} vale (nota {c['nota']}); no hago más")
                         break
             else:
                 candidatas = hacer(pedidos)
@@ -1188,7 +1220,8 @@ def plan_ejercicios(ep, cfg: Config) -> list[dict]:
                 [f"{esc.biblioteca.name} (biblioteca de poses)"] if esc.biblioteca else
                 [f"{esc.coleccion.name} (colección del canal"
                  + {"exacta": "", "suelta": ": otra vista o fase; la pose, del texto",
-                    "parecida": f": {esc.coleccion_de}, un ejercicio parecido; solo el personaje y el dibujo"}.get(
+                    "parecida": f": {esc.coleccion_de}, un ejercicio parecido; solo el personaje y el dibujo",
+                    "externa": ": referencia externa, solo la pose"}.get(
                      esc.coleccion_modo, "") + ")"] if esc.coleccion else
                 [f"{esc.ejercicio}_{esc.fase}.jpg (Free Exercise DB)"] if esc.ejercicio else [])
             d["bloques"] = [f"vista: {esc.vista}"] + ([f"pose: {esc.ejercicio} ({'final' if esc.fase else 'inicio'})"
@@ -1394,28 +1427,79 @@ def _material_de(ejercicio: str, datos: dict | None) -> str:
     if datos and datos.get("equipment"):
         return str(datos["equipment"]).lower()
     palabras = ejercicio.lower().replace("-", "_").split("_")
-    return next((m for m in ("dumbbell", "barbell", "cable", "kettlebell", "machine", "band") if m in palabras),
+    return next((m for m in ("dumbbell", "barbell", "cable", "kettlebell", "machine", "band", "towel", "plate")
+                 if m in palabras),
                 "body only" if "bodyweight" in palabras else "")
 
 
+# 0.10.11: la fase que apuntó el juez al clasificar casi siempre es «medio», pero el nombre original de la imagen la
+# dice («squat_bot», «lunge_top», «sqbot»). Se compara con lo que pide el texto de la escena.
+def posicion_del_texto(texto: str) -> str:
+    """«bot» (abajo) o «top» (arriba) según el texto de la escena, o «»."""
+    t = (texto or "").lower()
+    if any(s in t for s in ("bottom", "deep ", "knee just above the floor", "thighs parallel", "arms straight down",
+                            "pushed straight down")):
+        return "bot"
+    if any(s in t for s in ("at the top", "top of the movement", "curled up", "fully extended above",
+                            "chin above the bar", "chin over the bar")):
+        return "top"
+    return ""
+
+
+def posicion_del_nombre(nombre: str) -> str:
+    """«bot» o «top» según el nombre original de la imagen (lo que va tras «__»), o «»."""
+    original = (nombre.split("__", 1)[1] if "__" in nombre else nombre).lower()
+    trozos = [x for x in re.split(r"[^a-z]+", original) if x]
+    if any(x in ("bot", "bottom") or x.endswith("bot") for x in trozos):
+        return "bot"
+    if any(x == "top" or x.endswith("top") for x in trozos):
+        return "top"
+    return ""
+
+
 def _mejor_imagen(carpeta: Path, ejercicio: str, fase: int, vista: str, equipo: str = "",
-                  materiales: dict | None = None) -> tuple[tuple, Path, bool, bool] | None:
+                  materiales: dict | None = None, texto: str = "") -> tuple[tuple, Path, bool, bool] | None:
     """(clave, la imagen, si es «exacta», si lleva el material de la escena) de la mejor imagen de una carpeta de la
-    colección para esa vista y fase."""
+    colección para esa vista y fase. Desempatan, por este orden: la vista, la posición que pide el texto (abajo o
+    arriba, según el nombre original), la fase apuntada, el material y que no lleve rojo."""
     mejor = None
+    pedida = posicion_del_texto(texto)
     for nombre in _archivos_de(carpeta):
         d = datos_de_coleccion(nombre, ejercicio)
         if d["tecnica_mal"]:
             continue
         puntos_vista = (3 if d["vista"] == vista else 2 if d["vista"] in VISTAS_CERCANAS.get(vista, ()) else
                         1 if not d["vista"] else 0)
+        tiene = posicion_del_nombre(nombre)
+        pista = 1 if not pedida or not tiene else 2 if tiene == pedida else 0
         querida = FASES_COLECCION.get(fase, "")
         puntos_fase = 2 if d["fase"] == querida else 1 if d["fase"] in ("medio", "") else 0
         igual = mismo_material(nombre, equipo, materiales or {})
-        clave = (puntos_vista, puntos_fase, igual, not d["rojo"])
+        clave = (puntos_vista, pista, puntos_fase, igual, not d["rojo"])
         if mejor is None or clave > mejor[0]:
-            mejor = (clave, carpeta / nombre, d["vista"] == vista and puntos_fase > 0, igual)
+            mejor = (clave, carpeta / nombre, d["vista"] == vista and puntos_fase > 0 and pista > 0, igual)
     return mejor
+
+
+CARPETA_REFERENCIAS = "referencias"
+
+
+def carpeta_referencias(cfg: Config, estilo: Estilo) -> Path:
+    return cfg.raiz / CARPETA_REFERENCIAS / _slug(estilo.canal)
+
+
+def referencia_externa(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, vista: str) -> Path | None:
+    """Una ilustración de fuera del ejercicio (0.10.11), en referencias/<canal>/: <Ejercicio>_<fase>_<vista>,
+    <Ejercicio>_<fase>, <Ejercicio>_<vista> o <Ejercicio> (.png, .jpg, .jpeg o .webp). Se usa como la foto de Free
+    Exercise DB: copia la pose, no a la persona, su ropa ni su dibujo. Una sola persona por imagen: con dos fases en
+    la misma ilustración saldrían dos personajes."""
+    carpeta = carpeta_referencias(cfg, estilo)
+    nombres = set(_archivos_de(carpeta))
+    for base in (f"{ejercicio}_{fase}_{vista}", f"{ejercicio}_{fase}", f"{ejercicio}_{vista}", ejercicio):
+        for ext in (".png", ".jpg", ".jpeg", ".webp"):
+            if base + ext in nombres:
+                return carpeta / (base + ext)
+    return None
 
 
 def referencia_elegida(cfg: Config, estilo: Estilo, nombre: str, ejercicio: str, fase: int, vista: str, equipo: str = "",
@@ -1430,7 +1514,7 @@ def referencia_elegida(cfg: Config, estilo: Estilo, nombre: str, ejercicio: str,
         colecciones = sorted(p for p in (cfg.raiz / CARPETA_COLECCION).iterdir()
                              if p.is_dir() and (not estilo.coleccion or p.name == estilo.coleccion))
     except OSError:
-        return None
+        colecciones = []  # sin colección: puede ser un archivo de referencias/
     for col in colecciones:
         for grupo in ("ejercicios", "variantes", "otras", "descartadas"):
             try:
@@ -1448,11 +1532,15 @@ def referencia_elegida(cfg: Config, estilo: Estilo, nombre: str, ejercicio: str,
                 elegido = modo if modo in ("exacta", "suelta", "parecida") else ("exacta" if exacta else "suelta")
                 return RefColeccion(carpeta / archivo, elegido, carpeta.name,
                                     mismo_material(archivo, equipo, _materiales_de(col)))
+    # 0.10.11: un archivo de referencias/<canal>/ o una ruta de la carpeta del programa (una ilustración de fuera)
+    for ruta in (carpeta_referencias(cfg, estilo) / nombre, cfg.raiz / nombre):
+        if ruta.is_file():
+            return RefColeccion(ruta, modo if modo in ("exacta", "suelta", "parecida") else "externa", ejercicio)
     return None
 
 
 def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, vista: str,
-                            base: BaseEjercicios | None = None, equipo: str = "") -> RefColeccion | None:
+                            base: BaseEjercicios | None = None, equipo: str = "", texto: str = "") -> RefColeccion | None:
     """La imagen de la colección del canal que mejor sirve de «image 2», o None (entonces, la foto). Mira
     coleccion/<nombre>/ordenadas/ejercicios/ (todas las colecciones, o la que diga «coleccion» en el estilo):
     1. el mismo ejercicio: la de la misma vista (si no, una cercana, una sin vista apuntada y, al final, cualquiera),
@@ -1471,12 +1559,11 @@ def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: i
         return None
     mejor = None
     for col in colecciones:
-        m = _mejor_imagen(col / ejercicio, ejercicio, fase, vista, equipo, _materiales_de(col.parent.parent))
+        m = _mejor_imagen(col / ejercicio, ejercicio, fase, vista, equipo, _materiales_de(col.parent.parent), texto)
         if m and (mejor is None or m[0] > mejor[0]):
             mejor = m
     if mejor:
         return RefColeccion(mejor[1], "exacta" if mejor[2] else "suelta", ejercicio, mejor[3])
-    # 2. un ejercicio parecido
     mias = _palabras(ejercicio)
     if not mias:
         return None
@@ -1489,6 +1576,29 @@ def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: i
     yo = indice.get(ejercicio) or {}
     musculos = set(yo.get("primaryMuscles") or [])
     material = _material_de(ejercicio, yo)
+    # 1b (0.10.11). El mismo ejercicio con otro nombre en la colección: todas las palabras de movimiento de la carpeta
+    # están en las del ejercicio («Crunch» por «Crunches», «Dumbbell_Hammer_Curl» por «Hammer_Curls») y el material
+    # es el mismo o ninguno. Se usa como el mismo ejercicio (exacta o suelta), no como uno parecido.
+    mismo = None
+    for col in colecciones:
+        try:
+            carpetas = [p for p in col.iterdir() if p.is_dir()]
+        except OSError:
+            continue
+        for carpeta in carpetas:
+            suyas = _palabras(carpeta.name)
+            if not suyas or not suyas <= mias:
+                continue
+            su_material = _material_de(carpeta.name, indice.get(carpeta.name) or {})
+            if material and material not in ("body only", "none") and su_material not in (material, "", "body only"):
+                continue
+            m = _mejor_imagen(carpeta, carpeta.name, fase, vista, equipo, _materiales_de(col.parent.parent), texto)
+            if m and (mismo is None or (len(suyas), m[0]) > mismo[0]):
+                mismo = ((len(suyas), m[0]), m, carpeta.name)
+    if mismo:
+        _, m, nombre = mismo
+        return RefColeccion(m[1], "exacta" if m[2] else "suelta", nombre, m[3])
+    # 2. un ejercicio parecido
     candidatos = []
     for col in colecciones:
         try:
@@ -1503,9 +1613,11 @@ def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: i
             mismo_musculo = bool(musculos & set(otro.get("primaryMuscles") or []))
             su_material = _material_de(carpeta.name, otro)
             puntos_material = 2 if su_material == material else 1 if su_material in ("", "body only") else 0
+            if material and material not in ("body only", "none") and puntos_material == 0:
+                continue  # otro material: FLUX lo copia (el curl con mancuernas de bg06 salió con barra, 20/11/2026)
             img = _mejor_imagen(carpeta, carpeta.name, fase, vista)
             if img:
-                candidatos.append(((len(comunes), mismo_musculo, puntos_material, img[0]), carpeta.name, img[1]))
+                candidatos.append(((puntos_material, len(comunes), mismo_musculo, img[0]), carpeta.name, img[1]))
     if not candidatos:
         return None
     clave, nombre, ruta = max(candidatos, key=lambda x: (x[0], [-ord(ch) for ch in x[1]]))

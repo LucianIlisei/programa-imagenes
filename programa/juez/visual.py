@@ -30,6 +30,15 @@ def con_mancuernas(material: str) -> bool:
     return "dumbbell" in _norm(material)
 
 
+# El material de Free Exercise DB que tiene que verse en la imagen → la palabra que lo delata (0.10.11). El curl con
+# mancuernas de bg06 salió con una barra y el juez le dio 100 (20/11/2026).
+PALABRA_VISIBLE = {"dumbbell": "dumbbell", "barbell": "barbell", "kettlebells": "kettlebell", "e-z curl bar": "bar"}
+
+
+def material_visible(material: str) -> str:
+    return PALABRA_VISIBLE.get(_norm(material), "")
+
+
 def pregunta(checks: dict, personaje: str, zona: str = "", material: str = "") -> str:
     """La pregunta para el juez (en inglés). `personaje` es el bloque PERSONAJE del estilo del canal;
     `zona`, la zona roja esperada (o vacío si no hay rojo); `material`, el de Free Exercise DB («dumbbell»…)."""
@@ -50,7 +59,7 @@ def pregunta(checks: dict, personaje: str, zona: str = "", material: str = "") -
         # bg01, 16/11/2026: el rojo salía como una franja en el borde de los shorts y «red_matches_expected» decía true
         campos.append('"red_only_on_clothing_edge": true | false   (true if the red is only a thin band or outline along '
                       'the edge of the shorts or of another piece of clothing, instead of filling the bare muscle itself)')
-    if _norm(checks.get("equipo")):
+    if _norm(checks.get("equipo")) or material_visible(material):
         campos.append('"equipment": list of every piece of gym equipment visible anywhere in the image, held or not '
                       '(e.g. "dumbbell", "barbell", "bench", "kettlebell"), or []')
     # Recuento (0.10.5): con las 10 de prueba del 19/11/2026 daba por buenas imágenes con dos personajes o con cuatro
@@ -166,6 +175,20 @@ def evaluar(respuesta: dict | None, checks: dict, zona: str = "", material: str 
             ok = any(equipo.rstrip("s") in _norm(v) for v in visto)
             add("equipo", ok, visto, f"material: {', '.join(visto) or 'ninguno'} (se esperaba {equipo})", False)
 
+    palabra = material_visible(material)
+    if palabra and not _norm(checks.get("equipo")):
+        visto = respuesta.get("equipment") or []
+        if not isinstance(visto, list):
+            visto = [str(visto)]
+        visto = [str(v) for v in visto if _norm(v) not in ("", "none", "nothing")]
+        if "equipment" in respuesta:
+            ok = any(palabra in _norm(v) for v in visto)
+            add("material", ok, visto, f"material: {', '.join(visto) or 'ninguno'}" + ("" if ok else f"; falta: {palabra}"), True)
+    esperadas = _entero(checks.get("mancuernas_esperadas"))
+    vistas_m = _entero(respuesta.get("dumbbells"))
+    if esperadas and vistas_m is not None and con_mancuernas(material) and vistas_m < esperadas:
+        add("faltan_mancuernas", False, vistas_m, f"se ven {vistas_m} mancuerna(s) y se pedían {esperadas}", True)
+
     personajes = _entero(respuesta.get("characters"))
     if personajes is not None:
         add("personajes", personajes <= 1, personajes,
@@ -225,6 +248,38 @@ def evaluar_mano(respuesta: dict | None) -> dict:
     else:
         motivo = f"ve {pesas if pesas is not None else '?'} pesas"
     return {"ok": ok, "dedos": dedos, "pesas": pesas, "motivo": motivo}
+
+
+# --------------------------------------------------------------------------
+# Miembros de más (0.10.11)
+# --------------------------------------------------------------------------
+# Con una pregunta solo de contar, en 30 imágenes normales de bg05 y bg06 no dio ninguna falsa alarma (a veces cuenta de
+# menos), y cazó la de los cuatro brazos (BG01-015). No ve los miembros de más cuando están mezclados (el crunch de
+# bg06, con tres piernas y tres brazos, lo contó como 2 y 2). Contar brazos dentro de la pregunta larga daba falsas alarmas.
+def pregunta_miembros() -> str:
+    return ("Look closely at this flat 2D cartoon illustration of a blue character. Count carefully, one by one, only "
+            "the body parts that are really drawn. Answer with a single JSON object, no other text:\n{\n"
+            ' "characters": number of characters,\n'
+            ' "hands": total number of hands you can see,\n'
+            ' "feet": total number of feet you can see,\n'
+            ' "arms": total number of arms you can see,\n'
+            ' "legs": total number of legs you can see,\n'
+            ' "extra_limbs": true | false   (does any character have more than two arms or more than two legs?)\n}')
+
+
+def evaluar_miembros(respuesta: dict | None) -> list[dict]:
+    """Un fallo importante si el juez ve más de dos manos, pies, brazos o piernas por personaje, o miembros de más.
+    Sin respuesta legible, nada (no se suspende por eso)."""
+    if not respuesta:
+        return []
+    personajes = max(1, _entero(respuesta.get("characters")) or 1)
+    nombres = {"hands": "manos", "feet": "pies", "arms": "brazos", "legs": "piernas"}
+    de_mas = [f"{_entero(respuesta.get(k))} {v}" for k, v in nombres.items()
+              if (_entero(respuesta.get(k)) or 0) > 2 * personajes]
+    if respuesta.get("extra_limbs") is True or _norm(respuesta.get("extra_limbs")) == "true":
+        de_mas.append("miembros de más")
+    return [{"id": "miembros", "ok": not de_mas, "valor": {k: respuesta.get(k) for k in nombres},
+             "motivo": "brazos y piernas normales" if not de_mas else f"de más: {', '.join(de_mas)}", "critico": True}]
 
 
 def nota(*listas: list[dict]) -> int:

@@ -898,8 +898,14 @@ class PruebaBucle(unittest.TestCase):
         self.assertEqual(ce.referencia_de_coleccion(self.cfg, estilo, "Side_Lateral_Raise", 1, "lateral").modo, "suelta")
         self.assertEqual(ce.referencia_de_coleccion(self.cfg, estilo, "Side_Lateral_Raise", 0, "frontal").modo, "suelta")
         # ninguna del mismo ejercicio: una de uno parecido («parecida»), y de ella solo el personaje y el dibujo
-        par = ce.referencia_de_coleccion(self.cfg, estilo, "Cable_Lateral_Raise", 1, "frontal", ce.base_de(self.cfg))
+        # 0.10.11: con las mismas palabras de movimiento es el mismo ejercicio con otro nombre
+        igual = ce.referencia_de_coleccion(self.cfg, estilo, "Dumbbell_Lateral_Raise", 1, "frontal", ce.base_de(self.cfg))
+        self.assertEqual((igual.modo, igual.ejercicio), ("exacta", "Side_Lateral_Raise"))
+        par = ce.referencia_de_coleccion(self.cfg, estilo, "Dumbbell_Front_Raise", 1, "frontal", ce.base_de(self.cfg))
         self.assertEqual((par.modo, par.ejercicio), ("parecida", "Side_Lateral_Raise"))
+        # 0.10.11: un parecido con otro material no vale (FLUX copia el material de la imagen)
+        self.assertIsNone(ce.referencia_de_coleccion(self.cfg, estilo, "Cable_Lateral_Raise", 1, "frontal",
+                                                     ce.base_de(self.cfg)))
         parecida = dataclasses.replace(esc, coleccion=par.ruta, coleccion_modo="parecida", coleccion_de=par.ejercicio)
         pose = ce.prompts_de(parecida, estilo)["pose"]
         self.assertIn("similar exercise", pose)
@@ -1022,7 +1028,7 @@ class PruebaBucle(unittest.TestCase):
         self.assertEqual(len(c.pedidos), 2)  # la 1.ª (92) y la 2.ª (100); la 3.ª y la 4.ª no se dibujan
         cands = ce.tandas(self.ep)["E09-001"]["rondas"][0]["candidatas"]
         self.assertEqual([x["nota"] < 100 for x in cands], [True, False])
-        self.assertTrue(any("candidata 2 saca 100" in a for a in avisos))
+        self.assertTrue(any("candidata 2 vale" in a for a in avisos))
         meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
         self.assertEqual(meta["juez"]["candidata"], cands[1]["archivo"])
         # sin la opción, las 4 de golpe
@@ -1034,6 +1040,88 @@ class PruebaBucle(unittest.TestCase):
             (self.ep.carpeta / ce.ARCHIVO_ESTILO).read_text(encoding="utf-8").replace(
                 "[generacion]", "[generacion]\nuna_a_una = true"), encoding="utf-8")
         self.assertTrue(ce.cargar_estilo(self.ep.carpeta).una_a_una)
+
+    def test_miembros_material_y_referencias_externas(self):
+        """0.10.11: miembros de más, el material que falta, las mancuernas esperadas, referencias/<canal>/ y, una a
+        una, la primera que solo tiene avisos de fondo."""
+        # miembros: respuestas reales de Qwen3-VL (BG01-015 con cuatro brazos y una normal)
+        cuatro = visual.evaluar_miembros({"characters": 1, "hands": 4, "feet": 2, "arms": 4, "legs": 2, "extra_limbs": True})
+        self.assertFalse(cuatro[0]["ok"])
+        self.assertTrue(cuatro[0]["critico"])
+        normal = visual.evaluar_miembros({"characters": 1, "hands": 2, "feet": 1, "arms": 2, "legs": 1, "extra_limbs": False})
+        self.assertTrue(normal[0]["ok"])
+        dos = visual.evaluar_miembros({"characters": 2, "hands": 4, "feet": 4, "arms": 4, "legs": 4, "extra_limbs": False})
+        self.assertTrue(dos[0]["ok"])  # dos personajes: lo suspende «personajes», no esto
+        self.assertEqual(visual.evaluar_miembros(None), [])
+        # el material que falta: el curl con mancuernas que salió con barra
+        self.assertIn('"equipment"', visual.pregunta({}, "x", material="dumbbell"))
+        mal = {c["id"]: c for c in visual.evaluar({"equipment": ["barbell"], "dumbbells": 0}, {}, material="dumbbell")}
+        self.assertFalse(mal["material"]["ok"])
+        self.assertTrue(mal["material"]["critico"])
+        bien = {c["id"]: c for c in visual.evaluar({"equipment": ["two dumbbells"]}, {}, material="dumbbell")}
+        self.assertTrue(bien["material"]["ok"])
+        self.assertNotIn("material", {c["id"] for c in visual.evaluar({"view": "front"}, {}, material="dumbbell")})
+        # las mancuernas esperadas, según el texto
+        falta = {c["id"]: c for c in visual.evaluar({"dumbbells": 1}, {"mancuernas_esperadas": 2}, material="dumbbell")}
+        self.assertFalse(falta["faltan_mancuernas"]["ok"])
+        estilo = ce.cargar_estilo(self.ep.carpeta)
+        musculos = ce.cargar_musculos(self.cfg.raiz / "musculos.toml")
+        fila = self.ep.fila("E09-001")
+        esc = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila)
+        self.assertNotIn("mancuernas_esperadas", esc.checks)
+        con_dos = dataclasses.replace(fila, escena_en="standing tall holding one dumbbell in each hand")
+        self.assertEqual(ce.escena_de(self.ep, self.cfg, estilo, musculos, con_dos).checks["mancuernas_esperadas"], 2)
+        # referencias/<canal>/: una ilustración de fuera, como la foto (copia la pose, no a la persona)
+        ref = ce.carpeta_referencias(self.cfg, estilo) / "Side_Lateral_Raise_1.png"
+        ref.parent.mkdir(parents=True)
+        Image.new("RGB", (64, 64), (255, 255, 255)).save(ref)
+        ext = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila)
+        self.assertEqual((ext.coleccion, ext.coleccion_modo), (ref, "externa"))
+        self.assertIn("performing exactly the same pose as the person in image 2", ce.prompts_de(ext, estilo)["pose"])
+        plan = {f["id"]: f for f in ce.plan_ejercicios(self.ep, self.cfg)}
+        self.assertIn("referencia externa", plan["E09-001"]["referencias"][1])
+        elegida = ce.escena_de(self.ep, self.cfg, estilo, musculos, fila, {"E09-001": {"referencia": "Side_Lateral_Raise_1.png"}})
+        self.assertEqual(elegida.coleccion_modo, "externa")
+        ref.unlink()
+        # la posición (abajo o arriba) del nombre original de la imagen, frente a la que pide el texto
+        self.assertEqual(ce.posicion_del_texto("a barbell back squat at the bottom, seen from the side"), "bot")
+        self.assertEqual(ce.posicion_del_texto("hanging from a pull-up bar, chin above the bar"), "top")
+        self.assertEqual(ce.posicion_del_texto("standing relaxed"), "")
+        self.assertEqual(ce.posicion_del_nombre("Barbell_Squat_lateral_medio__BG 17_squat_bot_burnpro.png"), "bot")
+        self.assertEqual(ce.posicion_del_nombre("X__BG 18_sqbot_clean_5burn.png"), "bot")
+        self.assertEqual(ce.posicion_del_nombre("X__BG 28_pu34b_top_pullmist.png"), "top")
+        self.assertEqual(ce.posicion_del_nombre("X__BG 08_pushdown_arms.png"), "")
+        col = self.tmp / "coleccion" / "c1" / "ordenadas" / "ejercicios"
+        (col / "Crunch").mkdir(parents=True)
+        for n in ("Crunch_lateral_medio__BG 32_crunch_top_v3.png", "Crunch_lateral_medio__BG 32_crunch_bot.png"):
+            Image.new("RGB", (64, 36), (66, 160, 240)).save(col / "Crunch" / n)
+        (col / "Towel_Isometric_Curl").mkdir(parents=True)
+        Image.new("RGB", (64, 36), (66, 160, 240)).save(col / "Towel_Isometric_Curl" / "Towel_Isometric_Curl_frontal_fin__t.png")
+        # «Crunch» de la colección es el mismo ejercicio que «Crunches» (no uno parecido), y gana la de arriba
+        mismo = ce.referencia_de_coleccion(self.cfg, estilo, "Crunches", 1, "lateral", None, "body only",
+                                           "a crunch at the top of the movement")
+        self.assertEqual((mismo.modo, mismo.ejercicio), ("exacta", "Crunch"))
+        self.assertIn("crunch_top", mismo.ruta.name)
+        abajo = ce.referencia_de_coleccion(self.cfg, estilo, "Crunches", 1, "lateral", None, "body only", "at the bottom")
+        self.assertIn("crunch_bot", abajo.ruta.name)
+        # la toalla es otro material: no vale para un curl con mancuernas
+        self.assertIsNone(ce.referencia_de_coleccion(self.cfg, estilo, "Dumbbell_Bicep_Curl", 1, "frontal", None,
+                                                     "dumbbell", "curling two dumbbells"))
+        # una a una: la primera que solo tiene avisos de fondo (la línea de suelo) vale
+        estilo.una_a_una = True
+
+        class ComfySuelo(ComfyFalso):
+            def preguntar_varias(self, imagenes, preguntas, max_tokens=500):
+                self.preguntas += list(zip(imagenes, preguntas))
+                return ["```json\n" + json.dumps({**self.respuesta(pr), "extra_elements": ["ground line"]}) + "\n```"
+                        for pr in preguntas]
+
+        c = ComfySuelo()
+        avisos = []
+        ce.generar_escena_ejercicio(self.ep, self.cfg, c, "E09-001", aviso=avisos.append, estilo=estilo)
+        self.assertEqual(len(c.pedidos), 1)
+        self.assertTrue(any("candidata 1 vale" in a for a in avisos))
+        self.assertTrue(any(visual.pregunta_miembros() == pr for _, pr in c.preguntas))  # y se cuentan los miembros
 
     def test_regenerar_no_pisa_las_candidatas(self):
         """Cada tanda tiene sus semillas: regenerar da otras candidatas y no sobrescribe las de antes."""
