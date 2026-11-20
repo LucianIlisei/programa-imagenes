@@ -107,7 +107,8 @@ ASPECTO_MATERIAL = {
     # sin «on both ends» ni «long»: de lado, FLUX enseñaba los dos extremos y ponía la barra atravesada (bg05, 19/11/2026)
     "barbell": "(a barbell with round black weight plates)",
     "e-z curl bar": "(a short zigzag metal curl bar with round black weight plates on both ends)",
-    "kettlebells": "(a black kettlebell: a round iron ball with a handle on top)",  # sin «not a dumbbell»: lo dibuja
+    # sin «not a dumbbell» (nombrarlo lo dibuja); con el asa marcada: sin ella salía una bola sin asa clara (bg06, 21/11/2026)
+    "kettlebells": "(a black kettlebell: a round iron ball with a thick arched handle on top, the hands wrapped around the handle)",
     "cable": "(the cable machine; the handle or bar on the cable is plain metal with no weights on it)",
     "machine": "(the gym machine itself)",
     "bands": "(a resistance band)",
