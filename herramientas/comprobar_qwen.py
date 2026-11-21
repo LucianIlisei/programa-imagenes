@@ -33,6 +33,11 @@ def problemas(flujo: dict, info: dict) -> list[str]:
                 salida.append(f"{tipo} (nodo {id_}): falta «{nombre}»")
         for nombre, valor in nodo["inputs"].items():
             spec = req.get(nombre) or opc.get(nombre)
+            if spec is None and "." in nombre:
+                # entradas que crecen («images.image1» del juez): vale si existe el grupo («images»)
+                grupo = req.get(nombre.split(".", 1)[0]) or opc.get(nombre.split(".", 1)[0])
+                if grupo is not None and str(grupo[0]).startswith("COMFY_"):
+                    continue
             if spec is None:
                 salida.append(f"{tipo} (nodo {id_}): «{nombre}» no existe en este ComfyUI")
                 continue

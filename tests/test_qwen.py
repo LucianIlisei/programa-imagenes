@@ -127,13 +127,14 @@ class PruebaGraficaAlquilada(unittest.TestCase):
 
     def test_memoria_justa(self):
         from programa.comfy import ClienteComfy, ErrorComfy
-        for ram, justa in ((34 * 10 ** 9, True), (128 * 10 ** 9, False), (None, True)):
+        G = 10 ** 9
+        for ram, vram, justa in ((34 * G, 8 * G, True), (128 * G, 8 * G, False), (50 * G, 48 * G, False), (None, 0, True)):
             c = ClienteComfy("http://127.0.0.1:1")
 
-            def falso(metodo, ruta, *a, ram=ram, **k):
+            def falso(metodo, ruta, *a, ram=ram, vram=vram, **k):
                 if ram is None:
                     raise ErrorComfy("no contesta")
-                return {"system": {"ram_total": ram}}
+                return {"system": {"ram_total": ram}, "devices": [{"vram_total": vram}]}
 
             c._json = falso
             self.assertEqual(c.memoria_justa(), justa)

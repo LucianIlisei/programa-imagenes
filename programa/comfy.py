@@ -287,7 +287,8 @@ class ClienteComfy:
         self.dormir = dormir
         self.sondeo_s = sondeo_s
         self._subidas: dict[tuple[str, str], str] = {}  # (subcarpeta, nombre) → nombre en ComfyUI
-        self._ram_total: int | None = None  # la RAM del ordenador de ComfyUI (memoria_justa)
+        self._ram_total: int | None = None  # la RAM y la tarjeta del ordenador de ComfyUI (memoria_justa)
+        self._vram_total = 0
 
     # -- HTTP --------------------------------------------------------------
     def _http(self, metodo: str, ruta: str, datos: bytes | None = None, tipo: str | None = None, tiempo_s: float = 30) -> bytes:
@@ -325,15 +326,19 @@ class ClienteComfy:
         self._http("POST", "/interrupt", b"", "application/json")
 
     def memoria_justa(self) -> bool:
-        """¿Tiene el ordenador de ComfyUI menos de 64 GB de RAM? Entonces, con Qwen, hay que vaciar la memoria al
-        cambiar de modelo (en el portátil del creador, con 34 GB, ComfyUI se cerraba). En una gráfica alquilada con
-        mucha RAM no hace falta, y vaciarla obligaba a volver a cargar 30 GB en cada escena."""
+        """¿Va justa de memoria la máquina de ComfyUI? Con Qwen, entonces hay que vaciarla al cambiar de modelo (en el
+        portátil del creador, 8 GB de tarjeta y 34 GB de RAM, ComfyUI se cerraba). Con una tarjeta de 40 GB o más
+        (la A40 alquilada: 48 GB, con 50 GB de RAM) caben Qwen y el juez a la vez, y vaciarla obligaba a volver a
+        cargar 30 GB en cada escena; con mucha RAM (64 GB o más), tampoco hace falta."""
         if self._ram_total is None:
             try:
-                self._ram_total = int((self._json("GET", "/system_stats", tiempo_s=20).get("system") or {})
-                                      .get("ram_total") or 0)
-            except (ErrorComfy, ValueError, TypeError):
-                self._ram_total = 0
+                s = self._json("GET", "/system_stats", tiempo_s=20)
+                self._ram_total = int((s.get("system") or {}).get("ram_total") or 0)
+                self._vram_total = int(((s.get("devices") or [{}])[0] or {}).get("vram_total") or 0)
+            except (ErrorComfy, ValueError, TypeError, IndexError, AttributeError):
+                self._ram_total, self._vram_total = 0, 0
+        if self._vram_total >= 40 * 10 ** 9:
+            return False
         return not self._ram_total or self._ram_total < 64 * 10 ** 9
 
     def liberar(self) -> None:

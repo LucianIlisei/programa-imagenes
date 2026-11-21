@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 title Grafica alquilada - Imagenes-Lucian
 echo.
-echo  GRAFICA ALQUILADA: prepara ComfyUI alli y conecta este portatil (Imagenes-Lucian 0.13.1)
+echo  GRAFICA ALQUILADA: prepara ComfyUI alli y conecta este portatil (Imagenes-Lucian 0.13.2)
 echo  Necesitas los datos de "SSH over exposed TCP" de RunPod (o los de SSH de Vast.ai):
 echo  la IP y el puerto. La clave SSH tiene que estar ya puesta en RunPod (mira el LEEME).
 echo.

@@ -16,11 +16,12 @@ El programa se queda en tu portátil; en la gráfica alquilada solo va ComfyUI. 
 - **RunPod → Pods → Deploy**, plantilla de **ComfyUI** (la oficial o «ComfyUI» de la comunidad, con ComfyUI reciente).
 - Gráfica: **L40S de 48 GB** (unos 0,8 $/hora): Qwen y el juez caben a la vez. Una RTX 4090 de 24 GB también sirve, algo más justa.
 - Disco del pod: **al menos 80 GB** (los modelos ocupan unos 52 GB).
-- Cuando arranque, en **Connect** copia los datos de **«SSH over exposed TCP»**: la IP y el puerto (por ejemplo `ssh root@213.x.x.x -p 22045`).
+- La plantilla oficial de ComfyUI de RunPod pide dos contraseñas en **Set overrides → Environment variables**: `COMFYUI_PASSWORD` y `FILEBROWSER_PASSWORD`, **de 12 caracteres o más** (con menos, no arranca ComfyUI). Inventa dos, distintas, y no las compartas.
+- Cuando arranque, en **Connect** copia los datos de **«SSH over exposed TCP»**: la IP y el puerto (por ejemplo `ssh root@213.x.x.x -p 22045`). **Si reinicias o editas el pod, el puerto cambia:** vuelve a mirarlo.
 
 ## Conectar (doble clic)
 
-1. Doble clic en **`gpu-alquilada.bat`** (en la carpeta del programa). Te pide la IP y el puerto de SSH; el de ComfyUI suele ser 8188 (Intro).
+1. Doble clic en **`gpu-alquilada.bat`** (en la carpeta del programa). Te pide la IP y el puerto de SSH; en el de ComfyUI pulsa Intro (**18188**: en la plantilla de RunPod, el 8188 es la puerta con contraseña y ComfyUI está por dentro en el 18188).
 2. Copia el script a la gráfica y **descarga allí los modelos** (Qwen, su acelerador, el juez y FLUX para comparar), comprobando que llegan bien. Si se corta, vuelve a abrirlo: sigue por donde iba.
 3. Deja **abierto el túnel**: esa ventana tiene que quedarse abierta mientras generas.
 4. En la web: **Ajustes → ComfyUI** → en «Dirección» pon `http://127.0.0.1:8189`, pulsa **Comprobar** (tiene que decir que responde) y guarda los ajustes. En el episodio ya no saldrá «ComfyUI no responde».
