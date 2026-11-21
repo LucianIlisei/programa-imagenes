@@ -827,6 +827,10 @@ def mirar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, cand_d
     vistas = []
     for m, t in zip(lista, textos):
         v = visual.evaluar_mano(visual.leer_respuesta(t))
+        if v.get("pesas") == 0:
+            # 0.11.2: sin ninguna pesa es una mano libre (apoyada en el banco): la pasada le ponía una mancuerna
+            # (BG07-020 y BG08-018). Si falta una que tendría que estar, lo dice el juez de la imagen entera.
+            v = {**v, "ok": True, "libre": True, "motivo": "no ve ninguna pesa: es una mano libre y no se toca"}
         vistas.append({"lado": m.lado, "caja": list(m.caja), **v, "respuesta": t})
     bien = all(v["ok"] for v in vistas)
     motivo = ("las dos manos ya están bien: se ven los dedos y la mancuerna" if bien else

@@ -795,9 +795,10 @@ class PruebaBucle(unittest.TestCase):
 
         class ComfyManos(ComfyFalso):
             """Contesta a la pregunta de la mano de cerca; la mano «mala» (d o i), sin dedos."""
-            def __init__(self, mala=""):
+            def __init__(self, mala="", libre=""):
                 super().__init__()
                 self.mala = mala
+                self.libre = libre
 
             def preguntar_varias(self, imagenes, preguntas, max_tokens=500):
                 self.preguntas += list(zip(imagenes, preguntas))
@@ -805,6 +806,8 @@ class PruebaBucle(unittest.TestCase):
                 for im, pr in zip(imagenes, preguntas):
                     if "close-up of one hand" in pr:
                         r = {**MANO_BIEN, "fingers_visible": not (self.mala and f"_mano_{self.mala}_mirar" in im)}
+                        if self.libre and f"_mano_{self.libre}_mirar" in im:
+                            r["weights"] = 0  # la mano apoyada en el banco, sin pesa
                     else:
                         r = self.respuesta(pr)
                     res.append("```json\n" + json.dumps(r) + "\n```")
@@ -834,6 +837,14 @@ class PruebaBucle(unittest.TestCase):
         self.assertIn("mano d", meta2["manos"]["mirada"]["motivo"])
         self.assertEqual(meta2["manos"]["mano_biblioteca"], "dumbbell.png")
         self.assertTrue(meta2["manos"]["juez_tras_manos"]["pasa"])  # el juez ha vuelto a mirar la arreglada
+
+        # 0.11.2: una mano sin ninguna pesa (apoyada en el banco) no se toca
+        c4 = ComfyManos(libre="i")
+        ruta4 = ce.generar_escena_ejercicio(self.ep, self.cfg, c4, "E09-001", aviso=lambda *_: None)
+        meta4 = json.loads(ruta4.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(c4.manos_pedidas, [])
+        self.assertTrue(meta4["manos"]["mirada"]["bien"])
+        self.assertTrue(any(m.get("libre") for m in meta4["manos"]["mirada"]["manos"]))
 
         # 0.10.15: si con las manos rehechas ya no pasa el juez, se queda la candidata sin rehacer
         class ComfyEstropea(ComfyManos):
