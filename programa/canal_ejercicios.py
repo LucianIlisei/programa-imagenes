@@ -516,12 +516,21 @@ def pinta_con_puntos(esc: Escena, estilo: Estilo) -> bool:
                 and esc.musculo.clave in pintar.MUSCULOS)
 
 
+def vista_del_prompt(esc: Escena, estilo: Estilo) -> str:
+    """La vista para el prompt. Si el texto de la escena pide un primer plano («close-up», 0.13.4), sin el «full body» de
+    la vista: con él, el modelo dibujaba el cuerpo entero aunque el texto pidiera la mano o el brazo (bg10, 21/11/2026)."""
+    vista = estilo.vistas[esc.vista]
+    if re.search(r"close[- ]up", esc.fila.escena_en, re.IGNORECASE):
+        vista = re.sub(r",?\s*full[- ]body", "", vista, flags=re.IGNORECASE).strip().rstrip(",") + ", close-up"
+    return vista
+
+
 def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     """El prompt del flujo simple (0.12): la plantilla que toca según «image 2» y el material, sin frases añadidas.
     Con su personaje en la misma vista y fase, copia la pose («biblioteca»); en otra vista o fase, su aspecto y el
     material, y la pose del texto («coleccion_suelta»); con una ilustración de fuera, la pose («ejercicio»); sin
     imagen 2, solo el texto («personaje» y el material escrito)."""
-    comunes = dict(vista=estilo.vistas[esc.vista], escena=esc.fila.escena_en.strip().rstrip("."),
+    comunes = dict(vista=vista_del_prompt(esc, estilo), escena=esc.fila.escena_en.strip().rstrip("."),
                    personaje=estilo.personaje, estilo=estilo.estilo,
                    posicion=POSICION_EN.get(esc.posicion, POSICION_EN["center"]), zona="", zona_resto="")
     sin_material = str(esc.checks.get("equipo", "")).lower() in ("none", "ninguno") or esc.equipo in ("body only", "none")
@@ -562,7 +571,7 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     # La zona va sola tras «Recolor only» y lo que se queda azul, en su propia frase: juntas, salía
     # «… stay blue with flat solid red» (bg01, 16/11/2026).
     zona, resto = partir_zona(esc.zona)
-    comunes = dict(vista=estilo.vistas[esc.vista], escena=esc.fila.escena_en.strip().rstrip("."),
+    comunes = dict(vista=vista_del_prompt(esc, estilo), escena=esc.fila.escena_en.strip().rstrip("."),
                    personaje=estilo.personaje, estilo=estilo.estilo,
                    posicion=POSICION_EN.get(esc.posicion, POSICION_EN["center"]), zona=zona,
                    zona_resto=f"{resto}." if resto else "")

@@ -171,6 +171,16 @@ class PruebaGraficaAlquilada(unittest.TestCase):
             self.assertEqual((hechas[0].salida.archivo, hechas[0].semilla, hechas[0].datos), ("x_00001_.png", 3, b"png"))
             self.assertEqual(ClienteComfy._nodo_guardar(encolados[0]), nodo)
 
+    def test_primer_plano_sin_cuerpo_entero(self):
+        """0.13.4: con «close-up» en el texto, la vista del prompt no dice «full body» (bg10: salía el cuerpo entero)."""
+        from types import SimpleNamespace as N
+        e = ce.cargar_estilo(RAIZ / "estilos" / "blue-gains-qwen")
+        self.assertIn("full body", ce.vista_del_prompt(N(vista="frontal", fila=N(escena_en="standing tall")), e))
+        for texto in ("close-up of his hand holding a dumbbell", "tight Close up crop of his arm"):
+            v = ce.vista_del_prompt(N(vista="lateral", fila=N(escena_en=texto)), e)
+            self.assertNotIn("full body", v.lower())
+            self.assertTrue(v.startswith("Side profile view") and v.endswith(", close-up"), v)
+
     def test_comprobar_la_direccion_escrita(self):
         """0.13.3: «Comprobar» prueba la dirección escrita en Ajustes, aunque no esté guardada."""
         from programa.galeria import App
