@@ -10,7 +10,7 @@ echo.
 set /p IP=IP del servidor:
 set /p PUERTO=Puerto SSH:
 set COMFY=18188
-set /p COMFY=Puerto de ComfyUI en el servidor [Intro = 8188]:
+set /p COMFY=Puerto de ComfyUI por dentro [Intro = 18188, el de la plantilla de RunPod; en otras, 8188]:
 set CARPETA=
 set /p CARPETA=Carpeta de modelos de ComfyUI en el servidor [Intro = la busca sola]:
 set SSHOPC=-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30
