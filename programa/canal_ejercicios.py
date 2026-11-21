@@ -677,12 +677,28 @@ def caja_personaje(im: Image.Image, margen_x: float = 0.08, margen_y: float = 0.
     return (x0, y0, x1 - x0, y1 - y0)
 
 
+# 0.11.1: ejercicios en los que las dos manos sujetan UNA sola pesa. La pasada de manos pone una mancuerna en cada
+# mano: en el goblet squat de bg08 dejó la mancuerna emborronada, con manchas grises (21/11/2026).
+UNA_PESA_A_DOS_MANOS = {"Goblet_Squat", "Two-Hand_Dumbbell_Front_Raise", "Seated_Triceps_Press",
+                        "Standing_Dumbbell_Triceps_Extension", "Straight-Arm_Dumbbell_Pullover",
+                        "Bent-Arm_Dumbbell_Pullover", "Medicine_Ball_Squat", "Medicine_Ball_Deadlift"}
+
+
+def una_pesa_a_dos_manos(esc: Escena) -> bool:
+    """Si las dos manos sujetan una sola pesa (por el ejercicio o por el texto): entonces no hay pasada de manos."""
+    if esc.ejercicio in UNA_PESA_A_DOS_MANOS:
+        return True
+    texto = " ".join((esc.fila.escena_en or "").lower().split())
+    return "goblet" in texto or (any(s in texto for s in ("one dumbbell", "a single dumbbell", "single dumbbell"))
+                                 and any(s in texto for s in ("both hands", "two hands")))
+
+
 def necesita_puntos(esc: Escena, estilo: Estilo, cfg: Config | None = None) -> bool:
     """¿Hay que pedir a DWPose los puntos del cuerpo? Para pintar el músculo, para medir los brazos o (0.10.11) para
     mirar las manos de cerca y, si hace falta, rehacerlas: sin pintar no se buscaban y las manos no se miraban."""
     if pinta_con_puntos(esc, estilo) or esc.checks.get("altura_manos") or esc.checks.get("brazos_rectos"):
         return True
-    return bool(cfg is not None and estilo.pasada_manos and esc.equipo
+    return bool(cfg is not None and estilo.pasada_manos and esc.equipo and not una_pesa_a_dos_manos(esc)
                 and mano_de_biblioteca(cfg, estilo, esc.equipo, esc.vista, esc.ejercicio, esc.fase))
 
 
@@ -781,7 +797,7 @@ def mirar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, cand_d
     Devuelve {"bien": True/False, "motivo", "manos": [...]} o None si no toca mirar (sin pasada de manos, sin
     material, sin mano en la biblioteca, sin puntos o con mirar_manos = false). «bien» solo si es de frente o de
     lado, el juez no ve la palma mal, se encuentran las dos manos y en las dos se ven los dedos y 1 o 2 pesas."""
-    if not (estilo.mirar_manos and estilo.pasada_manos and esc.equipo):
+    if not (estilo.mirar_manos and estilo.pasada_manos and esc.equipo) or una_pesa_a_dos_manos(esc):
         return None
     if mano_de_biblioteca(cfg, estilo, esc.equipo, esc.vista, esc.ejercicio, esc.fase) is None:
         return None
@@ -823,7 +839,7 @@ def arreglar_manos(comfy, cfg: Config, estilo: Estilo, esc: Escena, c: dict, can
     """Pasada de manos sobre la candidata elegida (manos.py): rehace cada mano que sujeta material mirando la mano
     de la biblioteca, sobre la imagen SIN rojo, y vuelve a pintar el músculo con los mismos puntos.
     Devuelve (la imagen nueva, info) o None si no toca (sin material, sin mano en la biblioteca, sin puntos)."""
-    if not estilo.pasada_manos or not esc.equipo:
+    if not estilo.pasada_manos or not esc.equipo or una_pesa_a_dos_manos(esc):
         return None
     ruta_mano = mano_de_biblioteca(cfg, estilo, esc.equipo, esc.vista, esc.ejercicio, esc.fase)
     if ruta_mano is None:

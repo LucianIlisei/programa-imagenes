@@ -155,6 +155,7 @@ Entre las del mismo ejercicio gana la de la misma fase y sin rojo; nunca las de 
   - si solo encuentra una mano, no la toca (podía ser un pie);
   - y el juez **vuelve a mirar la imagen** con las manos rehechas: si ya no pasa, se queda la de antes.
   En bg07 la pasada de manos está desactivada (`pasada_manos = false` en su estilo).
+- **Una sola pesa a dos manos (0.11.1):** en el goblet squat, la elevación frontal a dos manos, la extensión de tríceps o el pullover con una mancuerna (o si el texto dice «goblet» u «one dumbbell… with both hands») no hay pasada de manos: ponía una mancuerna en cada mano y en bg08 dejó la del goblet squat emborronada.
 - **Candidatas una a una (0.10.10):** con `una_a_una = true` en `[generacion]`, el programa dibuja una candidata, el juez la mira y, si saca **100** (todo bien, sin avisos), se queda con ella y pasa a la escena siguiente; si no, dibuja otra, hasta 4. Si ninguna saca 100, sigue como siempre (la mejor que pase, o reescribe y otra ronda). Va más rápido cuando la primera sale bien, pero tendrás menos candidatas donde elegir. Desde el 21/11/2026 está activado en el estilo de Blue Gains: los episodios nuevos lo copian.
 - **Usar una candidata sin pintar:** en la pestaña Juez puedes usar también la pose sin pintar (`…_pose.png`) de una candidata, y se guarda con lo que dijo el juez de ella. Para no usarla, pon `usar_coleccion = false` en `[generacion]` del `estilo-ejercicios.toml`; para usar solo una colección, `coleccion = "bg_coleccion_1131"`.
 

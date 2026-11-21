@@ -897,6 +897,32 @@ class PruebaBucle(unittest.TestCase):
                 "[generacion]", "[generacion]\nmirar_manos = false"), encoding="utf-8")
         self.assertFalse(ce.cargar_estilo(self.ep.carpeta).mirar_manos)
 
+    def test_sin_pasada_con_una_pesa_a_dos_manos(self):
+        """0.11.1: con una sola pesa en las dos manos (goblet squat) no hay pasada de manos: ponía una en cada mano."""
+        import dataclasses
+        from test_manos import mano_biblioteca
+        estilo = ce.cargar_estilo(self.ep.carpeta)
+        ruta_mano = ce.carpeta_biblioteca(self.cfg, estilo) / "manos" / "dumbbell.png"
+        ruta_mano.parent.mkdir(parents=True)
+        mano_biblioteca().save(ruta_mano)
+        musculos = ce.cargar_musculos(self.cfg.raiz / "musculos.toml")
+        fila = self.ep.fila("E09-001")
+        esc = dataclasses.replace(ce.escena_de(self.ep, self.cfg, estilo, musculos, fila), zona="", musculo=None)  # sin pintar
+        self.assertFalse(ce.una_pesa_a_dos_manos(esc))
+        self.assertTrue(ce.necesita_puntos(esc, estilo, self.cfg))
+        goblet = dataclasses.replace(esc, ejercicio="Goblet_Squat")
+        texto = dataclasses.replace(esc, fila=dataclasses.replace(
+            fila, escena_en="a front raise holding one dumbbell with both hands"))
+        for e in (goblet, texto):
+            self.assertTrue(ce.una_pesa_a_dos_manos(e))
+            self.assertFalse(ce.necesita_puntos(e, estilo, self.cfg))
+            self.assertIsNone(ce.mirar_manos(ComfyFalso(), self.cfg, estilo, dataclasses.replace(e, vista="espalda"),
+                                             {"checks": []}, self.ep.imagenes / "candidatas", "sub", fila, 1))
+            self.assertIsNone(ce.arreglar_manos(ComfyFalso(), self.cfg, estilo, e, {"checks": []},
+                                                self.ep.imagenes / "candidatas", "sub", fila, 1, aviso=lambda *_: None))
+        dos = dataclasses.replace(esc, fila=dataclasses.replace(fila, escena_en="holding a dumbbell in each hand"))
+        self.assertFalse(ce.una_pesa_a_dos_manos(dos))
+
     def test_referencia_de_la_coleccion(self):
         """0.10.6: sin pose en la biblioteca, «image 2» es una imagen de la colección del canal del mismo ejercicio
         (la de la misma vista y fase, sin rojo); si no, la foto de Free Exercise DB."""
