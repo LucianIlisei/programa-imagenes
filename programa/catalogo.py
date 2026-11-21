@@ -16,6 +16,9 @@ catalogo-ejercicios.csv (en la raíz) tiene una fila por ejercicio:
   sf_orden       qué figura es el inicio (fase 0) y cuál el final (fase 1), contando de izquierda a derecha o de
                  arriba abajo: «ab» (lo normal), «ba» (al revés), «ac» (tres figuras: la primera y la tercera),
                  «bb» (solo vale la segunda)…
+  sf_persona     quién sale en la ilustración: «hombre» o «mujer» (con una mujer, el modelo copiaba su cuerpo: 0.11.3)
+  frase          una frase en inglés que se añade al prompt de ese ejercicio, valga para la fase que valga
+                 (por ejemplo, que la barra de dominadas está sujeta por dos postes)
   notas          para el creador y el chat de Guiones
 
 Cada ilustración de Simply Fitness trae el inicio y el final del ejercicio juntos: con las dos como «image 2» saldrían
@@ -33,7 +36,7 @@ from PIL import Image, ImageFilter
 
 ARCHIVO = "catalogo-ejercicios.csv"
 CAMPOS = ("ejercicio", "nombre_es", "material", "estatico", "coleccion", "simplyfitness", "sf_vista", "sf_figuras", "sf_orden",
-          "notas")
+          "sf_persona", "frase", "notas")
 CARPETA_SF = Path("referencias") / "simplyfitness"
 CARPETA_POSICIONES = "posiciones"
 
@@ -49,6 +52,8 @@ class Entrada:
     sf_vista: str = ""
     sf_figuras: int = 2
     sf_orden: str = "ab"
+    sf_persona: str = ""
+    frase: str = ""
     notas: str = ""
 
 
@@ -78,7 +83,9 @@ def cargar(raiz: Path) -> dict[str, Entrada]:
                 estatico=(fila.get("estatico") or "").strip().lower() in ("sí", "si", "s", "x", "1", "true", "yes"),
                 simplyfitness=(fila.get("simplyfitness") or "").strip(),
                 sf_vista=(fila.get("sf_vista") or "").strip().lower(), sf_figuras=_entero(fila.get("sf_figuras"), 2),
-                sf_orden=(fila.get("sf_orden") or "ab").strip().lower() or "ab", notas=(fila.get("notas") or "").strip())
+                sf_orden=(fila.get("sf_orden") or "ab").strip().lower() or "ab",
+                sf_persona=(fila.get("sf_persona") or "").strip().lower(), frase=" ".join((fila.get("frase") or "").split()),
+                notas=(fila.get("notas") or "").strip())
     _cache[ruta] = (marca, salida)
     return salida
 
@@ -107,7 +114,8 @@ def guardar(raiz: Path, entradas: list[Entrada]) -> Path:
         w.writerow(CAMPOS)
         for e in entradas:
             w.writerow([e.ejercicio, e.nombre_es, e.material, "sí" if e.estatico else "", "|".join(e.coleccion), e.simplyfitness, e.sf_vista,
-                        e.sf_figuras if e.simplyfitness else "", e.sf_orden if e.simplyfitness else "", e.notas])
+                        e.sf_figuras if e.simplyfitness else "", e.sf_orden if e.simplyfitness else "",
+                        e.sf_persona if e.simplyfitness else "", e.frase, e.notas])
     _cache.pop(ruta, None)
     return ruta
 

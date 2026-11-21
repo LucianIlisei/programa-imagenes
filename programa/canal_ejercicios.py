@@ -131,6 +131,15 @@ MATERIAL_DEL_TEXTO = ("Draw only the equipment named in this description, in the
 # Con una imagen de la colección que lleva otro material que la escena (un peso muerto con mancuernas para uno con barra)
 OTRO_MATERIAL = "The equipment is the one written here, not the one in image 2."
 # Las imágenes de la colección suelen llevar el músculo en rojo: el rojo lo pone luego el programa.
+# 0.11.3: con la ilustración (o la foto) de otra persona como «image 2», el modelo copiaba su cuerpo: con la de una
+# mujer, el personaje salía con cuerpo de mujer (BG08-013). La frase va en positivo (nombrar lo que no se quiere lo dibuja).
+CUERPO_EN = {"hombre": "male", "mujer": "female"}
+SOLO_LA_POSE = {
+    "hombre": ("Only the pose comes from image 2: the body is always the man from image 1, with his broad flat muscular "
+               "chest, wide shoulders, straight waist and narrow hips."),
+    "mujer": "Only the pose comes from image 2: the body is always the woman from image 1.",
+}
+NO_COPIAR_CUERPO = "Do not copy the body shape, the chest, the hips or the hair of the person in image 2."
 SIN_ROJO_DE_LA_REFERENCIA = "Ignore any red color on the character in image 2: his whole body stays blue."
 
 
@@ -182,6 +191,9 @@ class Estilo:
     contar_miembros: bool = True
     plantilla_coleccion_suelta: str = ""  # vacía = COLECCION_SUELTA_POR_DEFECTO
     plantilla_coleccion_parecida: str = ""  # vacía = COLECCION_PARECIDA_POR_DEFECTO
+    # sexo = "hombre" o "mujer" (0.11.3): el personaje es siempre así. Con una referencia de otra persona, el prompt
+    # pide solo la pose (SOLO_LA_POSE) y el juez suspende la imagen si ve el otro cuerpo. Vacío = no se mira.
+    sexo: str = ""
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -234,6 +246,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         coleccion=str(gen.get("coleccion", "")).strip(),
         plantilla_coleccion_suelta=" ".join(str(pl.get("coleccion_suelta") or COLECCION_SUELTA_POR_DEFECTO).split()),
         plantilla_coleccion_parecida=" ".join(str(pl.get("coleccion_parecida") or COLECCION_PARECIDA_POR_DEFECTO).split()),
+        sexo=str(d.get("sexo", "")).strip().lower() if str(d.get("sexo", "")).strip().lower() in CUERPO_EN else "",
     )
 
 
@@ -270,6 +283,8 @@ REGLAS_POR_DEFECTO = {
     "personajes": {"pasada": 1, "frase": "Only ONE character in the whole image: no second figure, no copy of him."},
     "mancuernas": {"pasada": 1, "frase": "At most one dumbbell in each hand and no other dumbbells anywhere in the "
                                          "image."},
+    "cuerpo": {"pasada": 1, "frase": "Draw exactly the same body as the character in image 1, with the same chest, "
+                                     "shoulders, waist and hips."},
 }
 
 
@@ -315,6 +330,8 @@ class Escena:
     coleccion_modo: str = ""  # «exacta» (se copia la pose), «suelta» (otra vista o fase) o «parecida» (otro ejercicio)
     coleccion_de: str = ""  # el ejercicio de esa imagen
     coleccion_mismo_material: bool = True  # la imagen lleva el material de la escena (según juez.jsonl)
+    frase: str = ""  # la frase propia del ejercicio en el catálogo (0.11.3)
+    persona_ref: str = ""  # quién sale en la ilustración de Simply Fitness: «hombre» o «mujer» (0.11.3)
 
 
 def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fila: Fila,
@@ -434,9 +451,11 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
                         avisos.append(f"la ilustración de Simply Fitness es {_VISTA_ES.get(sf_vista, sf_vista)} y la "
                                       f"escena pide {_VISTA_ES.get(vista, vista)}: FLUX suele copiar la vista de la "
                                       f"ilustración")
+    entrada = catalogo.entrada(cfg.raiz, ejercicio) if ejercicio else None
     return Escena(fila, vista, ejercicio, fase, musculo, zona, posicion, checks, ref, foto, avisos, bib, equipo,
                   col.ruta if col else None, col.modo if col else "", col.ejercicio if col else "",
-                  col.mismo_material if col else True)
+                  col.mismo_material if col else True, entrada.frase if entrada else "",
+                  entrada.sf_persona if entrada and col and col.modo == "simplyfitness" else "")
 
 
 def _formatear(plantilla: str, **v) -> str:
@@ -498,6 +517,13 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
         if modo in ("exacta", "suelta") and not esc.coleccion_mismo_material and not sin_material:
             pose += " " + OTRO_MATERIAL
         pose += " " + SIN_ROJO_DE_LA_REFERENCIA
+    if estilo.sexo and not esc.biblioteca and (modo in ("externa", "simplyfitness") or (not esc.coleccion and esc.ejercicio)):
+        # «image 2» es otra persona (una ilustración de fuera o la foto): de ella, solo la pose (0.11.3)
+        pose += " " + SOLO_LA_POSE[estilo.sexo]
+        if esc.persona_ref and CUERPO_EN.get(esc.persona_ref) != CUERPO_EN[estilo.sexo]:
+            pose += " " + NO_COPIAR_CUERPO
+    if esc.frase:
+        pose += " " + esc.frase
     pintar = None
     if pinta_con_puntos(esc, estilo):
         pass  # la pose sin rojo; el músculo lo pinta pintar.py
@@ -583,11 +609,12 @@ def juzgar(comfy, estilo: Estilo, esc: Escena, candidatas: list[dict], calib: di
         c["visual"], c["respuesta"] = [], ""
     para_juez = [c for c in candidatas if c["pixeles"]["criticos_ok"]]
     if estilo.juez_visual and para_juez:
-        pregunta = visual.pregunta(esc.checks, estilo.personaje, esc.zona, esc.equipo)
+        pregunta = visual.pregunta(esc.checks, estilo.personaje, esc.zona, esc.equipo, CUERPO_EN.get(estilo.sexo, ""))
         textos = comfy.preguntar_varias([c["hecha"].salida.como_entrada for c in para_juez], [pregunta] * len(para_juez))
         for c, t in zip(para_juez, textos):
             c["respuesta"] = t
-            c["visual"] = visual.evaluar(visual.leer_respuesta(t), esc.checks, esc.zona, esc.equipo)
+            c["visual"] = visual.evaluar(visual.leer_respuesta(t), esc.checks, esc.zona, esc.equipo,
+                                         CUERPO_EN.get(estilo.sexo, ""))
         if estilo.contar_miembros:
             miembros = comfy.preguntar_varias([c["hecha"].salida.como_entrada for c in para_juez],
                                               [visual.pregunta_miembros()] * len(para_juez), max_tokens=150)

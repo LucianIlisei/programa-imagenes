@@ -25,4 +25,5 @@ El programa necesita que **el CSV y las imágenes del canal llamen igual a cada 
 - **Columna `en_el_banco`**: las vistas y fases que ya tienen imagen (por ejemplo `lateral 0 · frontal 1`). Si la escena pide una de esas, **no se genera**: sale la del banco al momento. Conviene pedirlas siempre que encajen con el guion.
 - **Columna `ilustracion`**: la vista de la ilustración de referencia. Si hay que generar, **pide esa vista**: el modelo suele copiar la vista de la ilustración aunque el texto pida otra.
 - Si las dos columnas están vacías, la pose sale de una foto de Free Exercise DB o de una imagen parecida del canal: hay más riesgo de que salga mal.
+- El personaje es siempre el mismo hombre: aunque la ilustración de referencia sea de una mujer, el programa copia solo la pose.
 - `material`: lo que lleva en las manos (`dumbbell`, `barbell`, `cable`, `machine`, `kettlebells`, `bands`, `e-z curl bar`, `medicine ball`, `other` = barra, banco o pared sin pesas, `body only` = nada). El texto de `escena_en` no debe contradecirlo.

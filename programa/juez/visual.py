@@ -39,12 +39,15 @@ def material_visible(material: str) -> str:
     return PALABRA_VISIBLE.get(_norm(material), "")
 
 
-def pregunta(checks: dict, personaje: str, zona: str = "", material: str = "") -> str:
+def pregunta(checks: dict, personaje: str, zona: str = "", material: str = "", cuerpo: str = "") -> str:
     """La pregunta para el juez (en inglés). `personaje` es el bloque PERSONAJE del estilo del canal;
-    `zona`, la zona roja esperada (o vacío si no hay rojo); `material`, el de Free Exercise DB («dumbbell»…)."""
+    `zona`, la zona roja esperada (o vacío si no hay rojo); `material`, el de Free Exercise DB («dumbbell»…);
+    `cuerpo`, «male» o «female» si el personaje del canal es siempre un hombre o una mujer (0.11.3)."""
     campos = [
         '"view": "front" | "back" | "three_quarter" | "side"',
         '"same_character": true | false   (is it ' + personaje.strip().rstrip(".") + "?)",
+        *(['"body": "male" | "female"   (male: a man\'s body with a broad flat chest and narrow hips; female: a woman\'s '
+           'body with breasts, a narrow waist and wide hips, or a ponytail or long hair)'] if cuerpo in CUERPOS else []),
         '"raised_arms": number of arms lifted away from the body above waist height (0, 1 or 2)',
         '"raised_arm_image_side": "left" | "right" | "both" | "none"   (side of the IMAGE, as the viewer sees it)',
         '"palm_of_raised_hand": "facing_floor" | "facing_up" | "facing_forward" | "facing_viewer" | "fist" | "thumb_up" | "open" | "unclear"',
@@ -92,6 +95,9 @@ def leer_respuesta(texto: str) -> dict | None:
     return None
 
 
+CUERPOS = ("male", "female")
+
+
 def _norm(v) -> str:
     return str(v or "").strip().lower()
 
@@ -103,7 +109,7 @@ def _entero(v) -> int | None:
         return None
 
 
-def evaluar(respuesta: dict | None, checks: dict, zona: str = "", material: str = "") -> list[dict]:
+def evaluar(respuesta: dict | None, checks: dict, zona: str = "", material: str = "", cuerpo: str = "") -> list[dict]:
     """Compara la respuesta con los checks. Cada resultado es {id, ok, valor, motivo, critico}, como
     los del juez de píxeles. Sin respuesta legible: un único fallo no crítico."""
     if respuesta is None:
@@ -118,6 +124,14 @@ def evaluar(respuesta: dict | None, checks: dict, zona: str = "", material: str 
         ok = respuesta.get("same_character") is not False
         add("mismo_personaje", ok, respuesta.get("same_character"),
             "es el personaje del canal" if ok else "no parece el personaje del canal (color, ojos o ropa)", True)
+
+    # 0.11.3: con la ilustración de una mujer como referencia, el modelo copiaba su cuerpo (BG08-013, el good morning)
+    visto = _norm(respuesta.get("body"))
+    if cuerpo in CUERPOS and visto in CUERPOS:
+        ok = visto == cuerpo
+        add("cuerpo", ok, visto, ("cuerpo de hombre" if visto == "male" else "cuerpo de mujer") if ok else
+            ("tiene cuerpo de mujer y el personaje es un hombre" if cuerpo == "male" else
+             "tiene cuerpo de hombre y el personaje es una mujer"), True)
 
     vista = VISTA_EN.get(_norm(checks.get("vista")))
     if vista:

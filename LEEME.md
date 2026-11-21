@@ -124,6 +124,8 @@ Para añadir un ejercicio o corregir uno, cambia `catalogo-ejercicios.csv` (se a
 - `sf_figuras`: cuántas figuras trae la ilustración;
 - `sf_orden`: `ab` si la primera figura es el inicio, `ba` si es al revés.
 
+**Siempre el mismo hombre (0.11.3):** de la ilustración solo se copia la pose. Al principio, si era de una mujer, el modelo copiaba también su cuerpo (el good morning de bg08). Ahora el estilo dice `sexo = "hombre"`, el prompt pide el cuerpo de tu personaje (y, si la ilustración es de una mujer, que no copie su cuerpo), y el juez mira si el cuerpo es de hombre: si no, esa candidata no vale. En el catálogo, `sf_persona` dice quién sale en cada ilustración y `frase` añade una frase propia al prompt de un ejercicio (por ejemplo, que la barra de dominadas va sujeta por dos postes).
+
 Cinco ilustraciones no se pueden partir bien y no se usan: fondos en banco, pullover con mancuerna, burpees, crunch oblicuo y frog pump en Smith.
 
 **Biblioteca de poses (desde la 0.10.2):** cuando apruebas una imagen de un ejercicio, su pose (sin el rojo) se guarda en `biblioteca-poses\<canal>\` con el nombre del ejercicio, la fase y la vista (por ejemplo `Side_Lateral_Raise_1_frontal.png`). La próxima vez que salga ese ejercicio en esa vista, el modelo copia la pose de ese dibujo en vez de la foto de Free Exercise DB, y sale mucho mejor: brazos, manos y mancuernas. Se queda la primera que apruebas; para cambiarla, en el visor de la imagen pulsa **Usar como pose de la biblioteca** (o borra el archivo).

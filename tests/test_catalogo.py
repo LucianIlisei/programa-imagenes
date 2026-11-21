@@ -137,7 +137,7 @@ class PruebaBanco(unittest.TestCase):
             {"ejercicio": "Pushups", "material": "body only", "coleccion": "Push_Up"},
             {"ejercicio": "Wall_Sit", "material": "other", "estatico": "sí", "coleccion": "Wall_Sit"},
             {"ejercicio": "Barbell_Curl", "material": "barbell", "simplyfitness": "barbell-curl", "sf_vista": "frontal",
-             "sf_figuras": "2", "sf_orden": "ab"},
+             "sf_figuras": "2", "sf_orden": "ab", "sf_persona": "mujer", "frase": "The bar is perfectly straight."},
         ])
         col = self.tmp / "coleccion" / "c1" / "ordenadas" / "ejercicios"
         for carpeta, nombres in {
@@ -194,6 +194,14 @@ class PruebaBanco(unittest.TestCase):
         self.assertEqual(esc.coleccion.name, "barbell-curl_b.png")
         self.assertIn("performing exactly the same pose as the person in image 2", ce.prompts_de(esc, self.estilo)["pose"])
         self.assertTrue(any("Simply Fitness es de frente" in a for a in esc.avisos))  # la escena pide de lado
+        # 0.11.3: de la ilustración, solo la pose; con una mujer, ni su cuerpo; y la frase propia del ejercicio
+        pose = ce.prompts_de(esc, self.estilo)["pose"]
+        self.assertEqual((self.estilo.sexo, esc.persona_ref), ("hombre", "mujer"))
+        self.assertIn(ce.SOLO_LA_POSE["hombre"], pose)
+        self.assertIn(ce.NO_COPIAR_CUERPO, pose)
+        self.assertTrue(pose.endswith("The bar is perfectly straight."))
+        banco = ce.escena_de(ep, self.cfg, self.estilo, {}, ep.fila("E09-005"))  # la de la colección es el personaje
+        self.assertNotIn(ce.SOLO_LA_POSE["hombre"], ce.prompts_de(banco, self.estilo)["pose"])
         self.assertIn("Simply Fitness", plan["E09-004"]["referencias"][1])
         self.assertEqual(ce.referencias_de(esc)[1], esc.coleccion)
         # el material del catálogo manda, y un ejercicio propio no es un aviso
@@ -217,6 +225,36 @@ class PruebaBanco(unittest.TestCase):
         self.assertIn("Push_Up/", filas["BG09-001"]["versiones"][0]["banco"])
         self.assertEqual(d["por_generar"], ["BG09-004", "BG09-005", "BG09-006"])  # las del banco no se generan
         self.assertEqual(app.banco_ep("bg09")["puestas"], [])
+
+
+class PruebaCuerpo(unittest.TestCase):
+    """0.11.3: el personaje es siempre un hombre (con la ilustración de una mujer, salía con cuerpo de mujer)."""
+
+    def test_juez_y_estilo(self):
+        from programa.juez import visual
+        self.assertIn('"body"', visual.pregunta({}, "x", cuerpo="male"))
+        self.assertNotIn('"body"', visual.pregunta({}, "x"))
+        mal = {c["id"]: c for c in visual.evaluar({"body": "female"}, {}, cuerpo="male")}
+        self.assertFalse(mal["cuerpo"]["ok"])
+        self.assertTrue(mal["cuerpo"]["critico"])
+        self.assertTrue({c["id"]: c for c in visual.evaluar({"body": "Male"}, {}, cuerpo="male")}["cuerpo"]["ok"])
+        self.assertNotIn("cuerpo", {c["id"] for c in visual.evaluar({"body": "female"}, {})})  # canal sin sexo
+        self.assertNotIn("cuerpo", {c["id"] for c in visual.evaluar({"view": "front"}, {}, cuerpo="male")})
+        tmp, cfg = entorno_ej()
+        ep = abrir_episodio(cfg, "ep09")
+        estilo = ce.cargar_estilo(ep.carpeta)
+        self.assertEqual(estilo.sexo, "hombre")  # el estilo de Blue Gains
+        self.assertIn("male humanoid", estilo.personaje)
+        # con la foto de Free Exercise DB (otra persona), también solo la pose
+        esc = ce.escena_de(ep, cfg, estilo, ce.cargar_musculos(cfg.raiz / "musculos.toml"), ep.fila("E09-001"))
+        self.assertIsNone(esc.coleccion)
+        self.assertIn(ce.SOLO_LA_POSE["hombre"], ce.prompts_de(esc, estilo)["pose"])
+        self.assertNotIn(ce.NO_COPIAR_CUERPO, ce.prompts_de(esc, estilo)["pose"])
+        nuevos, frases = ce.reescribir({"pose": "x", "pintar": None}, ["cuerpo"], esc, ce.cargar_reglas(cfg.raiz / "no-hay.toml"))
+        self.assertIn("same body as the character in image 1", nuevos["pose"])
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        archivo.write_text(archivo.read_text(encoding="utf-8").replace('sexo = "hombre"', 'sexo = "otro"'), encoding="utf-8")
+        self.assertEqual(ce.cargar_estilo(ep.carpeta).sexo, "")
 
 
 if __name__ == "__main__":
