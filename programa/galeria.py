@@ -495,6 +495,10 @@ class App:
                     if accion == "corregir":
                         canal_ejercicios.corregir_escena_ejercicio(ep, self.cfg, self.comfy(), id_, params.get("instruccion", ""),
                                                                    params.get("base"), aviso=self.aviso)
+                    elif accion == "zona":  # 0.12: arreglar solo un recuadro
+                        canal_ejercicios.arreglar_zona(ep, self.cfg, self.comfy(), id_, params.get("instruccion", ""),
+                                                       params.get("caja"), params.get("base"), params.get("referencia"),
+                                                       aviso=self.aviso)
                     else:
                         canal_ejercicios.generar_escena_ejercicio(ep, self.cfg, self.comfy(), id_, params.get("extra", ""),
                                                                   aviso=self.aviso, prompt=params.get("prompt"))
@@ -673,11 +677,24 @@ class App:
         self._en_lote(ep, fila.id)
         if not ep.tiene_estilo:
             raise ValueError(f"{ep.nombre} no tiene estilo: dale uno en su pestaña Estilo.")
-        if accion == "corregir" and not (params.get("instruccion") or "").strip():
+        if accion in ("corregir", "zona") and not (params.get("instruccion") or "").strip():
             raise ValueError("Escribe qué hay que cambiar.")
+        if accion == "zona":
+            if not ep.es_ejercicios:
+                raise ValueError("Arreglar una zona solo está en los canales de ejercicios.")
+            actual = ep.imagenes / params["base"] if params.get("base") else ep.actual(fila.id)
+            if actual is None or not actual.is_file():
+                raise ValueError(f"{fila.id} no tiene imagen que arreglar.")
+            from PIL import Image
+            with Image.open(actual) as im:
+                canal_ejercicios.caja_de_zona(params.get("caja"), im.width, im.height)  # falla ya si no vale
+            if params.get("referencia_datos"):  # la imagen de referencia que sube el creador: se guarda ya
+                from .estudio import leer_subida
+                datos, _ = leer_subida(params.pop("referencia_datos"))
+                params["referencia"] = canal_ejercicios.guardar_referencia_zona(ep, fila.id, datos)
         if "prompt" in params and not (params.get("prompt") or "").strip():
             raise ValueError("El prompt está vacío.")
-        if accion != "corregir":
+        if accion not in ("corregir", "zona"):
             for antes in ep.esperas(fila):
                 if ep.aprobada(antes) is None:
                     previa = ep.fila(antes)
@@ -687,7 +704,7 @@ class App:
             self._exigir_comfy()
         else:
             self.cliente()
-        rehacer = accion in ("corregir", "regenerar") and bool(ep.versiones(fila.id))
+        rehacer = accion in ("corregir", "regenerar", "zona") and bool(ep.versiones(fila.id))
         if not self.gestor.encargar(ep.nombre, fila.id, accion, self._encargo(ep.nombre, fila.id, accion, params)):
             raise ValueError(f"{fila.id} ya se está generando.")
         if rehacer:  # editar, regenerar o cambiar el prompt de una que ya tenía imagen: a la redo list
@@ -1250,6 +1267,8 @@ def crear_manejador(app: App):
         "prompt": lambda n, d: app.una(n, d["id"], "regenerar", {"prompt": d.get("prompt", "")}),
         "subir": lambda n, d: app.subir(n, d["id"], d.get("nombre", ""), d.get("datos", "")),
         "corregir": lambda n, d: app.una(n, d["id"], "corregir", {"instruccion": d.get("instruccion", ""), "base": d.get("base")}),
+        "zona": lambda n, d: app.una(n, d["id"], "zona", {"instruccion": d.get("instruccion", ""), "base": d.get("base"),
+                                                          "caja": d.get("caja"), "referencia_datos": d.get("referencia")}),
         "reintentar": lambda n, d: app.reintentar(n, d["id"]),
         "usar": lambda n, d: app.usar(n, d["id"], d["archivo"]),
         "estilo": lambda n, d: app.usar_como_estilo(n, d.get("grupo") or n, d["archivo"]),

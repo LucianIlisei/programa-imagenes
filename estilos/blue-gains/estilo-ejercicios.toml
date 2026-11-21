@@ -58,6 +58,11 @@ pintar = "Recolor only {zona} with flat solid red. {zona_resto} Keep everything 
 rojo_una_pasada = "Only {zona} is painted flat solid red; the rest of the body keeps its colors. {zona_resto}"
 
 [generacion]
+# Flujo simple (0.12, el creador, 21/11/2026): 4 candidatas de golpe y eliges tú (pestaña Juez); sin rondas, sin
+# una a una y sin pasada de manos; «image 2» solo de tu personaje (el mismo ejercicio, sin rojo), de
+# referencias/blue-gains o de una ilustración de Simply Fitness de un hombre (si no, solo el texto); prompt corto.
+# Quita esta línea para volver al flujo de antes.
+flujo = "simple"
 ancho = 1344
 alto = 768
 pasos = 4

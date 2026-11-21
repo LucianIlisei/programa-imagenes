@@ -265,6 +265,9 @@
   .visor-img .tapa { position: absolute; inset: 0; background: rgba(28,32,40,.66); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 15px; text-align: center; padding: 20px; }
   .visor-img .tapa .girando { border-color: rgba(255,255,255,.3); border-top-color: #fff; width: 38px; height: 38px; }
   .visor-img .sin { color: #C9CDD3; text-align: center; padding: 30px; }
+  .visor-img.zona img { cursor: crosshair; touch-action: none; user-select: none; }
+  #v-zona-rect { position: absolute; border: 2px dashed var(--ambar); background: color-mix(in srgb, var(--ambar) 14%, transparent); pointer-events: none; border-radius: 2px; }
+  #v-zona-rect[hidden] { display: none; }
   .visor-img .posicion { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(0,0,0,.45); padding: 3px 12px; border-radius: 999px; font-size: 13px; }
   .visor aside { padding: 18px 18px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; border-left: 1px solid var(--linea); }
   dialog#visor > .cerrar { position: absolute; top: 12px; right: 12px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; padding: 0; justify-content: center; font-size: 18px; }
@@ -444,6 +447,7 @@
           <button data-pest="corregir" class="activo">Corregir esta imagen</button>
           <button data-pest="regenerar">Regenerar</button>
           <button data-pest="prompt">Editar el prompt</button>
+          <button data-pest="zona" id="v-pest-zona" hidden>Arreglar una zona</button>
         </div>
         <div data-panel="corregir">
           <p class="peq suave" style="margin:0 0 8px">Pide un cambio sobre la imagen (en inglés). Las correcciones habituales de la Guía visual:</p>
@@ -455,6 +459,14 @@
           <p class="peq suave" style="margin:0 0 8px">Hace una imagen nueva desde cero con el mismo prompt. Si quieres, añade una indicación (en inglés) solo para esta vez.</p>
           <textarea id="v-extra" placeholder="Opcional. Por ejemplo: Gus is much smaller in the frame."></textarea>
           <button id="v-regenerar" style="margin-top:8px;width:100%;justify-content:center">Regenerar</button>
+        </div>
+        <div data-panel="zona" hidden>
+          <p class="peq suave" style="margin:0 0 8px">Arrastra sobre la imagen para marcar el recuadro que hay que arreglar (una mano, una pesa, un pie…) y escribe qué cambiar. Solo cambia lo de dentro del recuadro; el resto se queda igual.</p>
+          <div class="peq" id="v-zona-estado" style="margin-bottom:8px">Arrastra sobre la imagen para marcar la zona.</div>
+          <textarea id="v-zona-texto" placeholder="Qué hay que arreglar (mejor en inglés). Por ejemplo: a normal hand with five fingers wrapped around the dumbbell handle."></textarea>
+          <div class="fila-flex" style="margin-top:8px"><button id="v-zona-ref" class="peq">Añadir una imagen de referencia (opcional)</button><input type="file" id="v-zona-ref-archivo" accept="image/*" hidden></div>
+          <div id="v-zona-ref-vista" style="margin-top:6px"></div>
+          <button id="v-zona" style="margin-top:8px;width:100%;justify-content:center">Arreglar la zona</button>
         </div>
         <div data-panel="prompt" hidden>
           <p class="peq suave" style="margin:0 0 8px" id="v-prompt-ayuda">Cambia lo que quieras del prompt (en inglés) y se hace una imagen nueva con ese texto exacto y las mismas imágenes adjuntas. Solo para esta versión: el CSV no cambia.</p>
@@ -1498,8 +1510,9 @@ function actualizarVisor() {
   const clave = `${viendo}|${ocupado}|${f.trabajo ? f.trabajo.accion : ""}|${f.error ? f.error.fecha : ""}`;
   if (lienzo.dataset.clave !== clave) {
     lienzo.dataset.clave = clave;
-    lienzo.innerHTML = (viendo ? `<img src="${img(EP.nombre, viendo)}" alt="${esc(f.id)}">` : `<div class="sin">${f.estado === "espera" ? `Se hace cuando apruebes ${esc(esperaTexto(f))}` : f.error ? `<b>Falló:</b> ${esc(f.error.error)}` : "Todavía no hay imagen."}</div>`)
-      + (ocupado ? `<div class="tapa"><div class="girando"></div><b>${textoTrabajo(f.trabajo, f.trabajo.accion === "corregir" ? "Corrigiendo…" : "Generando…")}</b><span class="peq">${f.trabajo.estado === "lote" ? "Está en un lote de Google, a mitad de precio: llega en menos de 24 h." : EP.d.motor === "comfyui" ? "Con el juez, unos 2 o 3 minutos por escena (más si necesita otra ronda)." : "Suele tardar entre 20 segundos y un minuto."} Puedes pasar a otra escena.</span></div>` : "");
+    ZONA.caja = null; ZONA.ini = null;
+    lienzo.innerHTML = (viendo ? `<img src="${img(EP.nombre, viendo)}" alt="${esc(f.id)}" draggable="false">` : `<div class="sin">${f.estado === "espera" ? `Se hace cuando apruebes ${esc(esperaTexto(f))}` : f.error ? `<b>Falló:</b> ${esc(f.error.error)}` : "Todavía no hay imagen."}</div>`)
+      + (ocupado ? `<div class="tapa"><div class="girando"></div><b>${textoTrabajo(f.trabajo, f.trabajo.accion === "corregir" ? "Corrigiendo…" : f.trabajo.accion === "zona" ? "Arreglando la zona…" : "Generando…")}</b><span class="peq">${f.trabajo.estado === "lote" ? "Está en un lote de Google, a mitad de precio: llega en menos de 24 h." : EP.d.motor === "comfyui" ? "Con el juez, unos 2 o 3 minutos por escena (más si necesita otra ronda)." : "Suele tardar entre 20 segundos y un minuto."} Puedes pasar a otra escena.</span></div>` : "");
   }
   $("#v-cabecera").innerHTML = `<h3 class="id">${esc(f.id)}</h3><div class="chips" style="margin-bottom:8px"><span class="chip">${esc(f.seccion)}</span>${chipsFila(f)}</div>
     ${lineaGuion(f)}<div style="margin-top:8px">${esc(f.escena_en)}</div>${f.en_edicion ? `<div class="edicion" style="margin-top:6px">En edición: ${esc(f.en_edicion)}</div>` : ""}
@@ -1519,6 +1532,10 @@ function actualizarVisor() {
   $("#v-regenerar").textContent = `Regenerar desde cero (${precioEp()})`;
   $("#v-prompt-generar").textContent = `Generar con este prompt (${precioEp()})`;
   $("#v-subir").disabled = ocupado;
+  const pestZona = $("#v-pest-zona");
+  pestZona.hidden = !(EP.d && EP.d.motor === "comfyui");
+  if (pestZona.hidden && VIS.pest === "zona") $('.pestanas-mini button[data-pest="corregir"]').click();
+  pintarZona();
   $("#v-subir").textContent = f.actual ? "Subir una imagen para sustituirla" : "Subir una imagen";
   // El texto se rellena al abrir la escena o cambiar de versión, no en cada refresco: así no se pierde lo que escribes.
   const areaPrompt = $("#v-prompt"), clavePrompt = `${f.id}|${viendo}`;
@@ -1646,6 +1663,7 @@ $$(".pestanas-mini button").forEach((b) => (b.onclick = () => {
   VIS.pest = b.dataset.pest;
   $$(".pestanas-mini button").forEach((x) => x.classList.toggle("activo", x === b));
   $$("#v-cambiar [data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== VIS.pest));
+  pintarZona();
 }));
 $("#v-corregir").onclick = async () => {
   const f = filaVis(), t = $("#v-instr").value.trim();
@@ -1653,6 +1671,73 @@ $("#v-corregir").onclick = async () => {
   if (t.includes("[lo que falle]")) { toast("Sustituye «[lo que falle]» por lo que está mal.", true); return; }
   const base = VIS.archivo && VIS.archivo !== f.actual ? VIS.archivo : null;
   try { await accion("corregir", { id: f.id, instruccion: t, base }, "Corrigiendo… la nueva versión aparecerá aquí"); $("#v-instr").value = ""; VIS.archivo = null; actualizarVisor(); } catch {}
+};
+/* arreglar una zona (0.12, canales de ejercicios): un recuadro sobre la imagen, qué cambiar y una referencia opcional */
+const ZONA = { caja: null, ini: null, ref: null };
+function zonaActiva() { return VIS.pest === "zona" && !!(EP.d && EP.d.motor === "comfyui"); }
+function imgZona() { return $("#v-lienzo img"); }
+function aImagen(ev) {
+  const im = imgZona(), r = im.getBoundingClientRect(), k = im.naturalWidth / r.width;
+  return [Math.max(0, Math.min(im.naturalWidth, (ev.clientX - r.left) * k)), Math.max(0, Math.min(im.naturalHeight, (ev.clientY - r.top) * k))];
+}
+function pintarZona() {
+  const marco = $(".visor-img"), im = imgZona();
+  marco.classList.toggle("zona", zonaActiva());
+  const e = $("#v-zona-estado");
+  if (e) e.textContent = ZONA.caja ? `Zona marcada: ${Math.round(ZONA.caja[2])} × ${Math.round(ZONA.caja[3])} px. Arrastra otra vez para cambiarla.` : "Arrastra sobre la imagen para marcar la zona.";
+  let r = $("#v-zona-rect");
+  const ver = zonaActiva() && ZONA.caja && im && im.naturalWidth;
+  if (!r) { r = document.createElement("div"); r.id = "v-zona-rect"; marco.appendChild(r); }
+  r.hidden = !ver;
+  if (!ver) return;
+  const a = im.getBoundingClientRect(), m = marco.getBoundingClientRect(), k = a.width / im.naturalWidth;
+  const [x, y, w, h] = ZONA.caja;
+  Object.assign(r.style, { left: `${a.left - m.left + x * k}px`, top: `${a.top - m.top + y * k}px`, width: `${w * k}px`, height: `${h * k}px` });
+}
+$(".visor-img").addEventListener("pointerdown", (ev) => {
+  if (!zonaActiva() || ev.target !== imgZona()) return;
+  ev.preventDefault();
+  ZONA.ini = aImagen(ev); ZONA.caja = [...ZONA.ini, 0, 0];
+  ev.target.setPointerCapture(ev.pointerId);
+  pintarZona();
+});
+$(".visor-img").addEventListener("pointermove", (ev) => {
+  if (!ZONA.ini || !imgZona()) return;
+  const [x, y] = aImagen(ev), [x0, y0] = ZONA.ini;
+  ZONA.caja = [Math.min(x, x0), Math.min(y, y0), Math.abs(x - x0), Math.abs(y - y0)];
+  pintarZona();
+});
+const finZona = () => {
+  if (!ZONA.ini) return;
+  ZONA.ini = null;
+  if (ZONA.caja && (ZONA.caja[2] < 12 || ZONA.caja[3] < 12)) ZONA.caja = null;
+  pintarZona();
+};
+$(".visor-img").addEventListener("pointerup", finZona);
+$(".visor-img").addEventListener("pointercancel", finZona);
+window.addEventListener("resize", () => { if ($("#visor").open) pintarZona(); });
+function quitarRefZona() { ZONA.ref = null; $("#v-zona-ref-vista").innerHTML = ""; $("#v-zona-ref-archivo").value = ""; }
+$("#v-zona-ref").onclick = () => $("#v-zona-ref-archivo").click();
+$("#v-zona-ref-archivo").onchange = () => {
+  const archivo = $("#v-zona-ref-archivo").files[0];
+  if (!archivo) return;
+  const lector = new FileReader();
+  lector.onload = () => {
+    ZONA.ref = lector.result;
+    $("#v-zona-ref-vista").innerHTML = `<div class="fila-flex"><img src="${ZONA.ref}" alt="Imagen de referencia" style="max-width:96px;max-height:72px;border-radius:6px;border:1px solid var(--linea)"><button id="v-zona-ref-quitar" class="peq">Quitar</button></div>`;
+    $("#v-zona-ref-quitar").onclick = quitarRefZona;
+  };
+  lector.readAsDataURL(archivo);
+};
+$("#v-zona").onclick = async () => {
+  const f = filaVis(), t = $("#v-zona-texto").value.trim();
+  if (!ZONA.caja) { toast("Marca primero sobre la imagen la zona que hay que arreglar.", true); return; }
+  if (!t) { toast("Escribe qué hay que arreglar en la zona.", true); $("#v-zona-texto").focus(); return; }
+  const base = VIS.archivo && VIS.archivo !== f.actual ? VIS.archivo : null;
+  try {
+    await accion("zona", { id: f.id, instruccion: t, base, caja: ZONA.caja.map(Math.round), referencia: ZONA.ref }, "Arreglando la zona… la nueva versión aparecerá aquí");
+    $("#v-zona-texto").value = ""; quitarRefZona(); ZONA.caja = null; VIS.archivo = null; actualizarVisor();
+  } catch {}
 };
 $("#v-regenerar").onclick = async () => {
   const f = filaVis();

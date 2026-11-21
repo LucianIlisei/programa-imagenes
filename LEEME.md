@@ -124,6 +124,14 @@ Para añadir un ejercicio o corregir uno, cambia `catalogo-ejercicios.csv` (se a
 - `sf_figuras`: cuántas figuras trae la ilustración;
 - `sf_orden`: `ab` si la primera figura es el inicio, `ba` si es al revés.
 
+**Desde la 0.12: el flujo simple.** Con `flujo = "simple"` en `[generacion]` (ya puesto en el estilo de Blue Gains y en bg08):
+- La imagen de la pose (imagen 2) sale solo de **tu personaje** haciendo ese ejercicio (aunque sea en otra vista; nunca una con rojo), de **tus ilustraciones** de `referencias\blue-gains\` o de la ilustración de **Simply Fitness si es de un hombre**. Si no hay ninguna, la pose sale **solo del texto**. Ya no se usan la foto de Free Exercise DB ni imágenes de ejercicios parecidos.
+- El prompt es corto: la vista, tu personaje, la pose, el texto de la escena, el material y el estilo. Sin frases añadidas.
+- Se dibujan **4 candidatas de golpe** y se pone en uso la de más nota. **Tú eliges** la buena en la pestaña **Juez** («Usar esta»). No hay rondas, ni una a una, ni se rehacen las manos.
+- Para volver al flujo de antes, quita la línea `flujo = "simple"`.
+
+**Arreglar una zona (0.12):** en el visor de una imagen, pestaña **Arreglar una zona**. Arrastra sobre la imagen para marcar el recuadro que está mal (una mano, una pesa, un pie), escribe qué cambiar (mejor en inglés) y, si quieres, añade una imagen de referencia de cómo tiene que quedar. Solo cambia lo de dentro del recuadro: el resto de la imagen queda igual, píxel a píxel. Sale una versión nueva (la anterior se queda en el historial) y la escena va a la Redo list. Tarda unos segundos.
+
 **Siempre el mismo hombre (0.11.3):** de la ilustración solo se copia la pose. Al principio, si era de una mujer, el modelo copiaba también su cuerpo (el good morning de bg08). Ahora el estilo dice `sexo = "hombre"`, el prompt pide el cuerpo de tu personaje (y, si la ilustración es de una mujer, que no copie su cuerpo), y el juez mira si el cuerpo es de hombre: si no, esa candidata no vale. En el catálogo, `sf_persona` dice quién sale en cada ilustración y `frase` añade una frase propia al prompt de un ejercicio (por ejemplo, que la barra de dominadas va sujeta por dos postes).
 
 Cinco ilustraciones no se pueden partir bien y no se usan: fondos en banco, pullover con mancuerna, burpees, crunch oblicuo y frog pump en Smith.

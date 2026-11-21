@@ -38,7 +38,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from . import VERSION
 from .archivos import ahora, escribir_json, escribir_seguro, leer_json, registro_de, siguiente_correccion, siguiente_variante
@@ -194,6 +194,10 @@ class Estilo:
     # sexo = "hombre" o "mujer" (0.11.3): el personaje es siempre así. Con una referencia de otra persona, el prompt
     # pide solo la pose (SOLO_LA_POSE) y el juez suspende la imagen si ve el otro cuerpo. Vacío = no se mira.
     sexo: str = ""
+    # flujo = "simple" (0.12, el creador: «hay cosas que hacen que empeoren»): 4 candidatas de golpe, una ronda, sin
+    # pasada de manos; «image 2» solo de su personaje (el mismo ejercicio, sin rojo), de referencias/<canal>/ o de una
+    # ilustración de Simply Fitness de su mismo sexo (si no, solo el texto); prompt corto sin frases añadidas.
+    simple: bool = False
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -218,7 +222,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
     vistas = {**{"frontal": "Front view, full body", "lateral": "Side profile view, full body",
                  "espalda": "Back view, full body", "tres_cuartos": "Three-quarter front view, full body"},
               **(d.get("vistas") or {})}
-    return Estilo(
+    e = Estilo(
         carpeta=Path(carpeta), fecha=str(d.get("fecha", "")), canal=str(d.get("canal", "")),
         personaje=" ".join(str(d["personaje"]).split()), estilo=" ".join(str(d["estilo"]).split()),
         vistas=vistas,
@@ -247,7 +251,11 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         plantilla_coleccion_suelta=" ".join(str(pl.get("coleccion_suelta") or COLECCION_SUELTA_POR_DEFECTO).split()),
         plantilla_coleccion_parecida=" ".join(str(pl.get("coleccion_parecida") or COLECCION_PARECIDA_POR_DEFECTO).split()),
         sexo=str(d.get("sexo", "")).strip().lower() if str(d.get("sexo", "")).strip().lower() in CUERPO_EN else "",
+        simple=str(gen.get("flujo", "")).strip().lower() == "simple",
     )
+    if e.simple:  # tú eliges entre las 4: sin una a una, sin rondas que alargan el prompt y sin rehacer las manos
+        e.una_a_una, e.rondas, e.pasada_manos, e.mirar_manos = False, 1, False, False
+    return e
 
 
 @dataclass
@@ -356,7 +364,9 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
         base = base or base_de(cfg)
         del_catalogo = catalogo.entrada(cfg.raiz, ejercicio)  # 0.11: el nombre único del ejercicio
         cache = base.carpeta / "fotos" / f"{ejercicio}_{fase}.jpg"
-        if bajar:
+        if estilo.simple:
+            pass  # 0.12: el flujo simple no usa la foto de Free Exercise DB (una persona real: copiaba su cuerpo)
+        elif bajar:
             try:
                 foto = base.foto(ejercicio, fase)
             except ErrorEjercicios as exc:
@@ -430,18 +440,22 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
             avisos.append(f"no encuentro la referencia «{elegida}» en la colección: uso la que toca")
     bib = (pose_de_biblioteca(cfg, estilo, ejercicio, fase, vista)
            if ejercicio and forzar != "foto" and col is None else None)
+    if estilo.simple and forzar == "foto":
+        avisos.append("el flujo simple no usa la foto de Free Exercise DB: «referencia»: «foto» no cuenta")
     if col is None and not bib and ejercicio and forzar != "foto":
-        col = referencia_de_coleccion(cfg, estilo, ejercicio, fase, vista, base, equipo, fila.escena_en)
-        if (col is not None and col.modo == "exacta" and not _limpia(cfg, col, ejercicio, fase, vista)
+        col = referencia_de_coleccion(cfg, estilo, ejercicio, fase, vista, base, equipo, fila.escena_en,
+                                      solo_mismo=estilo.simple)
+        if (not estilo.simple and col is not None and col.modo == "exacta" and not _limpia(cfg, col, ejercicio, fase, vista)
                 and referencia_simplyfitness(cfg, ejercicio, fase)):
             col = None  # 0.11: una de la colección con rojo o a medio movimiento, no: antes, la ilustración
-        if col is None or col.modo != "exacta":
+        # en el flujo simple, tu personaje (aunque sea en otra vista o fase) va antes que la ilustración de otra persona
+        if col is None or (col.modo != "exacta" and not estilo.simple):
             # 0.10.11: una ilustración del ejercicio en referencias/<canal>/ va antes que una del canal de otra vista,
             # fase o ejercicio
             externa = referencia_externa(cfg, estilo, ejercicio, fase, vista)
             if externa:
                 col = RefColeccion(externa, "externa", ejercicio)
-            else:
+            elif _ilustracion_vale(cfg, estilo, ejercicio):
                 # 0.11: si no, la posición que toca de la ilustración de Simply Fitness del ejercicio (catálogo)
                 sf = referencia_simplyfitness(cfg, ejercicio, fase)
                 if sf:
@@ -452,6 +466,8 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
                                       f"escena pide {_VISTA_ES.get(vista, vista)}: FLUX suele copiar la vista de la "
                                       f"ilustración")
     entrada = catalogo.entrada(cfg.raiz, ejercicio) if ejercicio else None
+    if estilo.simple and ejercicio and not bib and col is None:
+        avisos.append("no hay imagen de la pose (ni de tu personaje ni una ilustración que valga): sale solo del texto")
     return Escena(fila, vista, ejercicio, fase, musculo, zona, posicion, checks, ref, foto, avisos, bib, equipo,
                   col.ruta if col else None, col.modo if col else "", col.ejercicio if col else "",
                   col.mismo_material if col else True, entrada.frase if entrada else "",
@@ -485,9 +501,49 @@ def pinta_con_puntos(esc: Escena, estilo: Estilo) -> bool:
                 and esc.musculo.clave in pintar.MUSCULOS)
 
 
+def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
+    """El prompt del flujo simple (0.12): la plantilla que toca según «image 2» y el material, sin frases añadidas.
+    Con su personaje en la misma vista y fase, copia la pose («biblioteca»); en otra vista o fase, su aspecto y el
+    material, y la pose del texto («coleccion_suelta»); con una ilustración de fuera, la pose («ejercicio»); sin
+    imagen 2, solo el texto («personaje» y el material escrito)."""
+    comunes = dict(vista=estilo.vistas[esc.vista], escena=esc.fila.escena_en.strip().rstrip("."),
+                   personaje=estilo.personaje, estilo=estilo.estilo,
+                   posicion=POSICION_EN.get(esc.posicion, POSICION_EN["center"]), zona="", zona_resto="")
+    sin_material = str(esc.checks.get("equipo", "")).lower() in ("none", "ninguno") or esc.equipo in ("body only", "none")
+    modo = "exacta" if esc.biblioteca else (esc.coleccion_modo if esc.coleccion else "")
+    if modo == "exacta":
+        plantilla = estilo.plantilla_biblioteca or BIBLIOTECA_POR_DEFECTO
+    elif modo == "suelta":
+        plantilla = estilo.plantilla_coleccion_suelta
+    elif modo:  # externa, simplyfitness (o una «referencia» de los checks de otro ejercicio)
+        plantilla = estilo.plantilla_ejercicio
+    else:
+        plantilla = estilo.plantilla_personaje
+    if sin_material:
+        material = estilo.plantilla_sin_material
+    elif not modo or (modo == "suelta" and not esc.coleccion_mismo_material) or modo == "parecida":
+        material = MATERIAL_DEL_TEXTO  # no hay imagen 2 con este material: el que dice el texto
+    else:
+        material = estilo.plantilla_material
+    if not sin_material:
+        material = aspecto_material(material, esc.equipo)
+    comunes["material"] = material
+    pose = _formatear(plantilla, **comunes)
+    if "{material}" not in plantilla and material not in pose:
+        pose += " " + material
+    if extra.strip():
+        pose += f" Additional direction for this image: {extra.strip().rstrip('.')}."
+    res = {"pose": pose, "pintar": None}
+    if pinta_con_puntos(esc, estilo):
+        res["pintado"] = "puntos"
+    return res
+
+
 def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     """{"pose": prompt de la primera pasada, "pintar": el de la segunda con FLUX (o None)} y, si el músculo lo
     pinta el programa, "pintado": "puntos"."""
+    if estilo.simple:
+        return prompts_simples(esc, estilo, extra)
     # La zona va sola tras «Recolor only» y lo que se queda azul, en su propia frase: juntas, salía
     # «… stay blue with flat solid red» (bg01, 16/11/2026).
     zona, resto = partir_zona(esc.zona)
@@ -1160,6 +1216,144 @@ def corregir_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, in
     return ruta
 
 
+# --------------------------------------------------------------------------
+# Arreglar una zona (0.12): solo lo que está mal, con una referencia si se quiere
+# --------------------------------------------------------------------------
+# El creador marca un recuadro sobre la imagen y escribe qué hay que arreglar. Se recorta esa zona con margen (FLUX ve
+# alrededor y mantiene el dibujo), se redibuja a 768 px con la instrucción y, si la hay, una imagen de referencia como
+# «image 2», y se pega SOLO dentro del recuadro, con el borde suave, igualando los tonos con lo de fuera y encajando
+# las líneas si FLUX lo ha corrido unos píxeles (lo de la pasada de manos). Lo de fuera del recuadro no cambia.
+MARGEN_ZONA = 0.5  # contexto alrededor del recuadro, en proporción de su lado mayor
+LADO_ZONA = 768  # px del lado mayor con el que trabaja FLUX
+CARPETA_REFS_ZONA = Path("refs") / "zonas"  # dentro del episodio: las referencias que da el creador
+
+
+def prompt_zona(instruccion: str, estilo: Estilo, con_referencia: bool) -> str:
+    texto = (f"Image 1 is a close-up crop of a flat 2D cartoon illustration. Redraw image 1 with exactly the same "
+             f"framing and change only this: {instruccion.strip().rstrip('.')}. Keep everything else exactly "
+             f"identical: the same character, the same pose, the same outlines, the same colors and the same "
+             f"background. Flat 2D vector art style: {estilo.estilo}.")
+    if con_referencia:
+        texto += (" Use image 2 only as a visual reference for how that part should look; do not copy anything else "
+                  "from image 2.")
+    return texto
+
+
+def caja_de_zona(caja, ancho: int, alto: int) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
+    """(el recuadro comprobado (x, y, w, h), el recorte con margen (x0, y0, x1, y1)). El recorte es cuadrado si cabe
+    (así se pueden encajar las líneas) y nunca se sale de la imagen."""
+    try:
+        x, y, w, h = (int(round(float(v))) for v in caja)
+    except (TypeError, ValueError):
+        raise ValueError("Marca sobre la imagen el recuadro que hay que arreglar.")
+    x, y = max(0, min(x, ancho - 1)), max(0, min(y, alto - 1))
+    w, h = max(0, min(w, ancho - x)), max(0, min(h, alto - y))
+    if w < 12 or h < 12:
+        raise ValueError("El recuadro es demasiado pequeño: márcalo un poco más grande.")
+    lado = int(max(w, h) * (1 + 2 * MARGEN_ZONA))
+    cx, cy = x + w / 2, y + h / 2
+    if lado <= min(ancho, alto):
+        x0 = int(max(0, min(cx - lado / 2, ancho - lado)))
+        y0 = int(max(0, min(cy - lado / 2, alto - lado)))
+        return (x, y, w, h), (x0, y0, x0 + lado, y0 + lado)
+    m = int(max(w, h) * MARGEN_ZONA)
+    return (x, y, w, h), (max(0, x - m), max(0, y - m), min(ancho, x + w + m), min(alto, y + h + m))
+
+
+def pegar_zona(im: Image.Image, rehecho: Image.Image, recorte: tuple[int, int, int, int],
+               caja: tuple[int, int, int, int]) -> Image.Image:
+    """Pega `rehecho` (el recorte redibujado, de cualquier tamaño) solo dentro de `caja`, con el borde suave."""
+    x0, y0, x1, y1 = recorte
+    x, y, w, h = caja
+    base = im.convert("RGB")
+    viejo = base.crop(recorte)
+    nuevo = rehecho.convert("RGB").resize(viejo.size, Image.LANCZOS)
+    dentro = Image.new("L", viejo.size, 0)
+    ImageDraw.Draw(dentro).rectangle([x - x0, y - y0, x - x0 + w - 1, y - y0 + h - 1], fill=255)
+    fuera = dentro.point(lambda v: 0 if v else 255)
+    nuevo = manos.igualar_tonos(nuevo, viejo, fuera)  # la claridad de lo de fuera, donde los dos dibujan lo mismo
+    if viejo.width == viejo.height:
+        dx, dy = manos.registrar(viejo, nuevo, dentro)
+        nuevo = manos.mover(nuevo, dx, dy, viejo)
+    # el borde se difumina solo hacia dentro: fuera del recuadro no cambia ni un píxel
+    suave = max(2, min(w, h) // 14)
+    mascara = dentro.filter(ImageFilter.MinFilter(2 * suave + 1)).filter(ImageFilter.GaussianBlur(suave / 2))
+    mascara = ImageChops.multiply(mascara, dentro)
+    out = base.copy()
+    out.paste(nuevo, (x0, y0), mascara)
+    return out
+
+
+def arreglar_zona(ep, cfg: Config, comfy: ClienteComfy, id_: str, instruccion: str, caja, base_archivo: str | None = None,
+                  referencia: str | None = None, aviso=print) -> Path:
+    """Arregla solo el recuadro `caja` (x, y, ancho, alto, en px de la imagen) de la imagen en uso (o de la versión
+    `base_archivo`), con una instrucción y, si se da, una imagen de referencia (`referencia`: su nombre en
+    refs/zonas/ del episodio). Sale una corrección (…_v1_c1) y se pone en uso. Sin juez: la miras tú."""
+    fila = ep.fila(id_)
+    estilo = cargar_estilo(ep.carpeta)
+    if not (instruccion or "").strip():
+        raise ValueError("Escribe qué hay que arreglar en la zona.")
+    base = ep.imagenes / base_archivo if base_archivo else ep.actual(fila.id)
+    if base is None or not base.is_file():
+        raise ValueError(f"{fila.id} no tiene imagen que arreglar.")
+    ruta_ref = None
+    if referencia:
+        ruta_ref = ep.carpeta / CARPETA_REFS_ZONA / Path(referencia).name
+        if not ruta_ref.is_file():
+            raise ValueError(f"No encuentro la imagen de referencia {Path(referencia).name}.")
+    with Image.open(base) as im:
+        im = im.convert("RGB")
+    (x, y, w, h), recorte = caja_de_zona(caja, im.width, im.height)
+    trozo = im.crop(recorte)
+    escala = LADO_ZONA / max(trozo.size)
+    tw = max(64, int(round(trozo.width * escala / 16)) * 16)
+    th = max(64, int(round(trozo.height * escala / 16)) * 16)
+    buf = io.BytesIO()
+    trozo.resize((tw, th), Image.LANCZOS).save(buf, "PNG")
+    datos = buf.getvalue()
+    texto = prompt_zona(instruccion, estilo, ruta_ref is not None)
+    semilla = int(hashlib.sha1(f"{fila.id}|{base.name}|{time.time()}".encode()).hexdigest()[:8], 16) % 2_000_000_000
+    sub = f"imagenes-lucian/{ep.nombre}"
+    with CERROJO:
+        comfy.vivo()
+        refs = [comfy.subir(datos, f"{fila.id}_zona-{hashlib.sha1(datos).hexdigest()[:10]}.png", sub)]
+        if ruta_ref is not None:
+            refs.append(_subir(comfy, ruta_ref, sub))
+        aviso(f"  {fila.id}: arreglo la zona {w}×{h} px en ({x}, {y})")
+        hecha = comfy.generar_varias([dict(prompt=texto, referencias=refs, semilla=semilla, ancho=tw, alto=th,
+                                           prefijo=f"{sub}/{fila.id}_zona", pasos=estilo.pasos)])[0]
+    with Image.open(io.BytesIO(hecha.datos)) as rehecho:
+        out = pegar_zona(im, rehecho, recorte, (x, y, w, h))
+    buf = io.BytesIO()
+    out.save(buf, "PNG")
+    hecha_final = Hecha(buf.getvalue(), hecha.salida, hecha.prompt_id, hecha.segundos, semilla)
+    stem = siguiente_correccion(ep.imagenes, base)
+    ruta = _guardar_version(ep, cfg, fila, estilo, hecha_final, {
+        "tipo": "correccion", "metodo": "zona", "instruccion": instruccion.strip(), "prompt": texto,
+        "basada_en": base.name, "caja": [x, y, w, h], "recorte": list(recorte),
+        "referencias": [base.name] + ([ruta_ref.name] if ruta_ref else []), "semilla": semilla,
+    }, stem=stem)
+    ep.usar(fila.id, ruta.name)
+    return ruta
+
+
+def guardar_referencia_zona(ep, id_: str, datos: bytes) -> str:
+    """Guarda en refs/zonas/ del episodio la imagen de referencia que da el creador para arreglar una zona (en PNG,
+    con una huella en el nombre: nunca se sobrescribe otra). Devuelve su nombre."""
+    with Image.open(io.BytesIO(datos)) as im:
+        im = im.convert("RGB")
+        im.thumbnail((1536, 1536))
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+    png = buf.getvalue()
+    nombre = f"{id_}_{hashlib.sha1(png).hexdigest()[:10]}.png"
+    destino = ep.carpeta / CARPETA_REFS_ZONA / nombre
+    if not destino.is_file():
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        escribir_seguro(destino, png)
+    return nombre
+
+
 def usar_candidata(ep, cfg: Config, id_: str, archivo: str) -> Path:
     """Pone en uso una candidata que el juez descartó (o eligió): sale como versión nueva."""
     fila = ep.fila(id_)
@@ -1330,7 +1524,8 @@ def plan_ejercicios(ep, cfg: Config) -> list[dict]:
                     "externa": ": referencia externa, solo la pose",
                     "simplyfitness": ": ilustración de Simply Fitness, solo la pose"}.get(
                      esc.coleccion_modo, "") + ")"] if esc.coleccion else
-                [f"{esc.ejercicio}_{esc.fase}.jpg (Free Exercise DB)"] if esc.ejercicio else [])
+                [f"{esc.ejercicio}_{esc.fase}.jpg (Free Exercise DB)"] if esc.ejercicio and not estilo.simple else
+                ["ninguna: la pose sale solo del texto"] if esc.ejercicio else [])
             d["bloques"] = [f"vista: {esc.vista}"] + ([f"pose: {esc.ejercicio} ({'final' if esc.fase else 'inicio'})"
                                                      + (" · de la biblioteca" if esc.biblioteca else
                                                         " · de la colección" if esc.coleccion else "")]
@@ -1565,7 +1760,8 @@ def posicion_del_nombre(nombre: str) -> str:
 
 
 def _mejor_imagen(carpeta: Path, ejercicio: str, fase: int, vista: str, equipo: str = "",
-                  materiales: dict | None = None, texto: str = "") -> tuple[tuple, Path, bool, bool] | None:
+                  materiales: dict | None = None, texto: str = "", sin_rojo: bool = False
+                  ) -> tuple[tuple, Path, bool, bool] | None:
     """(clave, la imagen, si es «exacta», si lleva el material de la escena) de la mejor imagen de una carpeta de la
     colección para esa vista y fase. Desempatan, por este orden: la vista, la posición que pide el texto (abajo o
     arriba, según el nombre original), la fase apuntada, el material y que no lleve rojo."""
@@ -1573,7 +1769,7 @@ def _mejor_imagen(carpeta: Path, ejercicio: str, fase: int, vista: str, equipo: 
     pedida = posicion_del_texto(texto)
     for nombre in _archivos_de(carpeta):
         d = datos_de_coleccion(nombre, ejercicio)
-        if d["tecnica_mal"]:
+        if d["tecnica_mal"] or (sin_rojo and d["rojo"]):
             continue
         puntos_vista = (3 if d["vista"] == vista else 2 if d["vista"] in VISTAS_CERCANAS.get(vista, ()) else
                         1 if not d["vista"] else 0)
@@ -1619,6 +1815,15 @@ def _limpia(cfg: Config, col: RefColeccion, ejercicio: str, fase: int, vista: st
     entrada = catalogo.entrada(cfg.raiz, ejercicio)
     fase_bien = d["fase"] == FASES_COLECCION.get(int(fase), "") or bool(entrada and entrada.estatico)
     return not d["rojo"] and not d["tecnica_mal"] and d["vista"] == vista and fase_bien
+
+
+def _ilustracion_vale(cfg: Config, estilo: Estilo, ejercicio: str) -> bool:
+    """En el flujo simple (0.12), la ilustración de Simply Fitness solo vale si sale una persona del mismo sexo que el
+    personaje: con la de una mujer, el modelo copiaba su cuerpo aunque el prompt dijera lo contrario (BG08-013)."""
+    if not estilo.simple or not estilo.sexo:
+        return True
+    entrada = catalogo.entrada(cfg.raiz, ejercicio)
+    return bool(entrada and entrada.sf_persona == estilo.sexo)
 
 
 def referencia_simplyfitness(cfg: Config, ejercicio: str, fase: int) -> Path | None:
@@ -1780,7 +1985,8 @@ def referencia_elegida(cfg: Config, estilo: Estilo, nombre: str, ejercicio: str,
 
 
 def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, vista: str,
-                            base: BaseEjercicios | None = None, equipo: str = "", texto: str = "") -> RefColeccion | None:
+                            base: BaseEjercicios | None = None, equipo: str = "", texto: str = "",
+                            solo_mismo: bool = False) -> RefColeccion | None:
     """La imagen de la colección del canal que mejor sirve de «image 2», o None (entonces, la foto). Mira
     coleccion/<nombre>/ordenadas/ejercicios/ (todas las colecciones, o la que diga «coleccion» en el estilo):
     1. el mismo ejercicio: la de la misma vista (si no, una cercana, una sin vista apuntada y, al final, cualquiera),
@@ -1800,11 +2006,14 @@ def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: i
     mejor = None
     for col in colecciones:
         for carpeta in catalogo.carpetas_de(cfg.raiz, ejercicio):  # 0.11: con las carpetas que dice el catálogo
-            m = _mejor_imagen(col / carpeta, carpeta, fase, vista, equipo, _materiales_de(col.parent.parent), texto)
+            m = _mejor_imagen(col / carpeta, carpeta, fase, vista, equipo, _materiales_de(col.parent.parent), texto,
+                              sin_rojo=solo_mismo)
             if m and (mejor is None or m[0] > mejor[0]):
                 mejor = m + (carpeta,)
     if mejor:
         return RefColeccion(mejor[1], "exacta" if mejor[2] else "suelta", mejor[4], mejor[3])
+    if solo_mismo:  # flujo simple (0.12): nada de ejercicios «parecidos»
+        return None
     mias = _palabras(ejercicio)
     if not mias:
         return None
