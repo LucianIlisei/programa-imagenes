@@ -129,6 +129,7 @@ Para añadir un ejercicio o corregir uno, cambia `catalogo-ejercicios.csv` (se a
 - El prompt es corto: la vista, tu personaje, la pose, el texto de la escena, el material y el estilo. Sin frases añadidas.
 - Se dibujan **4 candidatas de golpe** y se pone en uso la de más nota. **Tú eliges** la buena en la pestaña **Juez** («Usar esta»). No hay rondas, ni una a una, ni se rehacen las manos.
 - Para volver al flujo de antes, quita la línea `flujo = "simple"`.
+- El personaje es «calvo, sin pelo» en su descripción (0.12.1): con la ilustración de un hombre, el modelo le copiaba el pelo.
 
 **Arreglar una zona (0.12):** en el visor de una imagen, pestaña **Arreglar una zona**. Arrastra sobre la imagen para marcar el recuadro que está mal (una mano, una pesa, un pie), escribe qué cambiar (mejor en inglés) y, si quieres, añade una imagen de referencia de cómo tiene que quedar. Solo cambia lo de dentro del recuadro: el resto de la imagen queda igual, píxel a píxel. Sale una versión nueva (la anterior se queda en el historial) y la escena va a la Redo list. Tarda unos segundos.
 

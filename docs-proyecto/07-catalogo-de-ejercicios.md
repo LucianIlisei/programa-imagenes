@@ -15,7 +15,7 @@ El programa necesita que **el CSV y las imágenes del canal llamen igual a cada 
 
 - **`ejercicio`**: **exactamente** el valor de la columna `ejercicio` del catálogo, por ejemplo `Barbell_Curl`, `Pushups` o `Wall_Sit`, con sus mayúsculas, guiones y guiones bajos. Si el ejercicio no está en el catálogo, se puede usar un id de Free Exercise DB, pero sale peor (la pose sale de una foto).
 - **`vista`**: `frontal`, `lateral`, `espalda` o `tres_cuartos`.
-- **`fase`**: `0` = posición inicial y `1` = posición final del movimiento. En los ejercicios con `estatico = sí` (plancha, sentadilla en la pared…) da igual.
+- **`fase`**: `0` = posición inicial y `1` = posición final del movimiento: en un press, los brazos estirados; en un curl, la pesa arriba; en un remo, la barra pegada al cuerpo; en una sentadilla, abajo; en un peso muerto, de pie. En los ejercicios con `estatico = sí` (plancha, sentadilla en la pared…) da igual.
 - **`modo`**: `ejercicio` para un ejercicio; `personaje` para el personaje sin ejercicio (de pie, saludando…), con `ejercicio` vacío.
 - **`zona_roja`**: vacía (el canal ya no pinta el músculo).
 - **`escena_en`**: la pose en inglés, como siempre. Si la imagen sale del banco, el texto no se usa; si se genera, sí.
