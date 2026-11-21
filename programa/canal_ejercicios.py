@@ -1604,12 +1604,22 @@ def estilo_para_la_web(ep, cfg: Config) -> dict:
     }
 
 
+def segundos_por_imagen(estilo: Estilo) -> int:
+    """Lo que tarda una imagen: FLUX.2 klein, ~14 s en el portátil (medido el 16/11/2026). Qwen-Image-Edit
+    (0.13.3, sin medir aún; en una gráfica de 48 GB): ~25 s con el acelerador de 8 pasos y ~150 s con 40 pasos
+    (y cfg 4, que hace cada paso dos veces)."""
+    if estilo.modelo == "qwen":
+        return 25 if estilo.acelerador else 150
+    return 14
+
+
 def minutos_por_escena(estilo: Estilo, con_rojo: bool) -> float:
-    """Estimación (medida el 16/11/2026): ~14 s por imagen y ~4 s por juicio, más los cambios de modelo."""
+    """Estimación: segundos_por_imagen por candidata y ~4 s por juicio, más los cambios de modelo."""
     flux_pinta = con_rojo and estilo.dos_pasadas and estilo.pintado == "flux"
     imagenes = estilo.semillas * (2 if flux_pinta else 1)
     poses = estilo.semillas * 3 if con_rojo and estilo.dos_pasadas and not flux_pinta else 0  # DWPose y pintar: ~3 s
-    return round((imagenes * 14 + poses + (estilo.semillas * 4 if estilo.juez_visual else 0) + 20) / 60, 1)
+    return round((imagenes * segundos_por_imagen(estilo) + poses + (estilo.semillas * 4 if estilo.juez_visual else 0)
+                  + 20) / 60, 1)
 
 
 # --------------------------------------------------------------------------

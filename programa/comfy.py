@@ -388,6 +388,11 @@ class ClienteComfy:
             self.dormir(self.sondeo_s)
 
     @staticmethod
+    def _nodo_guardar(flujo: dict) -> str:
+        """El nodo SaveImage del flujo: el 13 en FLUX, el 14 en Qwen (0.13.3: se buscaba siempre en el 13)."""
+        return next((k for k, v in flujo.items() if v.get("class_type") == "SaveImage"), "13")
+
+    @staticmethod
     def _imagenes(entrada: dict, nodo: str = "13") -> list[Salida]:
         ims = ((entrada.get("outputs") or {}).get(nodo) or {}).get("images") or []
         return [Salida(i["filename"], i.get("subfolder", ""), i.get("type", "output")) for i in ims]
@@ -402,11 +407,12 @@ class ClienteComfy:
         Cada pedido: prompt, referencias, semilla, ancho, alto, prefijo (y pasos, y motor: «qwen» o FLUX)."""
         enviados = []
         for p in pedidos:
-            enviados.append((p, self.encolar(flujo_de(p)), time.monotonic()))
+            flujo = flujo_de(p)
+            enviados.append((p, self.encolar(flujo), time.monotonic(), self._nodo_guardar(flujo)))
         hechas = []
-        for p, pid, t0 in enviados:
+        for p, pid, t0, nodo in enviados:
             e = self.esperar(pid)
-            ims = self._imagenes(e)
+            ims = self._imagenes(e, nodo)
             if not ims:
                 raise ErrorComfy("ComfyUI terminó sin guardar ninguna imagen.")
             hechas.append(Hecha(self.descargar(ims[0]), ims[0], pid, round(time.monotonic() - t0, 1), p["semilla"]))
@@ -436,10 +442,10 @@ class ClienteComfy:
         for p in pedidos:
             flujo = flujo_mano(p["imagen"], p.get("caja"), p["referencia"], p["prompt"], p["semilla"], p["prefijo"],
                                p.get("lado_px", 768), p.get("pasos", 4), p.get("referencia_primero", False))
-            enviados.append((p, self.encolar(flujo), time.monotonic()))
+            enviados.append((p, self.encolar(flujo), time.monotonic(), self._nodo_guardar(flujo)))
         hechas = []
-        for p, pid, t0 in enviados:
-            ims = self._imagenes(self.esperar(pid))
+        for p, pid, t0, nodo in enviados:
+            ims = self._imagenes(self.esperar(pid), nodo)
             if not ims:
                 raise ErrorComfy("ComfyUI terminó la mano sin guardar ninguna imagen.")
             hechas.append(Hecha(self.descargar(ims[0]), ims[0], pid, round(time.monotonic() - t0, 1), p["semilla"]))

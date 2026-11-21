@@ -547,6 +547,9 @@ const enMoneda = (v) => v * (MONEDA.por_usd || 1);
 const dinero = (v, dec = 2) => v == null ? "—" : enMoneda(v).toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: Math.max(dec, 2) }) + " " + MONEDA.simbolo;
 const dineroImg = (v) => v == null ? "precio desconocido" : enMoneda(v).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + " " + MONEDA.simbolo;
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// 0.13.3: dónde genera ComfyUI. Con otra dirección que la del portátil (8188 u 8000) es la gráfica alquilada, por el túnel.
+const enGrafica = (url) => !!url && !/:(8188|8000)\/?$/.test(url);
+const dondeComfy = (url) => enGrafica(url) ? `en la gráfica alquilada (<span class="mono">${esc(url)}</span>, por el túnel): el programa no cobra; RunPod cobra por hora` : "en este ordenador: <b>gratis</b>";
 // Lo que cuesta una imagen del episodio abierto: en los canales de ejercicios (ComfyUI) es gratis.
 const precioEp = () => EP.d && EP.d.motor === "comfyui" ? "gratis" : dineroImg(EP.d ? EP.d.precio : null);
 const fecha = (iso) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
@@ -1074,9 +1077,9 @@ function htmlPrompts() {
     const g = d.generacion || {};
     resumen = `<div class="tarjeta resumen-coste">
       <div><div class="suave">Por generar</div><div class="cifra">${plural(total, "escena", "escenas")}</div>
-        <div style="margin-top:8px">Con <b>${esc(d.modelo)}</b> a <b>${esc(d.tamano)}</b>, en este ordenador: <b>gratis</b>.</div>
-        <div style="margin-top:4px">Por escena: <b>${plural(g.semillas, "candidata", "candidatas")}</b>${g.dos_pasadas ? (g.pintado === "flux" ? " (la pose y, si lleva músculo, una segunda pasada que lo pinta de rojo)" : " (la pose; si lleva músculo, lo pinta de rojo el programa con los puntos del cuerpo que da DWPose)") : ""}; ${g.juez_visual ? "el juez (píxeles y Qwen3-VL) elige la mejor" : "el juez de píxeles elige la mejor"} y, si ninguna vale, reescribe el prompt y lo intenta hasta ${plural(g.rondas, "vez", "veces")}.</div>
-        <div style="margin-top:4px">Tiempo aproximado: <b>${g.minutos >= 60 ? `${Math.floor(g.minutos / 60)} h ${g.minutos % 60} min` : `${g.minutos} min`}</b> <span class="suave peq">(unos 14 s por imagen y 4 s por juicio; más si alguna escena necesita otra ronda)</span></div>
+        <div style="margin-top:8px">Con <b>${esc(d.modelo)}</b> a <b>${esc(d.tamano)}</b>, ${dondeComfy(g.comfy_url)}.</div>
+        <div style="margin-top:4px">${g.simple ? `Por escena: <b>${plural(g.semillas, "candidata", "candidatas")}</b> de golpe; ${g.juez_visual ? "el juez (píxeles y Qwen3-VL)" : "el juez de píxeles"} elige la mejor y puedes cambiarla en la pestaña Juez. Flujo simple: una sola ronda y sin pasada de manos.` : `Por escena: <b>${plural(g.semillas, "candidata", "candidatas")}</b>${g.dos_pasadas && g.pintar !== false ? (g.pintado === "flux" ? " (la pose y, si lleva músculo, una segunda pasada que lo pinta de rojo)" : " (la pose; si lleva músculo, lo pinta de rojo el programa con los puntos del cuerpo que da DWPose)") : ""}; ${g.juez_visual ? "el juez (píxeles y Qwen3-VL) elige la mejor" : "el juez de píxeles elige la mejor"} y, si ninguna vale, reescribe el prompt y lo intenta hasta ${plural(g.rondas, "vez", "veces")}.`}</div>
+        <div style="margin-top:4px">Tiempo aproximado: <b>${g.minutos >= 60 ? `${Math.floor(g.minutos / 60)} h ${g.minutos % 60} min` : `${g.minutos} min`}</b> <span class="suave peq">(unos ${g.seg_imagen || 14} s por imagen y 4 s por juicio${g.simple ? "" : "; más si alguna escena necesita otra ronda"})</span></div>
         ${r.generables - total > 0 ? `<div class="peq suave" style="margin-top:4px">${plural(r.generables - total, "escena ya tiene", "escenas ya tienen")} imagen: no se vuelven a generar.</div>` : ""}
       </div>
       <div style="text-align:right">${d.comfy && !d.comfy.ok ? `<div class="aviso error peq" style="margin-bottom:8px;max-width:340px;text-align:left"><b>ComfyUI no responde.</b> Ábrelo y espera a ver el lienzo. <a href="#/ajustes">Dirección en Ajustes</a></div>` : ""}
@@ -1145,7 +1148,7 @@ async function aprobarGeneracion() {
   if (d.motor === "comfyui") {
     const g = d.generacion || {};
     const ok = await confirmar(`¿Generar ${plural(n, "escena", "escenas")}?`,
-      `<p>En ComfyUI, en este ordenador: <b>gratis</b>. Tardará unos <b>${g.minutos} min</b>; deja ComfyUI abierto.</p><p class="peq">Por escena, ${plural(g.semillas, "candidata", "candidatas")} y el juez elige la mejor. Las que no pase ninguna van a la Redo list para que las mires.</p><p class="suave peq">Puedes pararlo cuando quieras. Lo que ya esté hecho se queda.</p>`,
+      `<p>En ComfyUI, ${dondeComfy(g.comfy_url)}. Tardará unos <b>${g.minutos} min</b>; ${enGrafica(g.comfy_url) ? "deja abierto el túnel" : "deja ComfyUI abierto"}.</p><p class="peq">Por escena, ${plural(g.semillas, "candidata", "candidatas")} y el juez elige la mejor. Las que no pase ninguna van a la Redo list para que las mires.</p><p class="suave peq">Puedes pararlo cuando quieras. Lo que ya esté hecho se queda.</p>`,
       "Sí, generar");
     if (!ok) return;
     try {
@@ -2227,7 +2230,7 @@ async function vistaAjustes() {
     <div class="tarjeta pila"><h2>ComfyUI (canales de ejercicios)</h2>
       <p class="peq suave" style="margin:0">Los canales de ejercicios se generan gratis en ComfyUI, en este ordenador. Tiene que estar abierto (Comfy Desktop) mientras se genera.</p>
       <div class="fila-flex"><label for="a-comfy" style="font-weight:500">Dirección</label><input id="a-comfy" value="${esc(d.comfy_url || "")}" style="width:240px" class="mono"><button id="a-comfy-probar">Comprobar</button><span id="a-comfy-res" class="peq"></span></div>
-      <p class="tenue peq" style="margin:0">Suele ser http://127.0.0.1:8188 (o el 8000). Se guarda con «Guardar ajustes».</p></div>
+      <p class="tenue peq" style="margin:0">Suele ser http://127.0.0.1:8188 (o el 8000); con la gráfica alquilada, http://127.0.0.1:8189 (el túnel). Se guarda con «Guardar ajustes».</p></div>
     <div class="tarjeta pila"><h2>Ajustar lo gastado con tu saldo de Google</h2>
       <p class="peq" style="margin:0">Google no cobra justo al cambio del BCE y además cobra cosas que el programa no ve (peticiones que fallaron, impuestos). Mira en AI Studio cuánto llevas gastado (lo que metiste menos lo que te queda) y escríbelo aquí: el programa calcula la proporción con lo que él ha contado y la usa en todos los precios, también en lo que costará cada episodio.</p>
       ${d.moneda.ajuste ? `<div class="aviso">Ajustado el ${esc(new Date(d.moneda.ajuste.fecha + "T12:00").toLocaleDateString("es-ES"))}: Google decía <b>${esc(String(d.moneda.ajuste.gastado).replace(".", ","))} ${esc(d.moneda.simbolo)}</b> y el programa había contado ${esc(String(d.moneda.ajuste.calculado_usd).replace(".", ","))} US$ de tarifa, así que <b>1 US$ de tarifa = ${esc(d.moneda.ajuste.factor.toLocaleString("es-ES", { maximumFractionDigits: 3 }))} ${esc(d.moneda.simbolo)}</b> en tu factura.</div>` : ""}
@@ -2261,7 +2264,7 @@ async function vistaAjustes() {
   };
   $("#a-comfy-probar").onclick = async () => {
     const res = $("#a-comfy-res"); res.textContent = "Comprobando…";
-    try { const r = await api("/api/comfy", {}); res.innerHTML = r.ok ? `<span style="color:var(--salvia-osc)"><b>✓</b> Responde${r.version ? ` (ComfyUI ${esc(r.version)})` : ""}. Si cambiaste la dirección, guarda los ajustes.</span>` : `<span style="color:var(--rojo)">${esc(r.error)}</span>`; }
+    try { const r = await api("/api/comfy", { url: $("#a-comfy").value.trim() }); res.innerHTML = r.ok ? `<span style="color:var(--salvia-osc)"><b>✓</b> Responde${r.version ? ` (ComfyUI ${esc(r.version)})` : ""}. Si cambiaste la dirección, guarda los ajustes.</span>` : `<span style="color:var(--rojo)">${esc(r.error)}</span>`; }
     catch (e) { res.innerHTML = `<span style="color:var(--rojo)">${esc(e.message)}</span>`; }
   };
   $("#a-probar").onclick = async () => {

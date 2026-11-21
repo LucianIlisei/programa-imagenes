@@ -155,6 +155,55 @@ class PruebaGraficaAlquilada(unittest.TestCase):
         ce.generar_escena_ejercicio(ep, cfg, ComfyGrande(rojo=""), "E09-001", aviso=lambda *_: None)
         self.assertEqual(ComfyGrande.liberadas, 0)
 
+    def test_lee_la_imagen_del_nodo_que_la_guarda(self):
+        """0.13.3: Qwen guarda en el nodo 14 (FLUX, en el 13). Antes se buscaba siempre en el 13 y fallaba con
+        «ComfyUI terminó sin guardar ninguna imagen» (qw02 en la gráfica alquilada, 21/11/2026)."""
+        from programa.comfy import ClienteComfy
+        for motor, nodo in (("qwen", "14"), ("flux", "13")):
+            c = ClienteComfy("http://127.0.0.1:1", dormir=lambda s: None)
+            encolados = []
+            c.encolar = lambda f: encolados.append(f) or "pid"
+            c.esperar = lambda pid, *a, **k: {"outputs": {nodo: {"images": [
+                {"filename": "x_00001_.png", "subfolder": "imagenes-lucian/qw02", "type": "output"}]}}}
+            c.descargar = lambda s: b"png"
+            hechas = c.generar_varias([dict(prompt="x", referencias=["a.png"], semilla=3, ancho=64, alto=64, prefijo="p",
+                                            pasos=8, motor=motor)])
+            self.assertEqual((hechas[0].salida.archivo, hechas[0].semilla, hechas[0].datos), ("x_00001_.png", 3, b"png"))
+            self.assertEqual(ClienteComfy._nodo_guardar(encolados[0]), nodo)
+
+    def test_comprobar_la_direccion_escrita(self):
+        """0.13.3: «Comprobar» prueba la dirección escrita en Ajustes, aunque no esté guardada."""
+        from programa.galeria import App
+        tmp, cfg = entorno_ej()
+        app = App(cfg, cliente=object(), aviso=lambda *_: None, dormir=lambda s: None, abrir_carpeta=lambda p: None,
+                  comfy=ComfyFalso())
+        self.assertTrue(app.comfy_vivo()["ok"])  # la guardada (aquí, el ComfyUI falso)
+        self.assertTrue(app.comfy_vivo(cfg.comfy_url)["ok"])
+        r = app.comfy_vivo("http://ejemplo.com:8188")
+        self.assertFalse(r["ok"])
+        self.assertIn("este ordenador", r["error"])
+        r = app.comfy_vivo("http://127.0.0.1:1/")  # nadie escucha en el 1: prueba esa, no la guardada
+        self.assertEqual((r["ok"], r["url"]), (False, "http://127.0.0.1:1"))
+
+    def test_cabecera_con_qwen(self):
+        """0.13.3: la cabecera del episodio dice el modelo del estilo, el flujo simple y su tiempo."""
+        from programa.galeria import App
+        tmp, cfg, ep = entorno_simple()
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        archivo.write_text(archivo.read_text(encoding="utf-8").replace("[generacion]", '[generacion]\nmodelo = "qwen"', 1),
+                           encoding="utf-8")
+        app = App(cfg, cliente=object(), aviso=lambda *_: None, dormir=lambda s: None, abrir_carpeta=lambda p: None,
+                  comfy=ComfyFalso())
+        d = app.estado_ep("ep09")
+        self.assertEqual(d["modelo"], "Qwen-Image-Edit-2511 en ComfyUI")
+        g = d["generacion"]
+        self.assertEqual((g["simple"], g["seg_imagen"], g["comfy_url"]), (True, 25, cfg.comfy_url))
+        self.assertEqual(ce.segundos_por_imagen(ce.cargar_estilo(RAIZ / "estilos" / "blue-gains-qwen-calidad")), 150)
+        self.assertEqual(ce.segundos_por_imagen(ce.cargar_estilo(RAIZ / "estilos" / "blue-gains")), 14)
+        archivo.write_text(archivo.read_text(encoding="utf-8").replace('modelo = "qwen"', 'modelo = "qwen"\nacelerador = false'),
+                           encoding="utf-8")
+        self.assertIn("calidad completa", app.estado_ep("ep09")["modelo"])
+
     def test_script_de_descarga(self):
         sys.path.insert(0, str(RAIZ / "herramientas" / "gpu_alquilada"))
         import bajar_modelos

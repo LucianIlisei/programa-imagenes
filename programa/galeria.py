@@ -143,13 +143,23 @@ class App:
                 self._comfy = ClienteComfy(self.cfg.comfy_url, dormir=self.dormir)
             return self._comfy
 
-    def comfy_vivo(self) -> dict:
+    def comfy_vivo(self, url: str | None = None) -> dict:
+        """Si ComfyUI contesta. Con `url` (Ajustes → Comprobar, 0.13.3) prueba la dirección escrita, aunque no esté
+        guardada todavía."""
+        url = str(url or "").strip().rstrip("/")
+        if url and url != self.cfg.comfy_url.rstrip("/"):
+            if not url.startswith(("http://127.0.0.1", "http://localhost", "http://[::1]")):
+                return {"ok": False, "url": url,
+                        "error": "La dirección de ComfyUI tiene que ser de este ordenador (http://127.0.0.1:…)."}
+            cliente = ClienteComfy(url, dormir=self.dormir)
+        else:
+            cliente, url = self.comfy(), self.cfg.comfy_url
         try:
-            d = self.comfy().vivo()
+            d = cliente.vivo()
             sistema = d.get("system", {}) if isinstance(d, dict) else {}
-            return {"ok": True, "version": sistema.get("comfyui_version", ""), "url": self.cfg.comfy_url}
+            return {"ok": True, "version": sistema.get("comfyui_version", ""), "url": url}
         except ErrorComfy as exc:
-            return {"ok": False, "error": str(exc), "url": self.cfg.comfy_url}
+            return {"ok": False, "error": str(exc), "url": url}
 
     def _exigir_comfy(self) -> None:
         estado = self.comfy_vivo()
@@ -473,7 +483,10 @@ class App:
             "en_espera": espera,
             "precio": 0, "precio_real": None, "coste_por_generar": 0, "coste_por_lotes": None,
             "lotes_google": [], "lotes_hechos": True,
-            "modelo": "FLUX.2 klein 4B en ComfyUI", "tamano": f"{estilo.ancho}×{estilo.alto}",
+            "modelo": canal_ejercicios.NOMBRE_MODELO.get(estilo.modelo, estilo.modelo).replace(" (ComfyUI)", "")
+            + (f" ({estilo.pasos} pasos, calidad completa)" if estilo.modelo == "qwen" and not estilo.acelerador else "")
+            + " en ComfyUI",
+            "tamano": f"{estilo.ancho}×{estilo.alto}",
             "lote": cola["lote"],
             "correcciones": estilo.correcciones,
             "fecha_guia": estilo.fecha,
@@ -481,7 +494,10 @@ class App:
             "comfy": self.comfy_vivo(),
             "generacion": {"semillas": estilo.semillas, "rondas": estilo.rondas, "dos_pasadas": estilo.dos_pasadas,
                            "pintado": estilo.pintado,
-                           "juez_visual": estilo.juez_visual, "con_rojo": con_rojo, "minutos": minutos},
+                           "juez_visual": estilo.juez_visual, "con_rojo": con_rojo, "minutos": minutos,
+                           "simple": estilo.simple, "pintar": estilo.pintar_musculo,
+                           "seg_imagen": canal_ejercicios.segundos_por_imagen(estilo),
+                           "comfy_url": self.cfg.comfy_url},
             "juez_acuerdo": canal_ejercicios.acuerdo(canal_ejercicios.veredictos(ep)),
         }
 
@@ -1253,7 +1269,7 @@ def crear_manejador(app: App):
         "/api/estudio/guardar-como": lambda d: app.estudio_guardar_como(d.get("grupo", ""), d.get("archivo", ""), d.get("destino", ""),
                                                                         d.get("episodio", "")),
         "/api/estudio/olvidar": lambda d: app.estudio_olvidar_error(d.get("clave", "")),
-        "/api/comfy": lambda d: app.comfy_vivo(),
+        "/api/comfy": lambda d: app.comfy_vivo(d.get("url")),
     }
     acciones_ep = {
         "generar": lambda n, d: app.generar_todo(n, d.get("ids")),
