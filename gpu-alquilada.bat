@@ -9,7 +9,7 @@ echo  la IP y el puerto. La clave SSH tiene que estar ya puesta en RunPod (mira 
 echo.
 set /p IP=IP del servidor:
 set /p PUERTO=Puerto SSH:
-set COMFY=8188
+set COMFY=18188
 set /p COMFY=Puerto de ComfyUI en el servidor [Intro = 8188]:
 set CARPETA=
 set /p CARPETA=Carpeta de modelos de ComfyUI en el servidor [Intro = la busca sola]:
