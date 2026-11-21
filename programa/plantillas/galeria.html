@@ -1698,7 +1698,7 @@ $(".visor-img").addEventListener("pointerdown", (ev) => {
   if (!zonaActiva() || ev.target !== imgZona()) return;
   ev.preventDefault();
   ZONA.ini = aImagen(ev); ZONA.caja = [...ZONA.ini, 0, 0];
-  ev.target.setPointerCapture(ev.pointerId);
+  try { ev.target.setPointerCapture(ev.pointerId); } catch {}
   pintarZona();
 });
 $(".visor-img").addEventListener("pointermove", (ev) => {
