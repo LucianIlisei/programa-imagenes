@@ -371,7 +371,7 @@ class App:
                 try:
                     e = canal_ejercicios.cargar_estilo(c)
                     salida.append({"id": PREFIJO_ESTILO_CANAL + c.name, "nombre": c.name, "canal": e.canal or c.name,
-                                   "modelo": e.modelo})
+                                   "modelo": e.modelo, "acelerador": e.acelerador})
                 except ErrorBloques:
                     continue
         return salida

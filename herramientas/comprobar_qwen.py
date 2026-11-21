@@ -1,5 +1,6 @@
 """Comprueba, sin generar nada, que el ComfyUI abierto puede usar Qwen-Image-Edit-2511 (0.13): que tiene todos los
 nodos del flujo (comfy.flujo_qwen), que cada nodo recibe lo que pide y que encuentra los archivos de los modelos.
+Desde la 0.13.1 mira también el juez (Qwen3-VL: sin él no se puede generar) y FLUX.2 klein (para comparar).
 
 Uso (con ComfyUI abierto): .venv\\Scripts\\python herramientas\\comprobar_qwen.py [http://127.0.0.1:8188]
 Sirve también para la gráfica alquilada: pásale su dirección de ComfyUI.
@@ -14,7 +15,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-from programa.comfy import MODELOS_QWEN, flujo_qwen  # noqa: E402
+from programa.comfy import MODELOS_IMAGEN, MODELOS_JUEZ, MODELOS_QWEN, flujo_imagen, flujo_juez, flujo_qwen  # noqa: E402
 
 
 def problemas(flujo: dict, info: dict) -> list[str]:
@@ -54,15 +55,26 @@ def main(argv: list[str]) -> int:
     except Exception as exc:  # noqa: BLE001
         print(f"No puedo hablar con ComfyUI en {url}: {exc}")
         return 1
-    flujo = flujo_qwen("prueba", ["personaje.png", "pose.png"], 1, 1344, 768, "imagenes-lucian/prueba")
-    fallos = problemas(flujo, info)
-    if fallos:
-        print("Qwen-Image-Edit NO está listo:")
-        for f in fallos:
-            print(" -", f)
-        return 1
-    print(f"Qwen-Image-Edit está listo en {url}: {len(flujo)} nodos bien y los archivos {', '.join(MODELOS_QWEN[k] for k in ('unet', 'clip', 'vae', 'lora'))}.")
-    return 0
+    flujos = [  # (nombre, flujo, archivos, ¿hace falta?)
+        ("Qwen-Image-Edit", flujo_qwen("prueba", ["personaje.png", "pose.png"], 1, 1344, 768, "imagenes-lucian/prueba"),
+         [MODELOS_QWEN[k] for k in ("unet", "clip", "vae", "lora")], True),
+        ("El juez (Qwen3-VL)", flujo_juez("imagen.png", "¿qué ves?"), [MODELOS_JUEZ["clip"]], True),
+        ("FLUX.2 klein (para comparar)", flujo_imagen("prueba", ["personaje.png"], 1, 1344, 768, "imagenes-lucian/prueba"),
+         [MODELOS_IMAGEN[k] for k in ("unet", "clip", "vae")], False),
+    ]
+    mal = False
+    for nombre, flujo, archivos, necesario in flujos:
+        fallos = problemas(flujo, info)
+        if fallos:
+            mal = mal or necesario
+            print(f"{nombre}: NO está listo{'' if necesario else ' (no hace falta para generar con Qwen)'}:")
+            for f in fallos:
+                print("   -", f)
+        else:
+            print(f"{nombre}: listo ({len(flujo)} nodos bien; {', '.join(archivos)}).")
+    print()
+    print("Falta algo: mira lo de arriba." if mal else f"Todo listo para generar con Qwen en {url}.")
+    return 1 if mal else 0
 
 
 if __name__ == "__main__":

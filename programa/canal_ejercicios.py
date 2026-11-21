@@ -201,6 +201,9 @@ class Estilo:
     # modelo = "qwen" (0.13): Qwen-Image-Edit-2511 en vez de FLUX.2 klein 4B para dibujar, corregir y arreglar zonas
     # (comfy.flujo_qwen); 8 pasos si no se dice otra cosa. El juez sigue siendo el mismo.
     modelo: str = "flux"
+    # acelerador = false (0.13.1, solo con Qwen): sin el acelerador Lightning, la calidad completa de la plantilla
+    # (40 pasos y cfg 4 si no se dice otra cosa). Para la gráfica alquilada: mucho más lento.
+    acelerador: bool = True
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -242,7 +245,8 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         plantilla_pintar=" ".join(str(pl["pintar"]).split()),
         plantilla_rojo_una_pasada=" ".join(str(pl["rojo_una_pasada"]).split()),
         ancho=int(gen.get("ancho", 1344)), alto=int(gen.get("alto", 768)),
-        pasos=int(gen.get("pasos", 8 if _modelo_de(gen) == "qwen" else 4)), modelo=_modelo_de(gen),
+        pasos=int(gen.get("pasos", (8 if gen.get("acelerador", True) else 40) if _modelo_de(gen) == "qwen" else 4)),
+        modelo=_modelo_de(gen), acelerador=bool(gen.get("acelerador", True)),
         dos_pasadas=bool(gen.get("dos_pasadas", True)),
         pintado="flux" if str(gen.get("pintado", "puntos")).strip().lower() == "flux" else "puntos",
         semillas=max(1, min(12, int(gen.get("semillas", 4)))),
@@ -1064,13 +1068,15 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             ss = semillas(fila.id, ronda, estilo.semillas, tanda)
             aviso(f"  {fila.id}: ronda {ronda}, {len(ss)} semillas")
             pedidos = [dict(prompt=prompts["pose"], referencias=refs, semilla=s, ancho=estilo.ancho, alto=estilo.alto,
-                            prefijo=f"{sub}/{fila.id}_r{ronda}_s{s}_pose", pasos=estilo.pasos, motor=estilo.modelo)
-                       for s in ss]
+                            prefijo=f"{sub}/{fila.id}_r{ronda}_s{s}_pose", pasos=estilo.pasos, motor=estilo.modelo,
+                            acelerador=estilo.acelerador) for s in ss]
+            # con Qwen y poca RAM (el portátil), se vacía la memoria antes y después del juez; con mucha, no
+            vaciar = estilo.modelo == "qwen" and hasattr(comfy, "liberar") and getattr(comfy, "memoria_justa", lambda: True)()
 
             def hacer(pedidos_: list[dict]) -> list[dict]:
                 """Dibuja, pinta o mide y juzga esas candidatas."""
                 poses = comfy.generar_varias(pedidos_)
-                if estilo.modelo == "qwen" and hasattr(comfy, "liberar"):
+                if vaciar:
                     comfy.liberar()  # Qwen ocupa casi toda la RAM: fuera antes de cargar el juez (ComfyUI se cerraba)
                 cands = []
                 for h in poses:
@@ -1094,7 +1100,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                         escribir_seguro(cand_dir / nombre, h.datos)
                         c["hecha"], c["archivo"] = h, nombre
                 juzgar(comfy, estilo, esc, cands, calib)
-                if estilo.modelo == "qwen" and hasattr(comfy, "liberar"):
+                if vaciar:
                     comfy.liberar()  # y el juez fuera antes de volver a cargar Qwen
                 return cands
 
@@ -1222,7 +1228,7 @@ def corregir_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, in
         semilla = int(meta_base.get("semilla") or semillas(fila.id, 9, 1)[0])
         hecha = comfy.generar_varias([dict(prompt=texto, referencias=[ref], semilla=semilla, ancho=estilo.ancho,
                                            alto=estilo.alto, prefijo=f"imagenes-lucian/{ep.nombre}/{fila.id}_correccion",
-                                           pasos=estilo.pasos, motor=estilo.modelo)])[0]
+                                           pasos=estilo.pasos, motor=estilo.modelo, acelerador=estilo.acelerador)])[0]
     stem = siguiente_correccion(ep.imagenes, base)
     ruta = _guardar_version(ep, cfg, fila, estilo, hecha, {
         "tipo": "correccion", "instruccion": instruccion.strip(), "prompt": texto, "basada_en": base.name,
@@ -1337,7 +1343,8 @@ def arreglar_zona(ep, cfg: Config, comfy: ClienteComfy, id_: str, instruccion: s
             refs.append(_subir(comfy, ruta_ref, sub))
         aviso(f"  {fila.id}: arreglo la zona {w}×{h} px en ({x}, {y})")
         hecha = comfy.generar_varias([dict(prompt=texto, referencias=refs, semilla=semilla, ancho=tw, alto=th,
-                                           prefijo=f"{sub}/{fila.id}_zona", pasos=estilo.pasos, motor=estilo.modelo)])[0]
+                                           prefijo=f"{sub}/{fila.id}_zona", pasos=estilo.pasos, motor=estilo.modelo,
+                                           acelerador=estilo.acelerador)])[0]
     with Image.open(io.BytesIO(hecha.datos)) as rehecho:
         out = pegar_zona(im, rehecho, recorte, (x, y, w, h))
     buf = io.BytesIO()

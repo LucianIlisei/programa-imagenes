@@ -177,10 +177,11 @@ def flujo_qwen(prompt: str, referencias: list[str], semilla: int, ancho: int, al
 
 
 def flujo_de(p: dict) -> dict:
-    """El flujo de un pedido: Qwen-Image-Edit si p["motor"] == "qwen"; si no, FLUX.2 klein (el de siempre)."""
+    """El flujo de un pedido: Qwen-Image-Edit si p["motor"] == "qwen" (sin el acelerador si p["acelerador"] es
+    False: la calidad completa de la plantilla); si no, FLUX.2 klein (el de siempre)."""
     if p.get("motor") == "qwen":
         return flujo_qwen(p["prompt"], p["referencias"], p["semilla"], p["ancho"], p["alto"], p["prefijo"],
-                          p.get("pasos", PASOS_QWEN))
+                          p.get("pasos", PASOS_QWEN), modelos=None if p.get("acelerador", True) else {"lora": ""})
     return flujo_imagen(p["prompt"], p["referencias"], p["semilla"], p["ancho"], p["alto"], p["prefijo"],
                         p.get("pasos", 4))
 
@@ -286,6 +287,7 @@ class ClienteComfy:
         self.dormir = dormir
         self.sondeo_s = sondeo_s
         self._subidas: dict[tuple[str, str], str] = {}  # (subcarpeta, nombre) → nombre en ComfyUI
+        self._ram_total: int | None = None  # la RAM del ordenador de ComfyUI (memoria_justa)
 
     # -- HTTP --------------------------------------------------------------
     def _http(self, metodo: str, ruta: str, datos: bytes | None = None, tipo: str | None = None, tiempo_s: float = 30) -> bytes:
@@ -321,6 +323,18 @@ class ClienteComfy:
     def parar(self) -> None:
         self._json("POST", "/queue", {"clear": True})
         self._http("POST", "/interrupt", b"", "application/json")
+
+    def memoria_justa(self) -> bool:
+        """¿Tiene el ordenador de ComfyUI menos de 64 GB de RAM? Entonces, con Qwen, hay que vaciar la memoria al
+        cambiar de modelo (en el portátil del creador, con 34 GB, ComfyUI se cerraba). En una gráfica alquilada con
+        mucha RAM no hace falta, y vaciarla obligaba a volver a cargar 30 GB en cada escena."""
+        if self._ram_total is None:
+            try:
+                self._ram_total = int((self._json("GET", "/system_stats", tiempo_s=20).get("system") or {})
+                                      .get("ram_total") or 0)
+            except (ErrorComfy, ValueError, TypeError):
+                self._ram_total = 0
+        return not self._ram_total or self._ram_total < 64 * 10 ** 9
 
     def liberar(self) -> None:
         try:

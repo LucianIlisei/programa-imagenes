@@ -112,5 +112,63 @@ class PruebaEstiloQwen(unittest.TestCase):
         self.assertEqual((modelos["blue-gains"], modelos["blue-gains-qwen"]), ("flux", "qwen"))
 
 
+class PruebaGraficaAlquilada(unittest.TestCase):
+    """0.13.1: calidad completa, vaciar la memoria solo con poca RAM y el script de descarga de la gráfica."""
+
+    def test_calidad_completa(self):
+        p = dict(prompt="x", referencias=["a.png"], semilla=1, ancho=64, alto=64, prefijo="p", motor="qwen", pasos=40,
+                 acelerador=False)
+        t = tipos(flujo_de(p))
+        self.assertNotIn("LoraLoaderModelOnly", t)
+        self.assertEqual((t["KSampler"]["inputs"]["steps"], t["KSampler"]["inputs"]["cfg"]), (40, 4.0))
+        self.assertIn("LoraLoaderModelOnly", tipos(flujo_de({**p, "acelerador": True, "pasos": 8})))
+        e = ce.cargar_estilo(RAIZ / "estilos" / "blue-gains-qwen-calidad")
+        self.assertEqual((e.modelo, e.acelerador, e.pasos), ("qwen", False, 40))
+
+    def test_memoria_justa(self):
+        from programa.comfy import ClienteComfy, ErrorComfy
+        for ram, justa in ((34 * 10 ** 9, True), (128 * 10 ** 9, False), (None, True)):
+            c = ClienteComfy("http://127.0.0.1:1")
+
+            def falso(metodo, ruta, *a, ram=ram, **k):
+                if ram is None:
+                    raise ErrorComfy("no contesta")
+                return {"system": {"ram_total": ram}}
+
+            c._json = falso
+            self.assertEqual(c.memoria_justa(), justa)
+        tmp, cfg, ep = entorno_simple()
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        archivo.write_text(archivo.read_text(encoding="utf-8").replace("[generacion]", '[generacion]\nmodelo = "qwen"', 1),
+                           encoding="utf-8")
+
+        class ComfyGrande(ComfyFalso):
+            liberadas = 0
+
+            def liberar(self):
+                ComfyGrande.liberadas += 1
+
+            def memoria_justa(self):
+                return False  # una gráfica alquilada con mucha RAM: no se vacía
+
+        ce.generar_escena_ejercicio(ep, cfg, ComfyGrande(rojo=""), "E09-001", aviso=lambda *_: None)
+        self.assertEqual(ComfyGrande.liberadas, 0)
+
+    def test_script_de_descarga(self):
+        sys.path.insert(0, str(RAIZ / "herramientas" / "gpu_alquilada"))
+        import bajar_modelos
+        from programa.comfy import MODELOS_IMAGEN, MODELOS_JUEZ
+        todos = bajar_modelos.QWEN + bajar_modelos.JUEZ + bajar_modelos.FLUX
+        for carpeta, nombre, url, sha, gb in todos:
+            self.assertIn(carpeta, ("diffusion_models", "text_encoders", "vae", "loras"))
+            self.assertEqual(len(sha), 64)
+            self.assertTrue(url.startswith("https://huggingface.co/") and url.endswith(nombre))
+        nombres = {a[1] for a in todos}
+        usados = {MODELOS_QWEN[k] for k in ("unet", "clip", "vae", "lora")} | {MODELOS_JUEZ["clip"]} | \
+            {MODELOS_IMAGEN[k] for k in ("unet", "clip", "vae")}
+        self.assertEqual(nombres, usados)  # baja justo lo que usa el programa
+        self.assertEqual(bajar_modelos.carpeta_de_modelos("/tmp/x"), Path("/tmp/x"))
+
+
 if __name__ == "__main__":
     unittest.main()

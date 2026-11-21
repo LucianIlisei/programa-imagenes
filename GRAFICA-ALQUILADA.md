@@ -1,0 +1,44 @@
+# Probar Qwen-Image-Edit en una gráfica alquilada (3 horas)
+
+El programa se queda en tu portátil; en la gráfica alquilada solo va ComfyUI. Tu portátil se conecta a ella por un **túnel SSH**: para el programa es como si ComfyUI estuviera en tu ordenador (`http://127.0.0.1:8189`) y no queda abierto a internet.
+
+## Antes de alquilar (gratis, una sola vez)
+
+1. **Crea tu clave SSH** (tu llave para entrar en la gráfica). En una ventana de PowerShell:
+   ```
+   ssh-keygen -t ed25519
+   ```
+   Pulsa Intro en todo (o pon una contraseña si quieres). Se crea `C:\Users\lucia\.ssh\id_ed25519.pub`.
+2. Abre ese archivo `.pub` con el Bloc de notas, copia la línea entera y pégala en **RunPod → Settings → SSH Public Keys** (en Vast.ai: **Account → SSH Keys**). La clave privada (`id_ed25519`, sin `.pub`) no se la des a nadie.
+
+## Alquilar
+
+- **RunPod → Pods → Deploy**, plantilla de **ComfyUI** (la oficial o «ComfyUI» de la comunidad, con ComfyUI reciente).
+- Gráfica: **L40S de 48 GB** (unos 0,8 $/hora): Qwen y el juez caben a la vez. Una RTX 4090 de 24 GB también sirve, algo más justa.
+- Disco del pod: **al menos 80 GB** (los modelos ocupan unos 52 GB).
+- Cuando arranque, en **Connect** copia los datos de **«SSH over exposed TCP»**: la IP y el puerto (por ejemplo `ssh root@213.x.x.x -p 22045`).
+
+## Conectar (doble clic)
+
+1. Doble clic en **`gpu-alquilada.bat`** (en la carpeta del programa). Te pide la IP y el puerto de SSH; el de ComfyUI suele ser 8188 (Intro).
+2. Copia el script a la gráfica y **descarga allí los modelos** (Qwen, su acelerador, el juez y FLUX para comparar), comprobando que llegan bien. Si se corta, vuelve a abrirlo: sigue por donde iba.
+3. Deja **abierto el túnel**: esa ventana tiene que quedarse abierta mientras generas.
+4. En la web: **Ajustes → ComfyUI** → en «Dirección» pon `http://127.0.0.1:8189`, pulsa **Comprobar** (tiene que decir que responde) y guarda los ajustes. En el episodio ya no saldrá «ComfyUI no responde».
+5. Para comprobar que está todo (sin generar), en otra ventana: `.venv\Scripts\python herramientas\comprobar_qwen.py http://127.0.0.1:8189` (o pídeselo a Claude).
+
+## Las 3 horas
+
+| Tiempo | Qué | Cómo |
+|---|---|---|
+| 0:00–0:20 | Alquilar, conectar y comprobar | lo de arriba |
+| 0:20–1:00 | Las 4 que más fallaban | **qw02** ya está creado: pulsa **Generar**. Después, **Añadir episodio** con `csv-de-prueba\escenas-qwen02.csv` y el estilo **«con Qwen-Image-Edit (calidad completa)»** (40 pasos, más lento) y compara |
+| 1:00–2:00 | Las mismas 10 de bg09 | **Añadir episodio** con `csv-de-prueba\escenas-comparar-bg09.csv` y el estilo **«con Qwen-Image-Edit»**; compara con bg09 (FLUX) |
+| 2:00–3:00 | Retocar y decidir | **Arreglar una zona** (también con Qwen), regenerar las que fallen y decidir si vale la pena para el vídeo |
+
+Los estilos de Qwen hacen **2 candidatas** por escena (qw02, 1).
+
+## Al terminar
+
+1. En la web, **Ajustes → ComfyUI** → vuelve a poner `http://127.0.0.1:8188` (el de tu portátil).
+2. Cierra la ventana del túnel.
+3. **Apaga (Stop) o borra (Terminate) el pod en RunPod.** Si no, se sigue pagando, también el disco.
