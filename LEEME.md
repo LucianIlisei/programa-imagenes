@@ -133,6 +133,14 @@ Para añadir un ejercicio o corregir uno, cambia `catalogo-ejercicios.csv` (se a
 
 **Arreglar una zona (0.12):** en el visor de una imagen, pestaña **Arreglar una zona**. Arrastra sobre la imagen para marcar el recuadro que está mal (una mano, una pesa, un pie), escribe qué cambiar (mejor en inglés) y, si quieres, añade una imagen de referencia de cómo tiene que quedar. Solo cambia lo de dentro del recuadro: el resto de la imagen queda igual, píxel a píxel. Sale una versión nueva (la anterior se queda en el historial) y la escena va a la Redo list. Tarda unos segundos.
 
+**Probar Qwen-Image-Edit (0.13):** es un modelo más grande que FLUX, mejor para mantener el personaje. Ya está descargado en tu ComfyUI y configurado; no se ha generado nada. Para probarlo:
+1. Abre ComfyUI y la web.
+2. **Añadir episodio** con `csv-de-prueba\escenas-qwen01.csv` (5 escenas que salían mal con FLUX), y en «Estilo» elige **Canal de ejercicios: Blue Gains, con Qwen-Image-Edit**.
+3. Pulsa **Generar**. Hace 2 candidatas por escena. En el portátil tarda bastante más que FLUX (el modelo no cabe en la tarjeta y ComfyUI usa la RAM): mira cuánto tarda la primera antes de esperar a las demás.
+4. Compara en la pestaña **Juez** y en Revisión.
+
+Para usarlo en una gráfica alquilada: copia allí los 4 archivos (`qwen_image_edit_2511_fp8mixed.safetensors`, `qwen_2.5_vl_7b_fp8_scaled.safetensors`, `qwen_image_vae.safetensors` y `Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors`, en las carpetas de modelos de su ComfyUI), pon su dirección en **Ajustes → ComfyUI** y, antes de generar, comprueba que está todo con `.venv\Scripts\python herramientas\comprobar_qwen.py <dirección de su ComfyUI>`.
+
 **Siempre el mismo hombre (0.11.3):** de la ilustración solo se copia la pose. Al principio, si era de una mujer, el modelo copiaba también su cuerpo (el good morning de bg08). Ahora el estilo dice `sexo = "hombre"`, el prompt pide el cuerpo de tu personaje (y, si la ilustración es de una mujer, que no copie su cuerpo), y el juez mira si el cuerpo es de hombre: si no, esa candidata no vale. En el catálogo, `sf_persona` dice quién sale en cada ilustración y `frase` añade una frase propia al prompt de un ejercicio (por ejemplo, que la barra de dominadas va sujeta por dos postes).
 
 Cinco ilustraciones no se pueden partir bien y no se usan: fondos en banco, pullover con mancuerna, burpees, crunch oblicuo y frog pump en Smith.

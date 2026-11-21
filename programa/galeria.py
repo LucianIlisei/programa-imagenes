@@ -370,7 +370,8 @@ class App:
             for c in sorted(p for p in raiz.iterdir() if p.is_dir() and canal_ejercicios.es_de_ejercicios(p)):
                 try:
                     e = canal_ejercicios.cargar_estilo(c)
-                    salida.append({"id": PREFIJO_ESTILO_CANAL + c.name, "nombre": c.name, "canal": e.canal or c.name})
+                    salida.append({"id": PREFIJO_ESTILO_CANAL + c.name, "nombre": c.name, "canal": e.canal or c.name,
+                                   "modelo": e.modelo})
                 except ErrorBloques:
                     continue
         return salida
@@ -544,7 +545,8 @@ class App:
                 "escenas": n,
                 "en_espera": len(espera),
                 "coste_estimado_usd": 0 if ep.es_ejercicios else (_redondear(precio * (n + len(espera))) if precio else None),
-                "modelo": "FLUX.2 klein 4B (ComfyUI)" if ep.es_ejercicios else self.cfg.modelo,
+                "modelo": canal_ejercicios.NOMBRE_MODELO[canal_ejercicios.cargar_estilo(ep.carpeta).modelo]
+                if ep.es_ejercicios else self.cfg.modelo,
                 "tamano": "1344x768" if ep.es_ejercicios else self.cfg.tamano,
             }
             if ep.es_ejercicios:

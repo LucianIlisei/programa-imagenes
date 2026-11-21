@@ -117,6 +117,74 @@ def flujo_imagen(prompt: str, referencias: list[str], semilla: int, ancho: int, 
     return f
 
 
+# Qwen-Image-Edit-2511 (0.13, Apache 2.0; el creador quiere probarlo antes de alquilar una gráfica): la plantilla
+# oficial de ComfyUI (image_qwen_image_edit_2511) con el acelerador Lightning de 8 pasos (cfg 1, euler, simple),
+# ModelSamplingAuraFlow 3.1 y CFGNorm 1. Las referencias entran por TextEncodeQwenImageEditPlus («image 1», «image 2»,
+# hasta 3) y por FluxKontextMultiReferenceLatentMethod «index_timestep_zero», en el positivo y en el negativo (vacío).
+# Pesa mucho más que FLUX klein (20,5 GB + 9,4 GB): con 8 GB de VRAM, ComfyUI pasa parte a la RAM y tarda más.
+MODELOS_QWEN = {
+    "unet": "qwen_image_edit_2511_fp8mixed.safetensors",
+    "clip": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "clip_tipo": "qwen_image",
+    "vae": "qwen_image_vae.safetensors",
+    "lora": "Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors",
+}
+PASOS_QWEN = 8
+SHIFT_QWEN = 3.1
+
+
+def flujo_qwen(prompt: str, referencias: list[str], semilla: int, ancho: int, alto: int, prefijo: str,
+               pasos: int = PASOS_QWEN, modelos: dict | None = None, cfg: float | None = None) -> dict:
+    """Qwen-Image-Edit-2511: la imagen de ancho × alto con el prompt y hasta 3 referencias («image 1»…). Con el
+    acelerador (lora), cfg 1; sin él (lora vacío), los 40 pasos y cfg 4 de la plantilla sin acelerar."""
+    m = {**MODELOS_QWEN, **(modelos or {})}
+    con_lora = bool(m.get("lora"))
+    cfg = float(cfg if cfg is not None else (1.0 if con_lora else 4.0))
+    f = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": m["unet"], "weight_dtype": "default"}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": m["clip"], "type": m["clip_tipo"]}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": m["vae"]}},
+    }
+    modelo = ["1", 0]
+    if con_lora:
+        f["4"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": modelo, "lora_name": m["lora"],
+                                                                 "strength_model": 1.0}}
+        modelo = ["4", 0]
+    f["5"] = {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": modelo, "shift": SHIFT_QWEN}}
+    f["6"] = {"class_type": "CFGNorm", "inputs": {"model": ["5", 0], "strength": 1.0}}
+    imagenes = {}
+    for i, ref in enumerate(referencias[:3]):
+        b = 20 + 10 * i
+        f[str(b)] = {"class_type": "LoadImage", "inputs": {"image": ref}}
+        f[str(b + 1)] = {"class_type": "ImageScaleToTotalPixels", "inputs": {
+            "image": [str(b), 0], "upscale_method": "lanczos", "megapixels": 1.0, "resolution_steps": 1}}
+        imagenes[f"image{i + 1}"] = [str(b + 1), 0]
+    f["7"] = {"class_type": "TextEncodeQwenImageEditPlus", "inputs": {"clip": ["2", 0], "prompt": prompt,
+                                                                       "vae": ["3", 0], **imagenes}}
+    f["8"] = {"class_type": "TextEncodeQwenImageEditPlus", "inputs": {"clip": ["2", 0], "prompt": "",
+                                                                       "vae": ["3", 0], **imagenes}}
+    f["9"] = {"class_type": "FluxKontextMultiReferenceLatentMethod", "inputs": {
+        "conditioning": ["7", 0], "reference_latents_method": "index_timestep_zero"}}
+    f["10"] = {"class_type": "FluxKontextMultiReferenceLatentMethod", "inputs": {
+        "conditioning": ["8", 0], "reference_latents_method": "index_timestep_zero"}}
+    f["11"] = {"class_type": "EmptySD3LatentImage", "inputs": {"width": int(ancho), "height": int(alto), "batch_size": 1}}
+    f["12"] = {"class_type": "KSampler", "inputs": {
+        "model": ["6", 0], "seed": int(semilla), "steps": int(pasos), "cfg": cfg, "sampler_name": "euler",
+        "scheduler": "simple", "positive": ["9", 0], "negative": ["10", 0], "latent_image": ["11", 0], "denoise": 1.0}}
+    f["13"] = {"class_type": "VAEDecode", "inputs": {"samples": ["12", 0], "vae": ["3", 0]}}
+    f["14"] = {"class_type": "SaveImage", "inputs": {"images": ["13", 0], "filename_prefix": prefijo}}
+    return f
+
+
+def flujo_de(p: dict) -> dict:
+    """El flujo de un pedido: Qwen-Image-Edit si p["motor"] == "qwen"; si no, FLUX.2 klein (el de siempre)."""
+    if p.get("motor") == "qwen":
+        return flujo_qwen(p["prompt"], p["referencias"], p["semilla"], p["ancho"], p["alto"], p["prefijo"],
+                          p.get("pasos", PASOS_QWEN))
+    return flujo_imagen(p["prompt"], p["referencias"], p["semilla"], p["ancho"], p["alto"], p["prefijo"],
+                        p.get("pasos", 4))
+
+
 def flujo_mano(imagen: str, caja: tuple[int, int, int] | None, referencia: str, prompt: str, semilla: int,
                prefijo: str, lado_px: int = 768, pasos: int = 4, referencia_primero: bool = False,
                modelos: dict | None = None) -> dict:
@@ -312,12 +380,10 @@ class ClienteComfy:
 
     def generar_varias(self, pedidos: list[dict]) -> list[Hecha]:
         """Encola todas y espera a todas (ComfyUI las hace seguidas, sin cambiar de modelo).
-        Cada pedido: prompt, referencias, semilla, ancho, alto, prefijo (y pasos)."""
+        Cada pedido: prompt, referencias, semilla, ancho, alto, prefijo (y pasos, y motor: «qwen» o FLUX)."""
         enviados = []
         for p in pedidos:
-            flujo = flujo_imagen(p["prompt"], p["referencias"], p["semilla"], p["ancho"], p["alto"], p["prefijo"],
-                                 p.get("pasos", 4))
-            enviados.append((p, self.encolar(flujo), time.monotonic()))
+            enviados.append((p, self.encolar(flujo_de(p)), time.monotonic()))
         hechas = []
         for p, pid, t0 in enviados:
             e = self.esperar(pid)
