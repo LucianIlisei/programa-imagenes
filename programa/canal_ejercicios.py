@@ -47,7 +47,7 @@ from .config import Config
 from .ejercicios import BaseEjercicios, ErrorEjercicios
 from .escenas import Fila
 from .gemini import Resultado
-from . import manos, pintar
+from . import catalogo, manos, pintar
 from .juez import pixeles, visual
 from .prompts import ErrorBloques
 
@@ -337,20 +337,29 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
     equipo = ""  # lo que dice Free Exercise DB: «body only» = manos vacías
     if ejercicio:
         base = base or base_de(cfg)
+        del_catalogo = catalogo.entrada(cfg.raiz, ejercicio)  # 0.11: el nombre único del ejercicio
         cache = base.carpeta / "fotos" / f"{ejercicio}_{fase}.jpg"
         if bajar:
-            foto = base.foto(ejercicio, fase)
+            try:
+                foto = base.foto(ejercicio, fase)
+            except ErrorEjercicios as exc:
+                if del_catalogo is None:  # un ejercicio propio del catálogo no tiene foto: no es un fallo
+                    avisos.append(str(exc))
         elif cache.is_file():
             foto = cache
         if base.hay_lista():
             try:
                 datos = base.ejercicio(ejercicio)
-                if datos is None:
-                    avisos.append(f"el ejercicio «{ejercicio}» no está en Free Exercise DB")
-                else:
+                if datos is None and del_catalogo is None:
+                    avisos.append(f"el ejercicio «{ejercicio}» no está en el catálogo ni en Free Exercise DB")
+                elif datos is not None:
                     equipo = str(datos.get("equipment") or "").strip().lower()
             except ErrorEjercicios as exc:
                 avisos.append(str(exc))
+        if del_catalogo is not None and del_catalogo.material:
+            # el del catálogo manda: Free Exercise DB dice «body only» en las dominadas o las flexiones inclinadas, y el
+            # prompt pediría «no gym equipment of any kind»
+            equipo = del_catalogo.material
     elif fila.modo == "ejercicio":
         avisos.append("modo ejercicio sin columna ejercicio: la pose sale solo del texto")
     musculo, zona = None, ""
@@ -406,12 +415,25 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
            if ejercicio and forzar != "foto" and col is None else None)
     if col is None and not bib and ejercicio and forzar != "foto":
         col = referencia_de_coleccion(cfg, estilo, ejercicio, fase, vista, base, equipo, fila.escena_en)
+        if (col is not None and col.modo == "exacta" and not _limpia(cfg, col, ejercicio, fase, vista)
+                and referencia_simplyfitness(cfg, ejercicio, fase)):
+            col = None  # 0.11: una de la colección con rojo o a medio movimiento, no: antes, la ilustración
         if col is None or col.modo != "exacta":
             # 0.10.11: una ilustración del ejercicio en referencias/<canal>/ va antes que una del canal de otra vista,
             # fase o ejercicio
             externa = referencia_externa(cfg, estilo, ejercicio, fase, vista)
             if externa:
                 col = RefColeccion(externa, "externa", ejercicio)
+            else:
+                # 0.11: si no, la posición que toca de la ilustración de Simply Fitness del ejercicio (catálogo)
+                sf = referencia_simplyfitness(cfg, ejercicio, fase)
+                if sf:
+                    col = RefColeccion(sf, "simplyfitness", ejercicio)
+                    sf_vista = catalogo.entrada(cfg.raiz, ejercicio).sf_vista
+                    if sf_vista and sf_vista != vista:
+                        avisos.append(f"la ilustración de Simply Fitness es {_VISTA_ES.get(sf_vista, sf_vista)} y la "
+                                      f"escena pide {_VISTA_ES.get(vista, vista)}: FLUX suele copiar la vista de la "
+                                      f"ilustración")
     return Escena(fila, vista, ejercicio, fase, musculo, zona, posicion, checks, ref, foto, avisos, bib, equipo,
                   col.ruta if col else None, col.modo if col else "", col.ejercicio if col else "",
                   col.mismo_material if col else True)
@@ -465,7 +487,7 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
         plantilla = estilo.plantilla_coleccion_suelta
     elif modo == "parecida":
         plantilla = estilo.plantilla_coleccion_parecida
-    elif modo == "externa":
+    elif modo in ("externa", "simplyfitness"):
         plantilla = estilo.plantilla_ejercicio  # como la foto: copiar la pose, no a la persona, su ropa ni su dibujo
     else:
         plantilla = estilo.plantilla_ejercicio if esc.ejercicio else estilo.plantilla_personaje
@@ -1258,7 +1280,8 @@ def plan_ejercicios(ep, cfg: Config) -> list[dict]:
                 [f"{esc.coleccion.name} (colección del canal"
                  + {"exacta": "", "suelta": ": otra vista o fase; la pose, del texto",
                     "parecida": f": {esc.coleccion_de}, un ejercicio parecido; solo el personaje y el dibujo",
-                    "externa": ": referencia externa, solo la pose"}.get(
+                    "externa": ": referencia externa, solo la pose",
+                    "simplyfitness": ": ilustración de Simply Fitness, solo la pose"}.get(
                      esc.coleccion_modo, "") + ")"] if esc.coleccion else
                 [f"{esc.ejercicio}_{esc.fase}.jpg (Free Exercise DB)"] if esc.ejercicio else [])
             d["bloques"] = [f"vista: {esc.vista}"] + ([f"pose: {esc.ejercicio} ({'final' if esc.fase else 'inicio'})"
@@ -1539,6 +1562,138 @@ def referencia_externa(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, v
     return None
 
 
+_VISTA_ES = {"frontal": "de frente", "lateral": "de lado", "espalda": "de espaldas", "tres_cuartos": "de tres cuartos"}
+
+
+def _limpia(cfg: Config, col: RefColeccion, ejercicio: str, fase: int, vista: str) -> bool:
+    """Si una imagen de la colección muestra el ejercicio como lo pide la escena: la misma vista, la misma fase (en
+    los estáticos, cualquiera) y sin rojo (lo que pide el banco de imágenes)."""
+    d = datos_de_coleccion(col.ruta.name, col.ejercicio)
+    entrada = catalogo.entrada(cfg.raiz, ejercicio)
+    fase_bien = d["fase"] == FASES_COLECCION.get(int(fase), "") or bool(entrada and entrada.estatico)
+    return not d["rojo"] and not d["tecnica_mal"] and d["vista"] == vista and fase_bien
+
+
+def referencia_simplyfitness(cfg: Config, ejercicio: str, fase: int) -> Path | None:
+    """La posición que toca (0.11) de la ilustración de Simply Fitness del ejercicio, según el catálogo: recortada,
+    sin rojo y sobre blanco (catalogo.posicion_sf). None si no hay."""
+    try:
+        return catalogo.posicion_sf(cfg.raiz, ejercicio, fase)
+    except (OSError, ValueError):
+        return None
+
+
+# --------------------------------------------------------------------------
+# El banco de imágenes del canal (0.11)
+# --------------------------------------------------------------------------
+# El creador, 21/11/2026: al añadir un episodio, cada escena dice en el CSV qué hay que mostrar (ejercicio, vista y
+# fase); si el banco de imágenes del canal ya tiene una que lo muestra, se usa esa, sin generar. Si no, se genera con
+# la ilustración de Simply Fitness del ejercicio como «image 2». El banco: la biblioteca de poses (las aprobadas) y la
+# colección del canal (las carpetas del ejercicio según el catálogo), solo de la misma vista y la misma fase (en los
+# ejercicios estáticos, cualquier fase), sin rojo y sin «técnica mal».
+def _vista_de(fila: Fila) -> str:
+    vista = (fila.vista or "frontal").strip().lower().replace(" ", "_").replace("-", "_")
+    return vista if vista in VISTAS else "frontal"
+
+
+def _fase_de(fila: Fila) -> int:
+    try:
+        return int(str(fila.fase or "1").strip() or 1)
+    except ValueError:
+        return 1
+
+
+def imagenes_del_banco(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, vista: str,
+                       texto: str = "") -> list[tuple[str, Path]]:
+    """Las imágenes del banco que ya muestran el ejercicio en esa vista y fase, de mejor a peor: [(origen, ruta)], con
+    origen «biblioteca» o «coleccion». Entre las de la colección van antes las que tienen en el nombre original la
+    posición que pide el texto (abajo o arriba) y las de la fase apuntada (las estáticas, después)."""
+    if not ejercicio:
+        return []
+    salida: list[tuple[str, Path]] = []
+    bib = pose_de_biblioteca(cfg, estilo, ejercicio, fase, vista)
+    if bib:
+        salida.append(("biblioteca", bib))
+    if not estilo.usar_coleccion:
+        return salida
+    try:
+        colecciones = sorted(p / "ordenadas" / "ejercicios" for p in (cfg.raiz / CARPETA_COLECCION).iterdir()
+                             if p.is_dir() and (not estilo.coleccion or p.name == estilo.coleccion))
+    except OSError:
+        return salida
+    entrada = catalogo.entrada(cfg.raiz, ejercicio)
+    estatico = bool(entrada and entrada.estatico)
+    querida = FASES_COLECCION.get(int(fase), "")
+    pedida = posicion_del_texto(texto)
+    candidatas = []
+    for col in colecciones:
+        for carpeta in catalogo.carpetas_de(cfg.raiz, ejercicio):
+            for nombre in _archivos_de(col / carpeta):
+                d = datos_de_coleccion(nombre, carpeta)
+                if d["rojo"] or d["tecnica_mal"] or d["vista"] != vista:
+                    continue
+                if estatico:
+                    puntos_fase = 2 if d["fase"] in (querida, "estatica") else 1
+                elif d["fase"] == querida:
+                    puntos_fase = 2
+                else:
+                    continue
+                tiene = posicion_del_nombre(nombre)
+                if pedida and tiene and tiene != pedida:
+                    continue  # el texto pide abajo y la imagen es de arriba (o al revés)
+                pista = 1 if pedida and tiene == pedida else 0
+                candidatas.append(((-pista, -puntos_fase, nombre), col / carpeta / nombre))
+    salida += [("coleccion", ruta) for _, ruta in sorted(candidatas)]
+    return salida
+
+
+def _encajar(ruta: Path, ancho: int, alto: int) -> bytes:
+    """La imagen a ancho × alto, llenando el cuadro (lo que sobra se recorta por igual a los dos lados), en PNG."""
+    with Image.open(ruta) as im:
+        im = im.convert("RGB")
+        escala = max(ancho / im.width, alto / im.height)
+        nuevo = im.resize((max(ancho, round(im.width * escala)), max(alto, round(im.height * escala))), Image.LANCZOS)
+        x, y = (nuevo.width - ancho) // 2, (nuevo.height - alto) // 2
+        buf = io.BytesIO()
+        nuevo.crop((x, y, x + ancho, y + alto)).save(buf, "PNG")
+        return buf.getvalue()
+
+
+def poner_del_banco(ep, cfg: Config, ids: list[str] | None = None) -> list[dict]:
+    """Pone en cada escena de ejercicio sin imagen (o solo en las de «ids») la imagen del banco que muestra lo mismo,
+    como versión nueva sin aprobar (tipo «banco»). Dentro del episodio no repite una imagen mientras haya otra.
+    Devuelve [{"id", "archivo", "origen", "banco"}]."""
+    if not es_de_ejercicios(ep.carpeta):
+        return []
+    estilo = cargar_estilo(ep.carpeta)
+    pedidos = {i.upper() for i in ids} if ids else None
+    usadas: set[Path] = set()
+    hechas = []
+    for fila in ep.filas:
+        if not fila.es_generable or fila.modo != "ejercicio" or not (fila.ejercicio or "").strip():
+            continue
+        if pedidos is not None and fila.id.upper() not in pedidos:
+            continue
+        if ep.versiones(fila.id):
+            continue
+        ejercicio, fase, vista = fila.ejercicio.strip(), _fase_de(fila), _vista_de(fila)
+        opciones = imagenes_del_banco(cfg, estilo, ejercicio, fase, vista, fila.escena_en)
+        libres = [o for o in opciones if o[1] not in usadas] or opciones
+        if not libres:
+            continue
+        origen, ruta = libres[0]
+        usadas.add(ruta)
+        hecha = Hecha(_encajar(ruta, estilo.ancho, estilo.alto), None, "", 0, None)
+        relativa = ruta.relative_to(cfg.raiz).as_posix() if ruta.is_relative_to(cfg.raiz) else str(ruta)
+        meta = {"tipo": "banco", "origen": f"banco:{relativa}", "motor": "banco",
+                "modelo": "Banco de imágenes del canal (sin generar)", "prompt": "",
+                "banco": {"origen": origen, "archivo": relativa, "ejercicio": ejercicio, "fase": fase, "vista": vista}}
+        destino = _guardar_version(ep, cfg, fila, estilo, hecha, meta)
+        ep.usar(fila.id, destino.name)
+        hechas.append({"id": fila.id, "archivo": destino.name, "origen": origen, "banco": ruta.name})
+    return hechas
+
+
 def referencia_elegida(cfg: Config, estilo: Estilo, nombre: str, ejercicio: str, fase: int, vista: str, equipo: str = "",
                        modo: str = "") -> RefColeccion | None:
     """La imagen de la colección que dice «referencia» en los checks de la escena (el nombre del archivo, o
@@ -1565,7 +1720,8 @@ def referencia_elegida(cfg: Config, estilo: Estilo, nombre: str, ejercicio: str,
                     continue
                 d = datos_de_coleccion(archivo, carpeta.name)
                 querida = FASES_COLECCION.get(fase, "")
-                exacta = carpeta.name == ejercicio and d["vista"] == vista and d["fase"] in (querida, "medio", "")
+                exacta = (carpeta.name in catalogo.carpetas_de(cfg.raiz, ejercicio) and d["vista"] == vista
+                          and d["fase"] in (querida, "medio", ""))
                 elegido = modo if modo in ("exacta", "suelta", "parecida") else ("exacta" if exacta else "suelta")
                 return RefColeccion(carpeta / archivo, elegido, carpeta.name,
                                     mismo_material(archivo, equipo, _materiales_de(col)))
@@ -1596,11 +1752,12 @@ def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: i
         return None
     mejor = None
     for col in colecciones:
-        m = _mejor_imagen(col / ejercicio, ejercicio, fase, vista, equipo, _materiales_de(col.parent.parent), texto)
-        if m and (mejor is None or m[0] > mejor[0]):
-            mejor = m
+        for carpeta in catalogo.carpetas_de(cfg.raiz, ejercicio):  # 0.11: con las carpetas que dice el catálogo
+            m = _mejor_imagen(col / carpeta, carpeta, fase, vista, equipo, _materiales_de(col.parent.parent), texto)
+            if m and (mejor is None or m[0] > mejor[0]):
+                mejor = m + (carpeta,)
     if mejor:
-        return RefColeccion(mejor[1], "exacta" if mejor[2] else "suelta", ejercicio, mejor[3])
+        return RefColeccion(mejor[1], "exacta" if mejor[2] else "suelta", mejor[4], mejor[3])
     mias = _palabras(ejercicio)
     if not mias:
         return None
@@ -1617,7 +1774,9 @@ def referencia_de_coleccion(cfg: Config, estilo: Estilo, ejercicio: str, fase: i
     # están en las del ejercicio («Crunch» por «Crunches», «Dumbbell_Hammer_Curl» por «Hammer_Curls») y el material
     # es el mismo o ninguno. Se usa como el mismo ejercicio (exacta o suelta), no como uno parecido.
     mismo = None
-    for col in colecciones:
+    # Con catálogo (0.11), las carpetas que son este ejercicio ya las dice él: el parecido por el nombre sobra (al
+    # «Barbell_Curl» le daba la de «Reverse_Barbell_Curl»)
+    for col in ([] if catalogo.cargar(cfg.raiz) else colecciones):
         try:
             carpetas = [p for p in col.iterdir() if p.is_dir()]
         except OSError:

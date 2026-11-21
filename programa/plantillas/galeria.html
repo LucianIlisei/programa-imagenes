@@ -805,7 +805,7 @@ function abrirNuevo() {
     let texto; try { texto = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { texto = new TextDecoder("windows-1252").decode(bytes); }
     try {
       const r = await api("/api/episodios/nuevo", { nombre, archivo: f.name, texto, canal: $("#n-canal").value, titulo: $("#n-titulo").value, estilo_de: $("#n-estilo").value });
-      d.close(); toast(`Añadido ${r.nombre}: ${plural(r.escenas, "fila", "filas")}`);
+      d.close(); toast(`Añadido ${r.nombre}: ${plural(r.escenas, "fila", "filas")}${r.banco ? ` (${plural(r.banco, "escena ya tiene", "escenas ya tienen")} su imagen del banco)` : ""}`);
       location.hash = `#/ep/${encodeURIComponent(r.nombre)}/${$("#n-estilo").value ? "prompts" : "estilo"}`;
     } catch (e) { error(e.message); }
   };
@@ -1266,6 +1266,7 @@ function versionActual(f) { return f.versiones.find((v) => v.archivo === f.actua
 function ultimoCambio(f) {
   const v = versionActual(f); if (!v) return "";
   if (v.tipo === "subida") return `Subida por ti${v.subida ? ` (${esc(v.subida)})` : ""}.`;
+  if (v.tipo === "banco") return `Del banco de imágenes, sin generar (${esc(v.banco.split("/").pop())}).`;
   if (v.tipo === "correccion") return `Editada: «${esc(v.instruccion)}»`;
   if (v.prompt_editado) return "Regenerada con el prompt editado.";
   if (v.v > 1) return `Regenerada${v.extra ? ` con «${esc(v.extra)}»` : " desde cero"}.`;
@@ -1481,6 +1482,7 @@ function etiquetaVersion(v, i) {
   if (v.tipo === "correccion") return `Corrección ${v.c}`;
   if (v.prompt_editado) return `Prompt editado (v${v.v})`;
   if (v.tipo === "subida") return `Subida (v${v.v})`;
+  if (v.tipo === "banco") return `Del banco (v${v.v})`;
   if (v.tipo === "derivada") return v.v > 1 ? `Regenerada ${v.v}` : "Original";
   return v.v > 1 ? `Regenerada ${v.v}` : "Original";
 }
@@ -1554,6 +1556,7 @@ function actualizarVisor() {
       ${ver.extra && !ver.instruccion ? `<dt>Indicación extra</dt><dd>${esc(ver.extra)}</dd>` : ""}
       ${ver.basada_en ? `<dt>Hecha a partir de</dt><dd class="mono">${esc(ver.basada_en)}</dd>` : ""}
       ${ver.tipo === "subida" ? `<dt>Subida por ti</dt><dd class="mono">${esc(ver.subida || "—")}</dd>` : ""}
+      ${ver.tipo === "banco" ? `<dt>Del banco</dt><dd class="mono">${esc(ver.banco || "—")}</dd>` : ""}
       <dt>Referencias adjuntas</dt><dd class="mono">${esc((ver.referencias || []).join(", ") || "—")}</dd>
       <dt>Modelo</dt><dd>${esc(ver.modelo)} · ${esc(ver.tamano)} · ${ver.segundos != null ? esc(ver.segundos) + " s" : ""} · ${esc(fecha(ver.fecha))}</dd>
       ${ver.texto_modelo ? `<dt>El modelo dijo</dt><dd>${esc(ver.texto_modelo)}</dd>` : ""}

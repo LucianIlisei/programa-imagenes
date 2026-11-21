@@ -83,7 +83,7 @@ Para canales como el del personaje azul: cada imagen es el personaje haciendo un
 
 1. **El guion → el CSV.** Pásale el guion al chat de claude.ai: te devuelve `escenas-epNN.csv` (y, si hace falta, `checks-epNN.json`). Además de las columnas de siempre, lleva:
    - `vista`: `frontal`, `lateral`, `espalda` o `tres_cuartos` (qué imagen del personaje se adjunta);
-   - `ejercicio`: el id de Free Exercise DB (por ejemplo `Side_Lateral_Raise`), de donde sale la pose; vacío = la pose solo por el texto;
+   - `ejercicio`: desde la 0.11, el nombre del ejercicio en el **catálogo** (`catalogo-ejercicios.csv`, por ejemplo `Barbell_Curl` o `Wall_Sit`; ver abajo). Vale también un id de Free Exercise DB que no esté en el catálogo (por ejemplo `Side_Lateral_Raise`). Vacío = la pose solo por el texto;
    - `fase`: `0` (posición inicial) o `1` (final);
    - `zona_roja`: el músculo, con su clave de `musculos.toml` (por ejemplo `deltoides_lateral`); vacío = sin rojo;
    - `posicion`: `left`, `center` o `right` (dónde va el personaje, para dejar hueco al texto).
@@ -94,6 +94,37 @@ Para canales como el del personaje azul: cada imagen es el personaje haciendo un
 5. **Revisión:** como siempre, apruebas cada imagen (o la corriges, la regeneras o subes otra). Cada imagen lleva la nota del juez.
 6. **Juez** (pestaña del episodio, donde estaba el Laboratorio): todas las candidatas de cada escena, con su nota y cada comprobación (❌ importante, ⚠️ aviso). Puedes **usar otra candidata** y marcar cada una como **buena, regular o mala**: con eso se mide cuánto acierta el juez (arriba, en %). Todo queda en `episodios\epNN\juez\` (`informe.csv` se abre con Excel).
 7. **Exportar**, igual que siempre.
+
+**Desde la 0.11: el banco de imágenes y el catálogo de ejercicios.** Cada ejercicio se llama igual en el CSV, en tu colección y en las ilustraciones de Simply Fitness: con el nombre que tiene en `catalogo-ejercicios.csv`. Son 229 ejercicios: el id de Free Exercise DB si existe (`Barbell_Curl`) y, si no, uno propio con el mismo formato (`Wall_Sit`). Con eso:
+1. **Al añadir el episodio**, cada escena con `ejercicio`, `vista` y `fase` busca en el **banco de imágenes del canal** una imagen que ya muestre justo eso. Primero mira tus poses aprobadas (`biblioteca-poses\blue-gains\`) y después tu colección: la misma vista y la misma fase (en las posturas estáticas, cualquier fase), sin rojo y sin «técnica mal».
+   - Si la hay, la pone **sin generar**. En Revisión sale «Del banco» y la apruebas o la cambias como cualquier otra.
+   - En un mismo episodio no repite una imagen si hay otra.
+2. **Si no la hay**, al pulsar **Generar** se dibuja tu personaje (imagen 1) con la pose de la ilustración de **Simply Fitness** de ese ejercicio (imagen 2).
+   - Cada ilustración trae el inicio y el final: el programa recorta la posición que toca, le quita el rojo y la pone sobre blanco. Lo guarda en `referencias\simplyfitness\posiciones\`.
+   - El prompt pide tu personaje y tu estilo, sin copiar la persona, la ropa ni el dibujo de la ilustración.
+   - Una ilustración tuya del mismo ejercicio en `referencias\blue-gains\` va antes.
+   - Una imagen de tu colección con rojo, o a medio movimiento, ya no va antes que la ilustración.
+3. Si tampoco hay ilustración, se hace como antes: con una imagen parecida de tu colección o con la foto de Free Exercise DB.
+
+**El catálogo para el chat de Guiones** es `docs-proyecto\07-catalogo-de-ejercicios.csv`, con su guía `07-catalogo-de-ejercicios.md`. Súbelos los dos al proyecto. Para cada ejercicio dice:
+- qué vistas y fases ya están en el banco (esas escenas no se generan);
+- la vista de su ilustración: es mejor pedir esa, porque FLUX copia la vista de la ilustración.
+
+Cuando el banco crezca (cada escena que apruebas va a la biblioteca), rehaz el catálogo y vuelve a subirlo al proyecto. En la ventana negra:
+
+```
+.venv\Scripts\python herramientas\catalogo_ejercicios.py
+```
+
+Para añadir un ejercicio o corregir uno, cambia `catalogo-ejercicios.csv` (se abre con Excel). Estas son sus columnas:
+- `coleccion`: las carpetas de tu colección que son ese ejercicio, separadas por `|`;
+- `estatico`: `sí` si es una postura que se mantiene;
+- `simplyfitness`: el nombre de su ilustración;
+- `sf_vista`: la vista de la ilustración;
+- `sf_figuras`: cuántas figuras trae la ilustración;
+- `sf_orden`: `ab` si la primera figura es el inicio, `ba` si es al revés.
+
+Cinco ilustraciones no se pueden partir bien y no se usan: fondos en banco, pullover con mancuerna, burpees, crunch oblicuo y frog pump en Smith.
 
 **Biblioteca de poses (desde la 0.10.2):** cuando apruebas una imagen de un ejercicio, su pose (sin el rojo) se guarda en `biblioteca-poses\<canal>\` con el nombre del ejercicio, la fase y la vista (por ejemplo `Side_Lateral_Raise_1_frontal.png`). La próxima vez que salga ese ejercicio en esa vista, el modelo copia la pose de ese dibujo en vez de la foto de Free Exercise DB, y sale mucho mejor: brazos, manos y mancuernas. Se queda la primera que apruebas; para cambiarla, en el visor de la imagen pulsa **Usar como pose de la biblioteca** (o borra el archivo).
 
@@ -182,6 +213,10 @@ programa-imagenes\
                          los bloques de los episodios nuevos del canal
   config.toml            ajustes (se cambian desde la web)
   .env                   tu clave (no se comparte)
+  catalogo-ejercicios.csv  el nombre de cada ejercicio, sus carpetas de la colección y su ilustración (0.11)
+  biblioteca-poses\      las poses aprobadas de cada canal de ejercicios (y manos\)
+  coleccion\             tus colecciones de imágenes del canal (originales y ordenadas\)
+  referencias\           ilustraciones de fuera: blue-gains\ (las tuyas) y simplyfitness\ (con posiciones\)
   refs\                  las referencias comunes de 21 Days In: de aquí salen las de los episodios nuevos
   episodios\
     ep01\                escenas-ep01.csv, episodio.json (canal y título),

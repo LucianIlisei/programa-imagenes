@@ -307,7 +307,32 @@ class App:
             ep.guardar_datos(canal, titulo)
             if origen is not None and not ep.tiene_estilo:
                 copiar_estilo(origen, ep.carpeta)
-        return {"ok": True, "nombre": ep.nombre, "csv": ep.csv.name, "escenas": len(ep.filas)}
+        return {"ok": True, "nombre": ep.nombre, "csv": ep.csv.name, "escenas": len(ep.filas),
+                "banco": len(self._poner_del_banco(ep))}
+
+    def _poner_del_banco(self, ep, ids: list[str] | None = None) -> list[dict]:
+        """0.11: en un episodio de ejercicios, las escenas sin imagen que el banco del canal ya tiene (la misma pose,
+        vista y fase) reciben esa imagen sin generar. No con algo generándose: la escena podría estar en la cola."""
+        if not ep.es_ejercicios or self.gestor.activos().get(ep.nombre):
+            return []
+        try:
+            hechas = canal_ejercicios.poner_del_banco(ep, self.cfg, ids)
+        except (OSError, ValueError, ErrorBloques) as exc:
+            self.aviso(f"{ep.nombre}: no he podido mirar el banco de imágenes ({exc})")
+            return []
+        if hechas:
+            self.aviso(f"{ep.nombre}: {len(hechas)} escenas con su imagen del banco, sin generar: "
+                       + ", ".join(f"{h['id']} ({h['banco']})" for h in hechas))
+        return hechas
+
+    def banco_ep(self, nombre: str, ids: list[str] | None = None) -> dict:
+        ep = self.episodio(nombre)
+        if not ep.es_ejercicios:
+            raise ValueError("El banco de imágenes es para los canales de ejercicios.")
+        if self.gestor.activos().get(ep.nombre):
+            raise ValueError(f"{ep.nombre} tiene imágenes generándose: espera a que terminen.")
+        hechas = self._poner_del_banco(ep, ids)
+        return {"ok": True, "puestas": hechas}
 
     def datos_ep(self, nombre: str, canal: str, titulo: str) -> dict:
         return {"ok": True, **self.episodio(nombre).guardar_datos(canal, titulo)}
@@ -1214,6 +1239,7 @@ def crear_manejador(app: App):
     acciones_ep = {
         "generar": lambda n, d: app.generar_todo(n, d.get("ids")),
         "parar": lambda n, d: app.parar(n),
+        "banco": lambda n, d: app.banco_ep(n, d.get("ids")),
         "lotes": lambda n, d: app.generar_por_lotes(n, d.get("ids"), d.get("cuantas")),
         "lote-comprobar": lambda n, d: app.comprobar_lotes_ya(n),
         "lote-cancelar": lambda n, d: app.cancelar_lote(n, d["lote"]),

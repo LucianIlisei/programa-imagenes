@@ -669,6 +669,7 @@ def _version(p: Path) -> dict:
         "prompt": meta.get("prompt", ""),
         "prompt_editado": bool(meta.get("prompt_editado")),
         "subida": str(meta.get("origen", ""))[len("subida:"):] if meta.get("tipo") == "subida" else "",
+        "banco": str(meta.get("origen", ""))[len("banco:"):] if meta.get("tipo") == "banco" else "",
         "referencias": meta.get("referencias", []),
         "fecha": meta.get("fecha", ""),
         "segundos": meta.get("segundos"),
