@@ -73,7 +73,7 @@ dos_pasadas = true    # pose primero y músculo después (probado el 16/11/2026:
 pintado = "puntos"
 semillas = 4          # candidatas por escena y ronda
 rondas = 3            # si ninguna pasa el juez, se reescribe el prompt y se repite hasta 3 veces
-juez_visual = true    # Qwen3-VL en ComfyUI (text_encoders/qwen3vl_4b_fp8_scaled.safetensors)
+juez_visual = false   # El creador, 22/11/2026: el juez visual (Qwen3-VL) no distinguía las buenas de las malas (en bg10 puso 100 a 5 de 6 malas) y se llevaba 14 s de cada 45; se elige a ojo. true para volver a usarlo.
 # Pintar el músculo de rojo (0.10.7). El creador, el 19/11/2026: «a partir de ahora dame sin pintados».
 # Con false, el juez exige además que no haya nada rojo.
 pintar_musculo = false
