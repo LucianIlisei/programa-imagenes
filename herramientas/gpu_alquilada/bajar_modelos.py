@@ -29,6 +29,9 @@ QWEN = [  # (carpeta, nombre, url, sha256, GB)
     ("loras", "Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors",
      f"{HF}/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors",
      "a9e81a58a78f260f67b337a6f615e8fa4cd3bc79847c77b7d61a581b789b1ba8", 0.85),
+    ("loras", "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",  # el modo rápido (0.13.5)
+     f"{HF}/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+     "22226e8d05d354bb356627d428809f5afd7819399b077238a2b70a82883a904f", 0.85),
 ]
 JUEZ = [
     ("text_encoders", "qwen3vl_4b_fp8_scaled.safetensors",

@@ -47,6 +47,10 @@ class PruebaFlujoQwen(unittest.TestCase):
         sin = tipos(flujo_qwen("x", ["a.png"], 1, 64, 64, "p", pasos=40, modelos={"lora": ""}))
         self.assertNotIn("LoraLoaderModelOnly", sin)
         self.assertEqual(sin["KSampler"]["inputs"]["cfg"], 4.0)  # sin acelerador, el cfg de la plantilla
+        self.assertEqual(t["LoraLoaderModelOnly"]["inputs"]["lora_name"], MODELOS_QWEN["lora"])  # 8 pasos
+        rapido = tipos(flujo_qwen("x", ["a.png"], 1, 64, 64, "p", pasos=4))  # 0.13.5: el acelerador de 4 pasos
+        self.assertEqual(rapido["LoraLoaderModelOnly"]["inputs"]["lora_name"], MODELOS_QWEN["lora_4"])
+        self.assertEqual((rapido["KSampler"]["inputs"]["steps"], rapido["KSampler"]["inputs"]["cfg"]), (4, 1.0))
 
     def test_elegir_el_flujo(self):
         p = dict(prompt="x", referencias=["a.png"], semilla=1, ancho=64, alto=64, prefijo="p", pasos=8)
@@ -77,6 +81,8 @@ class PruebaEstiloQwen(unittest.TestCase):
         e = ce.cargar_estilo(RAIZ / "estilos" / "blue-gains-qwen")
         self.assertEqual((e.modelo, e.pasos, e.simple, e.canal), ("qwen", 8, True, "Blue Gains"))
         self.assertEqual(ce.cargar_estilo(RAIZ / "estilos" / "blue-gains").modelo, "flux")
+        r = ce.cargar_estilo(RAIZ / "estilos" / "blue-gains-qwen-rapido")  # 0.13.5: el modo rápido
+        self.assertEqual((r.modelo, r.pasos, r.semillas, r.acelerador, r.juez_visual), ("qwen", 4, 1, True, False))
 
     def test_genera_con_qwen(self):
         tmp, cfg, ep = entorno_simple()
@@ -205,9 +211,10 @@ class PruebaGraficaAlquilada(unittest.TestCase):
         app = App(cfg, cliente=object(), aviso=lambda *_: None, dormir=lambda s: None, abrir_carpeta=lambda p: None,
                   comfy=ComfyFalso())
         d = app.estado_ep("ep09")
-        self.assertEqual(d["modelo"], "Qwen-Image-Edit-2511 en ComfyUI")
+        self.assertEqual(d["modelo"], "Qwen-Image-Edit-2511 (4 pasos, rápido) en ComfyUI")  # el estilo de las pruebas: 4
         g = d["generacion"]
-        self.assertEqual((g["simple"], g["seg_imagen"], g["comfy_url"]), (True, 25, cfg.comfy_url))
+        self.assertEqual((g["simple"], g["seg_imagen"], g["comfy_url"]), (True, 19, cfg.comfy_url))
+        self.assertEqual(ce.segundos_por_imagen(ce.cargar_estilo(RAIZ / "estilos" / "blue-gains-qwen")), 31)
         self.assertEqual(ce.segundos_por_imagen(ce.cargar_estilo(RAIZ / "estilos" / "blue-gains-qwen-calidad")), 150)
         self.assertEqual(ce.segundos_por_imagen(ce.cargar_estilo(RAIZ / "estilos" / "blue-gains")), 14)
         archivo.write_text(archivo.read_text(encoding="utf-8").replace('modelo = "qwen"', 'modelo = "qwen"\nacelerador = false'),
@@ -224,7 +231,7 @@ class PruebaGraficaAlquilada(unittest.TestCase):
             self.assertEqual(len(sha), 64)
             self.assertTrue(url.startswith("https://huggingface.co/") and url.endswith(nombre))
         nombres = {a[1] for a in todos}
-        usados = {MODELOS_QWEN[k] for k in ("unet", "clip", "vae", "lora")} | {MODELOS_JUEZ["clip"]} | \
+        usados = {MODELOS_QWEN[k] for k in ("unet", "clip", "vae", "lora", "lora_4")} | {MODELOS_JUEZ["clip"]} | \
             {MODELOS_IMAGEN[k] for k in ("unet", "clip", "vae")}
         self.assertEqual(nombres, usados)  # baja justo lo que usa el programa
         self.assertEqual(bajar_modelos.carpeta_de_modelos("/tmp/x"), Path("/tmp/x"))

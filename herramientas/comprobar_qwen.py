@@ -63,6 +63,9 @@ def main(argv: list[str]) -> int:
     flujos = [  # (nombre, flujo, archivos, ¿hace falta?)
         ("Qwen-Image-Edit", flujo_qwen("prueba", ["personaje.png", "pose.png"], 1, 1344, 768, "imagenes-lucian/prueba"),
          [MODELOS_QWEN[k] for k in ("unet", "clip", "vae", "lora")], True),
+        ("Qwen rápido (acelerador de 4 pasos)",
+         flujo_qwen("prueba", ["personaje.png", "pose.png"], 1, 1344, 768, "imagenes-lucian/prueba", pasos=4),
+         [MODELOS_QWEN["lora_4"]], False),
         ("El juez (Qwen3-VL)", flujo_juez("imagen.png", "¿qué ves?"), [MODELOS_JUEZ["clip"]], True),
         ("FLUX.2 klein (para comparar)", flujo_imagen("prueba", ["personaje.png"], 1, 1344, 768, "imagenes-lucian/prueba"),
          [MODELOS_IMAGEN[k] for k in ("unet", "clip", "vae")], False),
@@ -72,7 +75,7 @@ def main(argv: list[str]) -> int:
         fallos = problemas(flujo, info)
         if fallos:
             mal = mal or necesario
-            print(f"{nombre}: NO está listo{'' if necesario else ' (no hace falta para generar con Qwen)'}:")
+            print(f"{nombre}: NO está listo{'' if necesario else ' (no hace falta para generar con Qwen de 8 pasos)'}:")
             for f in fallos:
                 print("   -", f)
         else:

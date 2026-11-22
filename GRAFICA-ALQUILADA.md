@@ -38,6 +38,16 @@ El programa se queda en tu portátil; en la gráfica alquilada solo va ComfyUI. 
 
 Los estilos de Qwen hacen **2 candidatas** por escena (qw02, 1).
 
+## Dos episodios enteros en 2 horas (modo rápido, 0.13.5)
+
+Medido en la A40 (bg10, 21/11/2026): **31 s por imagen** con 8 pasos (más 14 s del juez visual, que ya no se usa). Dos episodios de ~160 planos con 8 pasos en la A40 son unas 3 horas. Para que quepan en 2:
+
+1. Alquila una **L40S** o una **RTX 4090** (hacen el cálculo de Qwen en fp8 sin convertirlo; la A40 no).
+2. Al empezar, genera los mismos 5 planos con el estilo **«con Qwen-Image-Edit (rápido, 4 pasos)»** y con **«con Qwen-Image-Edit»** (8 pasos) y compáralos. Mira también los segundos por imagen (en el `.json` de cada imagen, «segundos»).
+3. Si con 4 pasos se ve igual, los dos episodios con el estilo rápido (calculado: ~10 s por imagen en la L40S, una hora para los dos; sin medir).
+
+Ten **los dos CSV listos antes de alquilar**: la gráfica cobra por hora aunque espere.
+
 ## Al terminar
 
 1. En la web, **Ajustes → ComfyUI** → vuelve a poner `http://127.0.0.1:8188` (el de tu portátil).

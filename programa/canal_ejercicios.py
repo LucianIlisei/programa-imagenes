@@ -1614,11 +1614,13 @@ def estilo_para_la_web(ep, cfg: Config) -> dict:
 
 
 def segundos_por_imagen(estilo: Estilo) -> int:
-    """Lo que tarda una imagen: FLUX.2 klein, ~14 s en el portátil (medido el 16/11/2026). Qwen-Image-Edit
-    (0.13.3, sin medir aún; en una gráfica de 48 GB): ~25 s con el acelerador de 8 pasos y ~150 s con 40 pasos
-    (y cfg 4, que hace cada paso dos veces)."""
+    """Lo que tarda una imagen: FLUX.2 klein, ~14 s en el portátil (medido el 16/11/2026). Qwen-Image-Edit en la A40
+    alquilada: 31 s con el acelerador de 8 pasos (medido en bg10, 21/11/2026); ~19 s con el de 4 (0.13.5, sin medir);
+    ~150 s con 40 pasos (y cfg 4, que hace cada paso dos veces; sin medir)."""
     if estilo.modelo == "qwen":
-        return 25 if estilo.acelerador else 150
+        if not estilo.acelerador:
+            return 150
+        return 19 if estilo.pasos <= 4 else 31
     return 14
 
 

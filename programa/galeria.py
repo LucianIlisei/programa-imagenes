@@ -381,7 +381,8 @@ class App:
                 try:
                     e = canal_ejercicios.cargar_estilo(c)
                     salida.append({"id": PREFIJO_ESTILO_CANAL + c.name, "nombre": c.name, "canal": e.canal or c.name,
-                                   "modelo": e.modelo, "acelerador": e.acelerador})
+                                   "modelo": e.modelo, "acelerador": e.acelerador,
+                                   "pasos": e.pasos})
                 except ErrorBloques:
                     continue
         return salida
@@ -484,7 +485,8 @@ class App:
             "precio": 0, "precio_real": None, "coste_por_generar": 0, "coste_por_lotes": None,
             "lotes_google": [], "lotes_hechos": True,
             "modelo": canal_ejercicios.NOMBRE_MODELO.get(estilo.modelo, estilo.modelo).replace(" (ComfyUI)", "")
-            + (f" ({estilo.pasos} pasos, calidad completa)" if estilo.modelo == "qwen" and not estilo.acelerador else "")
+            + (f" ({estilo.pasos} pasos, calidad completa)" if estilo.modelo == "qwen" and not estilo.acelerador else
+               f" ({estilo.pasos} pasos, rápido)" if estilo.modelo == "qwen" and estilo.pasos <= 4 else "")
             + " en ComfyUI",
             "tamano": f"{estilo.ancho}×{estilo.alto}",
             "lote": cola["lote"],

@@ -128,6 +128,8 @@ MODELOS_QWEN = {
     "clip_tipo": "qwen_image",
     "vae": "qwen_image_vae.safetensors",
     "lora": "Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors",
+    # 0.13.5: el acelerador de 4 pasos (el «modo rápido»: el estilo con pasos = 4). Mismo autor y licencia (Apache 2.0).
+    "lora_4": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
 }
 PASOS_QWEN = 8
 SHIFT_QWEN = 3.1
@@ -136,9 +138,12 @@ SHIFT_QWEN = 3.1
 def flujo_qwen(prompt: str, referencias: list[str], semilla: int, ancho: int, alto: int, prefijo: str,
                pasos: int = PASOS_QWEN, modelos: dict | None = None, cfg: float | None = None) -> dict:
     """Qwen-Image-Edit-2511: la imagen de ancho × alto con el prompt y hasta 3 referencias («image 1»…). Con el
-    acelerador (lora), cfg 1; sin él (lora vacío), los 40 pasos y cfg 4 de la plantilla sin acelerar."""
+    acelerador (lora), cfg 1; sin él (lora vacío), los 40 pasos y cfg 4 de la plantilla sin acelerar. Con 4 pasos o
+    menos, el acelerador de 4 pasos (lora_4, 0.13.5); si no, el de 8."""
     m = {**MODELOS_QWEN, **(modelos or {})}
     con_lora = bool(m.get("lora"))
+    if con_lora and pasos <= 4 and m.get("lora_4"):
+        m["lora"] = m["lora_4"]
     cfg = float(cfg if cfg is not None else (1.0 if con_lora else 4.0))
     f = {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": m["unet"], "weight_dtype": "default"}},
