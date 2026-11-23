@@ -42,9 +42,9 @@ Los estilos de Qwen hacen **2 candidatas** por escena (qw02, 1).
 
 Medido en la A40 (bg10, 21/11/2026): **31 s por imagen** con 8 pasos (más 14 s del juez visual, que ya no se usa). Dos episodios de ~160 planos con 8 pasos en la A40 son unas 3 horas. Para que quepan en 2:
 
-1. Alquila una **L40S** o una **RTX 4090** (hacen el cálculo de Qwen en fp8 sin convertirlo; la A40 no).
+1. Alquila una **L40S** (48 GB): cabe todo como en la A40 y su chip es unas 2 veces más rápido. **No una RTX 4090 ni una 5090**: con menos de 40 GB de tarjeta (y menos de 64 GB de RAM) el programa vacía la memoria en cada imagen y se pierde lo ganado. Si no hay L40S libres, una H100 (más cara) también vale.
 2. Al empezar, genera los mismos 5 planos con el estilo **«con Qwen-Image-Edit (rápido, 4 pasos)»** y con **«con Qwen-Image-Edit»** (8 pasos) y compáralos. Mira también los segundos por imagen (en el `.json` de cada imagen, «segundos»).
-3. Si con 4 pasos se ve igual, los dos episodios con el estilo rápido (calculado: ~10 s por imagen en la L40S, una hora para los dos; sin medir).
+3. Si con 4 pasos se ve igual, los dos episodios con el estilo rápido (calculado: ~9 s por imagen en la L40S, unos 50 minutos para los dos; con 8 pasos, ~14 s y 1 h 15 min; sin medir).
 
 Ten **los dos CSV listos antes de alquilar**: la gráfica cobra por hora aunque espere.
 
