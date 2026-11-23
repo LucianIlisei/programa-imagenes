@@ -16,9 +16,15 @@ canal = "Blue Gains"
 # juez suspende la imagen si ve un cuerpo de mujer (salía con la ilustración de una mujer: BG08-013).
 sexo = "hombre"
 
-personaje = "blue faceless very muscular male humanoid (a man) with a smooth bald head (no hair), glowing white slit eyes, no mouth, no nose, shirtless with a bare blue muscular chest (no shirt, no tank top), dark gray drawstring shorts, barefoot (no shoes)"
+# 23/11/2026, el creador: «le sale cara muchas veces, boca y nariz». La cara, lisa como una máscara.
+personaje = "blue faceless very muscular male humanoid (a man) with a smooth bald head (no hair); his face is completely blank and smooth like a mask, with only two glowing white slit eyes and nothing else: no mouth, no nose, no lips, no nostrils and no facial lines; in side view his head is a smooth rounded shape with no nose bump and no mouth; shirtless with a bare blue muscular chest (no shirt, no tank top), dark gray drawstring shorts, barefoot (no shoes)"
 
-estilo = "thick clean black outlines, flat colors, simple cel shading, plain solid light cream background, no ground line, no shadow"
+# 23/11/2026, el creador: «la línea del suelo sale a veces cuando no tiene que salir».
+estilo = "thick clean black outlines, flat colors, simple cel shading"
+# El fondo (0.14.0, el creador, 23/11/2026: «el fondo en el programa»): el de las escenas con la columna «fondo» vacía.
+# Una escena puede pedir «crema» (fondo liso, sin suelo) o un sitio escrito en inglés. Con una imagen del gimnasio en
+# [referencias] (fondo = "refs/fondo-gimnasio.png") saldría siempre igual; sin ella, del texto.
+fondo = "the Blue Gains gym, a bright warm-beige gym drawn in the same flat style: a long black dumbbell rack with rows of black hexagonal dumbbells along the back wall, a black power rack with a barbell, a flat bench with a folded towel, a light wooden floor with a dark gray rubber mat, a round wall clock and a potted plant, soft warm light"
 
 # Correcciones habituales (botones del diálogo Corregir). [lo que falle] queda seleccionado.
 correcciones = [
@@ -41,6 +47,9 @@ frontal = "refs/personaje-frontal.png"
 lateral = "refs/personaje-lateral.png"
 espalda = "refs/personaje-espalda.png"
 tres_cuartos = "refs/personaje-tres_cuartos.png"
+# Mancuerna de muestra (la eligió el creador; vuelta a poner el 23/11/2026, ahora con 8 pasos): va como última
+# imagen en las escenas con mancuernas, para que salga siempre la misma. Quita la línea para no usarla.
+mancuerna = "refs/mancuerna.png"
 
 [plantillas]
 # Con ejercicio de Free Exercise DB: «image 2» es su foto (la pose).
@@ -55,7 +64,7 @@ personaje = "{vista}. Flat 2D vector illustration in exactly the same art style 
 # Segunda pasada: se edita la imagen de la primera y solo se pinta el músculo.
 pintar = "Recolor only {zona} with flat solid red. {zona_resto} Keep everything else exactly identical: the same character, the same pose, the same outlines, the same colors, the same equipment and the same plain cream background. Do not add or remove anything."
 # Si dos_pasadas = false, esto se añade al prompt de la pose.
-rojo_una_pasada = "Only {zona} is painted flat solid red; the rest of the body keeps its colors. {zona_resto}"
+rojo_una_pasada = "Only {zona} is painted bright red, with thin darker red lines that show the muscle fibers like an anatomy drawing; the rest of his body stays blue. {zona_resto}"
 
 [generacion]
 # Flujo simple (0.12, el creador, 21/11/2026): 4 candidatas de golpe y eliges tú (pestaña Juez); sin rondas, sin
@@ -66,7 +75,7 @@ flujo = "simple"
 ancho = 1344
 alto = 768
 pasos = 4
-dos_pasadas = true    # pose primero y músculo después (probado el 16/11/2026: el rojo cae donde se pide)
+dos_pasadas = false   # 0.14.0: el músculo, en la misma pasada (sin DWPose)
 # Cómo se pinta el músculo en la segunda pasada: "puntos" (DWPose en ComfyUI da hombros, codos, rodillas…
 # y el programa pinta el músculo sobre la piel azul; exacto y rápido) o "flux" (la edición antigua con
 # «Recolor only…», que en brazos y piernas pinta el tramo entero). Desde la 0.10.1.
@@ -76,7 +85,7 @@ rondas = 3            # si ninguna pasa el juez, se reescribe el prompt y se rep
 juez_visual = false   # El creador, 22/11/2026: el juez visual (Qwen3-VL) no distinguía las buenas de las malas (en bg10 puso 100 a 5 de 6 malas) y se llevaba 14 s de cada 45; se elige a ojo. true para volver a usarlo.
 # Pintar el músculo de rojo (0.10.7). El creador, el 19/11/2026: «a partir de ahora dame sin pintados».
 # Con false, el juez exige además que no haya nada rojo.
-pintar_musculo = false
+pintar_musculo = true  # 0.14.0, el creador, 23/11/2026: «que también se pinte»
 # Candidatas una a una (0.10.10): la primera que pase con 100, o solo con avisos de fondo, se queda y no se
 # dibujan más. El creador lo quiere así para todos los episodios (21/11/2026). Con false, las 4 de golpe.
 una_a_una = true

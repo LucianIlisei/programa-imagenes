@@ -1,0 +1,103 @@
+"""0.14.0: el fondo por escena (columna «fondo» del CSV, el del estilo con su imagen de muestra, «crema» o un sitio
+escrito) y el músculo en rojo en la misma pasada en el flujo simple. Sin ComfyUI: ComfyFalso dibuja."""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+sys.path.insert(0, str(RAIZ / "tests"))
+
+from programa import canal_ejercicios as ce  # noqa: E402
+from programa.episodios import abrir_episodio  # noqa: E402
+from test_ejercicios import ComfyFalso, entorno_ej  # noqa: E402
+
+CABECERA = "id,seccion,modo,fondo_hex,seg,escena_en,en_edicion,entorno,elementos,vista,ejercicio,fase,zona_roja,posicion,fondo"
+CSV = CABECERA + """
+E09-001,a,personaje,#F3E7D1,3,"standing and curling two black dumbbells",,,,frontal,,,biceps,center,
+E09-002,a,personaje,#F3E7D1,3,"standing and waving",,,,frontal,,,,left,crema
+E09-003,a,personaje,#F3E7D1,3,"flexing in front of a mirror",,,,lateral,,,,center,a small bathroom with a mirror
+"""
+GIMNASIO = "a test gym with a dumbbell rack"
+
+
+def entorno_fondo(con_imagen: bool = False, con_mancuerna: bool = False, pintar: bool = False):
+    tmp, cfg = entorno_ej(CSV)
+    ep = abrir_episodio(cfg, "ep09")
+    archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+    texto = archivo.read_text(encoding="utf-8")
+    texto = f'fondo = "{GIMNASIO}"\n' + texto.replace("[generacion]", '[generacion]\nflujo = "simple"', 1)
+    if pintar:
+        texto = texto.replace("[generacion]", "[generacion]\npintar_musculo = true\ndos_pasadas = false", 1)
+    refs = ep.carpeta / "refs"
+    refs.mkdir(exist_ok=True)
+    for nombre in ("fondo-gimnasio.png", "mancuerna.png"):
+        (refs / nombre).unlink(missing_ok=True)
+    if con_imagen:
+        Image.new("RGB", (64, 36), "beige").save(refs / "fondo-gimnasio.png")
+        texto = texto.replace("\n[referencias]\n", '\n[referencias]\nfondo = "refs/fondo-gimnasio.png"\n', 1)
+    if con_mancuerna:
+        Image.new("RGB", (64, 36), "black").save(refs / "mancuerna.png")
+        if 'mancuerna = "refs/mancuerna.png"' not in texto:
+            texto = texto.replace("\n[referencias]\n", '\n[referencias]\nmancuerna = "refs/mancuerna.png"\n', 1)
+    archivo.write_text(texto, encoding="utf-8")
+    return tmp, cfg, abrir_episodio(cfg, "ep09")
+
+
+def escena(cfg, ep, id_):
+    estilo = ce.cargar_estilo(ep.carpeta)
+    return ce.escena_de(ep, cfg, estilo, ce.cargar_musculos(cfg.raiz / "musculos.toml"), ep.fila(id_)), estilo
+
+
+class PruebaFondo(unittest.TestCase):
+    def test_la_columna_fondo(self):
+        tmp, cfg, ep = entorno_fondo()
+        self.assertEqual([ep.fila(i).fondo for i in ("E09-001", "E09-002", "E09-003")],
+                         ["", "crema", "a small bathroom with a mirror"])
+
+    def test_los_tres_fondos_sin_imagen(self):
+        tmp, cfg, ep = entorno_fondo()
+        esc, estilo = escena(cfg, ep, "E09-001")
+        self.assertEqual(estilo.fondo, GIMNASIO)
+        self.assertIn(f"Background: {GIMNASIO}.", ce.prompts_de(esc, estilo)["pose"])
+        esc, estilo = escena(cfg, ep, "E09-002")
+        self.assertIn(ce.FONDO_CREMA_EN, ce.prompts_de(esc, estilo)["pose"])
+        esc, estilo = escena(cfg, ep, "E09-003")
+        p = ce.prompts_de(esc, estilo)["pose"]
+        self.assertIn("Background: a small bathroom with a mirror, drawn in the same flat 2D style", p)
+        self.assertNotIn(GIMNASIO, p)
+
+    def test_imagen_del_fondo_y_mancuerna_en_orden(self):
+        tmp, cfg, ep = entorno_fondo(con_imagen=True, con_mancuerna=True)
+        esc, estilo = escena(cfg, ep, "E09-001")  # gimnasio y mancuernas: personaje, fondo, mancuerna
+        refs = [r.name for r in ce.referencias_de(esc, estilo)]
+        self.assertEqual(refs[1:], ["fondo-gimnasio.png", "mancuerna.png"])
+        p = ce.prompts_de(esc, estilo)["pose"]
+        self.assertIn("exactly the place in image 2", p)
+        self.assertIn("exactly like the dumbbell in image 3", p)
+        esc, estilo = escena(cfg, ep, "E09-002")  # crema y sin mancuernas: solo el personaje
+        self.assertEqual(len(ce.referencias_de(esc, estilo)), 1)
+        c = ComfyFalso(rojo="")
+        ce.generar_escena_ejercicio(ep, cfg, c, "E09-001", aviso=lambda *_: None)
+        self.assertEqual(len(c.pedidos[0]["referencias"]), 3)
+        self.assertTrue(c.pedidos[0]["referencias"][1].startswith("fondo-gimnasio") or "fondo-gimnasio" in c.pedidos[0]["referencias"][1])
+
+    def test_rojo_en_la_misma_pasada(self):
+        tmp, cfg, ep = entorno_fondo(pintar=True)
+        esc, estilo = escena(cfg, ep, "E09-001")
+        self.assertTrue(estilo.pintar_musculo and not estilo.dos_pasadas)
+        p = ce.prompts_de(esc, estilo)
+        self.assertRegex(p["pose"], r"is painted (flat solid|bright) red")
+        self.assertIn("upper arms", p["pose"])  # la zona del bíceps de musculos.toml
+        self.assertNotIn("pintado", p)  # sin DWPose
+        self.assertFalse(ce.necesita_puntos(esc, estilo, cfg))
+        esc, estilo = escena(cfg, ep, "E09-002")  # sin zona_roja: sin rojo
+        self.assertNotRegex(ce.prompts_de(esc, estilo)["pose"], r"is painted (flat solid|bright) red")
+
+
+if __name__ == "__main__":
+    unittest.main()

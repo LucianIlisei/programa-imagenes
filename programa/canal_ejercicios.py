@@ -207,6 +207,10 @@ class Estilo:
     # [referencias] mancuerna = "refs/mancuerna.png" (0.13.6, el creador: «que dibuje mejor la mancuerna»): en el flujo
     # simple, una mancuerna de muestra como última imagen en las escenas con mancuernas (mancuerna_de).
     ref_mancuerna: Path | None = None
+    # 0.14.0 (el creador, 23/11/2026: «el fondo en el programa»): el fondo de las escenas que no piden otro (la columna
+    # «fondo» del CSV vacía), en inglés, y si hay, una imagen de ese fondo ([referencias] fondo) para que salga igual.
+    fondo: str = ""
+    ref_fondo: Path | None = None
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -244,6 +248,8 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         vistas=vistas,
         referencias={v: Path(carpeta) / refs.get(v, f"refs/personaje-{v}.png") for v in VISTAS},
         ref_mancuerna=(Path(carpeta) / str(refs["mancuerna"])) if refs.get("mancuerna") else None,
+        fondo=" ".join(str(d.get("fondo", "")).split()),
+        ref_fondo=(Path(carpeta) / str(refs["fondo"])) if refs.get("fondo") else None,
         plantilla_ejercicio=" ".join(str(pl["ejercicio"]).split()),
         plantilla_personaje=" ".join(str(pl["personaje"]).split()),
         plantilla_pintar=" ".join(str(pl["pintar"]).split()),
@@ -559,8 +565,17 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     pose = _formatear(plantilla, **comunes)
     if "{material}" not in plantilla and material not in pose:
         pose += " " + material
-    if mancuerna_de(esc, estilo):  # 0.13.6: la mancuerna de muestra va la última
-        pose += " " + frase_mancuerna(len(referencias_de(esc)) + 1)
+    base = len(referencias_de(esc))
+    numero = {tipo: base + i + 1 for i, (tipo, _) in enumerate(extras_de(esc, estilo))}
+    fondo = frase_fondo(esc, estilo, numero.get("fondo"))  # 0.14.0
+    if fondo:
+        pose += " " + fondo
+    if "mancuerna" in numero:  # 0.13.6
+        pose += " " + frase_mancuerna(numero["mancuerna"])
+    if esc.zona and estilo.pintar_musculo and not pinta_con_puntos(esc, estilo):
+        # 0.14.0: el músculo en rojo en la misma pasada (el creador, 23/11/2026), sin DWPose
+        zona, resto = partir_zona(esc.zona)
+        pose += " " + _formatear(estilo.plantilla_rojo_una_pasada, zona=zona, zona_resto=f"{resto}." if resto else "")
     if extra.strip():
         pose += f" Additional direction for this image: {extra.strip().rstrip('.')}."
     res = {"pose": pose, "pintar": None}
@@ -637,16 +652,51 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
 MAX_REFERENCIAS = 3  # Qwen-Image-Edit admite «image 1» a «image 3»
 
 
+FONDO_CREMA_EN = ("Background: plain solid light cream that fills the whole picture behind him, with no floor, no ground "
+                  "line, no horizon line, no floor shadow and no shadow under the feet.")
+
+
+def fondo_de(esc: Escena) -> str:
+    """El fondo que pide la escena (columna «fondo», 0.14.0): «crema», un sitio escrito, o «» (el del estilo)."""
+    f = " ".join(str(getattr(esc.fila, "fondo", "") or "").split())
+    return "crema" if f.lower() in ("crema", "cream", "plain") else f
+
+
+def extras_de(esc: Escena, estilo: Estilo | None) -> list[tuple[str, Path]]:
+    """Las imágenes de muestra (flujo simple) que van detrás del personaje y de la pose, hasta MAX_REFERENCIAS: primero
+    el fondo del estilo si la escena lo usa (0.14.0), luego la mancuerna si lleva mancuernas (0.13.6)."""
+    if estilo is None or not estilo.simple:
+        return []
+    extras: list[tuple[str, Path]] = []
+    if estilo.fondo and not fondo_de(esc) and estilo.ref_fondo is not None and estilo.ref_fondo.is_file():
+        extras.append(("fondo", estilo.ref_fondo))
+    if (estilo.ref_mancuerna is not None and estilo.ref_mancuerna.is_file()
+            and (esc.equipo == "dumbbell" or re.search(r"dumbbell", esc.fila.escena_en, re.IGNORECASE))):
+        extras.append(("mancuerna", estilo.ref_mancuerna))
+    return extras[:max(0, MAX_REFERENCIAS - len(referencias_de(esc)))]
+
+
 def mancuerna_de(esc: Escena, estilo: Estilo | None) -> Path | None:
-    """La mancuerna de muestra (0.13.6) si la escena lleva mancuernas (su ejercicio o «dumbbell» en el texto), el
-    estilo es del flujo simple y la tiene, y aún cabe una imagen más."""
-    if estilo is None or not estilo.simple or estilo.ref_mancuerna is None or not estilo.ref_mancuerna.is_file():
-        return None
-    if esc.equipo != "dumbbell" and not re.search(r"dumbbell", esc.fila.escena_en, re.IGNORECASE):
-        return None
-    if len(referencias_de(esc)) >= MAX_REFERENCIAS:
-        return None
-    return estilo.ref_mancuerna
+    """La mancuerna de muestra (0.13.6), si la escena la lleva (ver extras_de)."""
+    return next((p for tipo, p in extras_de(esc, estilo) if tipo == "mancuerna"), None)
+
+
+def frase_fondo(esc: Escena, estilo: Estilo, n: int | None) -> str:
+    """El fondo en el prompt (0.14.0): crema, el sitio escrito en el CSV, el del estilo (con su imagen «n» si la hay), o
+    nada si el estilo no tiene fondo propio (entonces manda el texto del estilo, como antes)."""
+    f = fondo_de(esc)
+    if f == "crema":
+        return FONDO_CREMA_EN
+    if f:
+        return (f"Background: {f.rstrip('.')}, drawn in the same flat 2D style with thick outlines and flat colors, "
+                "simple and uncluttered.")
+    if not estilo.fondo:
+        return ""
+    if n:
+        return (f"Background: exactly the place in image {n} ({estilo.fondo.rstrip('.')}): the same walls, floor, equipment, "
+                f"colors and light, seen from the same angle; he stands on its floor. Image {n} only gives the place: never "
+                "copy a person from it.")
+    return f"Background: {estilo.fondo.rstrip('.')}."
 
 
 def frase_mancuerna(n: int) -> str:
@@ -658,11 +708,10 @@ def frase_mancuerna(n: int) -> str:
 
 
 def referencias_de(esc: Escena, estilo: Estilo | None = None) -> list[Path]:
-    """Las imágenes de la escena: el personaje, la de la pose si hay, y la mancuerna de muestra si toca (con estilo)."""
+    """Las imágenes de la escena: el personaje, la de la pose si hay y, con estilo, las de muestra (fondo, mancuerna)."""
     segunda = esc.biblioteca or esc.coleccion or esc.foto
     refs = [esc.ref_personaje] + ([segunda] if segunda else [])
-    muestra = mancuerna_de(esc, estilo) if estilo is not None else None
-    return refs + ([muestra] if muestra else [])
+    return refs + ([p for _, p in extras_de(esc, estilo)] if estilo is not None else [])
 
 
 # --------------------------------------------------------------------------
@@ -1590,8 +1639,8 @@ def plan_ejercicios(ep, cfg: Config) -> list[dict]:
                      esc.coleccion_modo, "") + ")"] if esc.coleccion else
                 [f"{esc.ejercicio}_{esc.fase}.jpg (Free Exercise DB)"] if esc.ejercicio and not estilo.simple else
                 ["ninguna: la pose sale solo del texto"] if esc.ejercicio else [])
-            if mancuerna_de(esc, estilo):  # 0.13.6
-                d["referencias"].append(f"{estilo.ref_mancuerna.name} (muestra de mancuerna)")
+            for tipo, ruta in extras_de(esc, estilo):  # 0.13.6 y 0.14.0
+                d["referencias"].append(f"{ruta.name} (muestra de {tipo})")
             d["bloques"] = [f"vista: {esc.vista}"] + ([f"pose: {esc.ejercicio} ({'final' if esc.fase else 'inicio'})"
                                                      + (" · de la biblioteca" if esc.biblioteca else
                                                         " · de la colección" if esc.coleccion else "")]

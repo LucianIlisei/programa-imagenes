@@ -42,7 +42,7 @@ CABECERAS = [
     COLUMNAS + [COLUMNA_ELEMENTOS],
 ]
 # Canales de ejercicios (0.10): columnas opcionales más, detrás de las anteriores y en cualquier orden.
-COLUMNAS_EJERCICIOS = ["vista", "ejercicio", "fase", "zona_roja", "posicion"]
+COLUMNAS_EJERCICIOS = ["vista", "ejercicio", "fase", "zona_roja", "posicion", "fondo"]
 
 
 def cabecera_valida(cabecera: list[str]) -> bool:
@@ -77,6 +77,7 @@ class Fila:
     fase: str = ""
     zona_roja: str = ""
     posicion: str = ""
+    fondo: str = ""  # 0.14.0: el fondo de la escena (vacío = el del estilo; «crema»; o un sitio escrito en inglés)
 
     @property
     def es_entorno(self) -> bool:
