@@ -1,0 +1,115 @@
+"""0.15.0: reutilizar imágenes. El gesto de la colección para las escenas sin ejercicio (igual o parecido), el banco de
+aprobadas (al aprobar, la imagen tal cual; otro episodio que pide lo mismo la recibe sin dibujar) y la biblioteca de
+poses solo con imágenes sobre crema y sin rojo. Sin ComfyUI: ComfyFalso dibuja."""
+from __future__ import annotations
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+sys.path.insert(0, str(RAIZ / "tests"))
+
+from programa import canal_ejercicios as ce  # noqa: E402
+from programa import reutilizar as ru  # noqa: E402
+from programa.episodios import abrir_episodio, copiar_estilo, crear_episodio  # noqa: E402
+from test_ejercicios import ComfyFalso  # noqa: E402
+from test_fondo import CSV, entorno_fondo, escena  # noqa: E402
+
+
+def coleccion_de_prueba(raiz: Path) -> Path:
+    """coleccion/prueba/ con 4 imágenes descritas por el «juez»."""
+    c = raiz / "coleccion" / "prueba"
+    (c / "imagenes").mkdir(parents=True, exist_ok=True)
+    filas = [
+        ("waving.png", "Blue muscular figure waving with one hand", "front", "full_body", "", "plain_light", 1, "standard"),
+        ("scratch.png", "Blue muscular character scratching his head, confused", "front", "full_body", "", "plain_light", 1, "standard"),
+        ("flex_red.png", "Blue muscular character flexing biceps", "front", "full_body", "biceps", "plain_light", 1, "standard"),
+        ("skinny.png", "Skinny blue figure waving with one hand", "front", "full_body", "", "plain_light", 1, "skinny"),
+    ] + [(f"relleno{i}.png", desc, "front", "full_body", "", "plain_light", 1, "standard") for i, desc in enumerate((
+        "Blue figure sitting on a chair", "Blue figure running fast", "Blue figure lying on a bench", "Blue figure jumping rope",
+        "Blue figure drinking water", "Blue figure doing push-ups", "Blue figure stretching legs", "Blue figure holding a bag"))]
+    lineas = []
+    for archivo, desc, vista, encuadre, rojo, fondo, n, variante in filas:
+        Image.new("RGB", (64, 36), "white").save(c / "imagenes" / archivo)
+        lineas.append(json.dumps({"archivo": archivo, "veredicto": "otra", "respuesta": {
+            "kind": "pose", "view": vista, "framing": encuadre, "red_muscle": rojo, "background": fondo,
+            "characters": n, "same_character": True, "variant": variante, "problems": [], "description": desc}}))
+    (c / "juez.jsonl").write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    ru._INDICE.clear()
+    return c
+
+
+class PruebaGesto(unittest.TestCase):
+    def test_igual_parecido_y_nada(self):
+        tmp, cfg, ep = entorno_fondo()
+        coleccion_de_prueba(tmp)
+        h = ru.de_la_coleccion(tmp, "standing and waving with one hand", "frontal", "crema", "")
+        self.assertEqual((h.ruta.name, h.modo), ("waving.png", "tal_cual"))  # igual, sobre crema y sin rojo
+        h = ru.de_la_coleccion(tmp, "standing and waving with one hand", "frontal", "the gym", "")
+        self.assertEqual(h.modo, "exacta")  # igual, pero con otro fondo: se copia la postura
+        h = ru.de_la_coleccion(tmp, "scratching his head with one hand, in a kitchen", "frontal", "crema", "")
+        self.assertEqual(h.ruta.name, "scratch.png")
+        self.assertIsNone(ru.de_la_coleccion(tmp, "standing and waving with one hand", "lateral", "crema", ""))  # otra vista
+        self.assertIsNone(ru.de_la_coleccion(tmp, "lying on the floor reading a book", "frontal", "crema", ""))
+        self.assertIsNone(ru.de_la_coleccion(tmp, f"waving with one hand next to {ce.reutilizar.__name__} two plain "
+                                             "light gray faceless mannequin-like men", "frontal", "crema", ""))
+
+    def test_en_el_prompt_y_las_referencias(self):
+        tmp, cfg, ep = entorno_fondo()
+        coleccion_de_prueba(tmp)
+        esc, estilo = escena(cfg, ep, "E09-002")  # «standing and waving» (sin «with one hand»): parecida
+        self.assertEqual((esc.gesto.name, esc.gesto_modo), ("waving.png", "parecida"))
+        self.assertEqual([r.name for r in ce.referencias_de(esc, estilo)][1], "waving.png")
+        self.assertIn(ce.GESTO_PARECIDO, ce.prompts_de(esc, estilo)["pose"])
+
+
+class PruebaAprobadas(unittest.TestCase):
+    def test_aprobar_y_reutilizar_en_otro_episodio(self):
+        tmp, cfg, ep = entorno_fondo()
+        ce.generar_escena_ejercicio(ep, cfg, ComfyFalso(rojo=""), "E09-003", aviso=lambda *_: None)  # el baño
+        ep.aprobar("E09-003")
+        ruta = ce.guardar_aprobada(ep, cfg, "E09-003")
+        self.assertTrue(ruta.is_file() and ruta.parent.name == "aprobadas")
+        meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual((meta["fondo"], meta["vista"], meta["modo"]), ("a small bathroom with a mirror", "lateral", "personaje"))
+        # otro episodio con la misma escena: se pone la aprobada, sin dibujar
+        crear_episodio(cfg, "ep10", "escenas-ep10.csv", CSV.replace("E09-", "E10-"))
+        ep10 = abrir_episodio(cfg, "ep10")
+        copiar_estilo(ep.carpeta, ep10.carpeta)
+        puestas = ce.poner_del_banco(abrir_episodio(cfg, "ep10"), cfg)
+        self.assertIn(("E10-003", "aprobada"), [(p["id"], p["origen"]) for p in puestas])
+        self.assertNotIn("E10-001", [p["id"] for p in puestas])  # otra escena: se dibujará
+
+    def test_otro_fondo_no_vale(self):
+        tmp, cfg, ep = entorno_fondo()
+        ce.generar_escena_ejercicio(ep, cfg, ComfyFalso(rojo=""), "E09-003", aviso=lambda *_: None)
+        ep.aprobar("E09-003")
+        ce.guardar_aprobada(ep, cfg, "E09-003")
+        carpeta = ce.carpeta_biblioteca(cfg, ce.cargar_estilo(ep.carpeta))
+        self.assertIsNotNone(ru.aprobada_igual(carpeta, "flexing in front of a mirror", "lateral",
+                                               "a small bathroom with a mirror", ""))
+        self.assertIsNone(ru.aprobada_igual(carpeta, "flexing in front of a mirror", "lateral", "crema", ""))
+        self.assertIsNone(ru.aprobada_igual(carpeta, "flexing in front of a mirror", "lateral",
+                                            "a small bathroom with a mirror", "biceps"))
+
+    def test_biblioteca_de_poses_solo_limpia(self):
+        tmp, cfg, ep = entorno_fondo(pintar=True)
+        texto = (ep.carpeta / "escenas-ep09.csv").read_text(encoding="utf-8")
+        nueva = texto.replace('E09-001,a,personaje,#F3E7D1,3,"standing and curling two black dumbbells",,,,frontal,,,biceps,center,',
+                              'E09-001,a,ejercicio,#F3E7D1,3,"a dumbbell biceps curl",,,,frontal,Dumbbell_Bicep_Curl,1,biceps,center,')
+        (ep.carpeta / "escenas-ep09.csv").write_text(nueva, encoding="utf-8")
+        ep = abrir_episodio(cfg, "ep09")
+        ce.generar_escena_ejercicio(ep, cfg, ComfyFalso(rojo=""), "E09-001", aviso=lambda *_: None)
+        ep.aprobar("E09-001")
+        r = ce.guardar_en_biblioteca(ep, cfg, "E09-001")
+        self.assertIsNone(r["guardada"])  # con el gimnasio de fondo (y el rojo en la misma imagen): no
+        self.assertIsNotNone(ce.guardar_aprobada(ep, cfg, "E09-001"))  # pero sí al banco de aprobadas, tal cual
+
+
+if __name__ == "__main__":
+    unittest.main()

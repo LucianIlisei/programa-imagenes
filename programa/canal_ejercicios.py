@@ -47,7 +47,7 @@ from .config import Config
 from .ejercicios import BaseEjercicios, ErrorEjercicios
 from .escenas import Fila
 from .gemini import Resultado
-from . import catalogo, manos, pintar
+from . import catalogo, reutilizar, manos, pintar
 from .juez import pixeles, visual
 from .prompts import ErrorBloques
 
@@ -365,6 +365,11 @@ class Escena:
     coleccion_mismo_material: bool = True  # la imagen lleva el material de la escena (según juez.jsonl)
     frase: str = ""  # la frase propia del ejercicio en el catálogo (0.11.3)
     persona_ref: str = ""  # quién sale en la ilustración de Simply Fitness: «hombre» o «mujer» (0.11.3)
+    # 0.15.0: en las escenas sin ejercicio, una imagen de la colección con el mismo gesto («exacta»: se copia la postura;
+    # «tal_cual»: igual hasta en el fondo y el rojo, la pone el banco sin dibujar) o parecido («parecida»: guía)
+    gesto: Path | None = None
+    gesto_modo: str = ""
+    gesto_desc: str = ""
 
 
 def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fila: Fila,
@@ -493,10 +498,24 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
     entrada = catalogo.entrada(cfg.raiz, ejercicio) if ejercicio else None
     if estilo.simple and ejercicio and not bib and col is None:
         avisos.append("no hay imagen de la pose (ni de tu personaje ni una ilustración que valga): sale solo del texto")
+    gesto = None
+    if estilo.simple and estilo.usar_coleccion and not ejercicio and not bib and col is None:
+        gesto = reutilizar.de_la_coleccion(cfg.raiz, fila.escena_en, vista, fondo_clave(fila, estilo), rojo_clave(fila, estilo))
     return Escena(fila, vista, ejercicio, fase, musculo, zona, posicion, checks, ref, foto, avisos, bib, equipo,
                   col.ruta if col else None, col.modo if col else "", col.ejercicio if col else "",
                   col.mismo_material if col else True, entrada.frase if entrada else "",
-                  entrada.sf_persona if entrada and col and col.modo == "simplyfitness" else "")
+                  entrada.sf_persona if entrada and col and col.modo == "simplyfitness" else "",
+                  gesto=gesto.ruta if gesto else None, gesto_modo=gesto.modo if gesto else "",
+                  gesto_desc=f"{gesto.descripcion} ({gesto.parecido:.2f})" if gesto else "")
+
+
+def fondo_clave(fila: Fila, estilo: Estilo) -> str:
+    """El fondo que llevará de verdad la imagen de esa fila (0.15.0): para comparar con las aprobadas y la colección."""
+    return reutilizar.clave_fondo(getattr(fila, "fondo", ""), estilo.fondo)
+
+
+def rojo_clave(fila: Fila, estilo: Estilo) -> str:
+    return (fila.zona_roja or "").strip() if estilo.pintar_musculo else ""
 
 
 def _formatear(plantilla: str, **v) -> str:
@@ -565,6 +584,8 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     pose = _formatear(plantilla, **comunes)
     if "{material}" not in plantilla and material not in pose:
         pose += " " + material
+    if esc.gesto and not (esc.biblioteca or esc.coleccion or esc.foto):  # 0.15.0: el gesto de la colección
+        pose += " " + (GESTO_EXACTO if esc.gesto_modo in ("exacta", "tal_cual") else GESTO_PARECIDO)
     base = len(referencias_de(esc))
     numero = {tipo: base + i + 1 for i, (tipo, _) in enumerate(extras_de(esc, estilo))}
     fondo = frase_fondo(esc, estilo, numero.get("fondo"))  # 0.14.0
@@ -657,6 +678,12 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
 MAX_REFERENCIAS = 3  # Qwen-Image-Edit admite «image 1» a «image 3»
 
 
+GESTO_EXACTO = ("Image 2 shows the same character in exactly this pose: copy his body pose, gesture and framing from "
+                "image 2 exactly; only what this description asks may change. Do not copy its background, its red areas "
+                "or any text.")
+GESTO_PARECIDO = ("Image 2 shows the same character in a similar pose: use it only as a guide for the body pose and "
+                  "gesture; where it differs from this description, follow the description. Do not copy its background, "
+                  "its red areas or any text.")
 FRASES_SOLO_MANOS = (
     ("do not add any other equipment or furniture",
      "he holds or uses no other equipment (the equipment of the room stays in the background)"),
@@ -720,7 +747,7 @@ def frase_mancuerna(n: int) -> str:
 
 def referencias_de(esc: Escena, estilo: Estilo | None = None) -> list[Path]:
     """Las imágenes de la escena: el personaje, la de la pose si hay y, con estilo, las de muestra (fondo, mancuerna)."""
-    segunda = esc.biblioteca or esc.coleccion or esc.foto
+    segunda = esc.biblioteca or esc.coleccion or esc.foto or esc.gesto
     refs = [esc.ref_personaje] + ([segunda] if segunda else [])
     return refs + ([p for _, p in extras_de(esc, estilo)] if estilo is not None else [])
 
@@ -1650,6 +1677,10 @@ def plan_ejercicios(ep, cfg: Config) -> list[dict]:
                      esc.coleccion_modo, "") + ")"] if esc.coleccion else
                 [f"{esc.ejercicio}_{esc.fase}.jpg (Free Exercise DB)"] if esc.ejercicio and not estilo.simple else
                 ["ninguna: la pose sale solo del texto"] if esc.ejercicio else [])
+            if esc.gesto:  # 0.15.0
+                d["referencias"].insert(1, f"{esc.gesto.name} (colección: gesto "
+                                        + {"parecida": "parecido, como guía"}.get(esc.gesto_modo, "igual, se copia la postura")
+                                        + f": «{esc.gesto_desc}»)")
             for tipo, ruta in extras_de(esc, estilo):  # 0.13.6 y 0.14.0
                 d["referencias"].append(f"{ruta.name} (muestra de {tipo})")
             d["bloques"] = [f"vista: {esc.vista}"] + ([f"pose: {esc.ejercicio} ({'final' if esc.fase else 'inicio'})"
@@ -2059,15 +2090,30 @@ def poner_del_banco(ep, cfg: Config, ids: list[str] | None = None) -> list[dict]
     pedidos = {i.upper() for i in ids} if ids else None
     usadas: set[Path] = set()
     hechas = []
+    _, pesos = reutilizar.indice_coleccion(cfg.raiz)
     for fila in ep.filas:
-        if not fila.es_generable or fila.modo != "ejercicio" or not (fila.ejercicio or "").strip():
+        if not fila.es_generable or fila.modo not in ("ejercicio", "personaje"):
             continue
         if pedidos is not None and fila.id.upper() not in pedidos:
             continue
         if ep.versiones(fila.id):
             continue
-        ejercicio, fase, vista = fila.ejercicio.strip(), _fase_de(fila), _vista_de(fila)
-        opciones = imagenes_del_banco(cfg, estilo, ejercicio, fase, vista, fila.escena_en)
+        ejercicio = (fila.ejercicio or "").strip() if fila.modo == "ejercicio" else ""
+        fase, vista = _fase_de(fila), _vista_de(fila)
+        fondo, rojo = fondo_clave(fila, estilo), rojo_clave(fila, estilo)
+        opciones: list[tuple[str, Path]] = []
+        # 0.15.0: 1) una aprobada igual (con su fondo y su rojo); 2) de ejercicio, la biblioteca o la colección, que son
+        # sobre crema y sin rojo; 3) sin ejercicio, una imagen de la colección igual hasta en el fondo y el rojo
+        igual = reutilizar.aprobada_igual(carpeta_biblioteca(cfg, estilo), fila.escena_en, vista, fondo, rojo,
+                                          "ejercicio" if ejercicio else "personaje", ejercicio, fase, pesos)
+        if igual:
+            opciones.append(("aprobada", igual.ruta))
+        if ejercicio and fondo == "crema" and not rojo:
+            opciones += imagenes_del_banco(cfg, estilo, ejercicio, fase, vista, fila.escena_en)
+        if not ejercicio and not opciones and estilo.usar_coleccion:
+            h = reutilizar.de_la_coleccion(cfg.raiz, fila.escena_en, vista, fondo, rojo)
+            if h and h.modo == "tal_cual":
+                opciones.append(("coleccion", h.ruta))
         libres = [o for o in opciones if o[1] not in usadas] or opciones
         if not libres:
             continue
@@ -2077,7 +2123,8 @@ def poner_del_banco(ep, cfg: Config, ids: list[str] | None = None) -> list[dict]
         relativa = ruta.relative_to(cfg.raiz).as_posix() if ruta.is_relative_to(cfg.raiz) else str(ruta)
         meta = {"tipo": "banco", "origen": f"banco:{relativa}", "motor": "banco",
                 "modelo": "Banco de imágenes del canal (sin generar)", "prompt": "",
-                "banco": {"origen": origen, "archivo": relativa, "ejercicio": ejercicio, "fase": fase, "vista": vista}}
+                "banco": {"origen": origen, "archivo": relativa, "ejercicio": ejercicio, "fase": fase, "vista": vista,
+                          "fondo": fondo, "zona_roja": rojo}}
         destino = _guardar_version(ep, cfg, fila, estilo, hecha, meta)
         ep.usar(fila.id, destino.name)
         hechas.append({"id": fila.id, "archivo": destino.name, "origen": origen, "banco": ruta.name})
@@ -2237,6 +2284,25 @@ def _pose_sin_rojo(ep, version: Path) -> Path | None:
     return None
 
 
+def guardar_aprobada(ep, cfg: Config, id_: str) -> Path | None:
+    """0.15.0: la versión aprobada de la escena, tal cual (con su fondo y su rojo), al banco de aprobadas del canal
+    (biblioteca-poses/<canal>/aprobadas/), para ponerla sin dibujar cuando otra escena pida lo mismo."""
+    fila = ep.fila(id_)
+    if not fila.es_generable or fila.modo not in ("ejercicio", "personaje"):
+        return None
+    estado = ep.leer_estado()
+    version = ep.aprobada(fila.id, estado)
+    if version is None:
+        return None
+    estilo = cargar_estilo(ep.carpeta)
+    datos = {"episodio": ep.nombre, "id": fila.id, "version": version.name, "modo": fila.modo,
+             "escena_en": fila.escena_en, "vista": _vista_de(fila), "fondo": fondo_clave(fila, estilo),
+             "zona_roja": rojo_clave(fila, estilo), "encuadre": reutilizar.encuadre_de_texto(fila.escena_en),
+             "ejercicio": (fila.ejercicio or "").strip() if fila.modo == "ejercicio" else "",
+             "fase": _fase_de(fila), "posicion": (fila.posicion or "").strip()}
+    return reutilizar.guardar_aprobada(carpeta_biblioteca(cfg, estilo), version, datos)
+
+
 def guardar_en_biblioteca(ep, cfg: Config, id_: str, sustituir: bool = False) -> dict:
     """Guarda en la biblioteca del canal la pose de la versión aprobada (o en uso) de la escena.
     Devuelve {"guardada": nombre | None, "motivo": texto}."""
@@ -2252,6 +2318,11 @@ def guardar_en_biblioteca(ep, cfg: Config, id_: str, sustituir: bool = False) ->
     version = ep.aprobada(fila.id, estado) or ep.actual(fila.id, estado)
     if version is None:
         return {"guardada": None, "motivo": "la escena no tiene imagen"}
+    meta = leer_json(registro_de(version))
+    if fondo_clave(fila, estilo) != "crema":  # 0.15.0: la biblioteca de poses es sobre crema
+        return {"guardada": None, "motivo": "tiene fondo: la biblioteca de poses es solo de imágenes sobre crema"}
+    if meta.get("zona_roja") and not meta.get("pintado") and not meta.get("prompt_pintar"):
+        return {"guardada": None, "motivo": "el rojo se pintó en la misma imagen: no hay pose sin rojo"}
     pose = _pose_sin_rojo(ep, version)
     if pose is None:
         return {"guardada": None, "motivo": "no encuentro la imagen sin rojo de esta versión"}

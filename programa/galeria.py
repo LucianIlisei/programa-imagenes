@@ -755,12 +755,18 @@ class App:
             raise ValueError(f"{fila.id} se está generando: espera a que termine.")
         ep.aprobar(fila.id)
         self.gestor.olvidar_error(ep.nombre, fila.id)
-        biblioteca = None
+        biblioteca = aprobada = None
         if ep.es_ejercicios and fila.ejercicio:  # la pose aprobada pasa a la biblioteca del canal (0.10.2)
             try:
                 biblioteca = canal_ejercicios.guardar_en_biblioteca(ep, self.cfg, fila.id).get("guardada")
             except (OSError, ValueError, ErrorBloques):
                 biblioteca = None
+        if ep.es_ejercicios:  # 0.15.0: y la imagen tal cual, para ponerla sin dibujar cuando vuelva a hacer falta
+            try:
+                ruta = canal_ejercicios.guardar_aprobada(ep, self.cfg, fila.id)
+                aprobada = ruta.name if ruta else None
+            except (OSError, ValueError, ErrorBloques):
+                aprobada = None
         # Escenas que esperaban a esta (las «same shot as E01-060» y las que pasan en
         # este entorno): si ya aprobaste generar el episodio, se encargan solas. Si lo
         # aprobaste por lotes, no: irán en el próximo lote, a mitad de precio.
@@ -776,7 +782,7 @@ class App:
                     if ep.es_ejercicios or clave_actual() or self._cliente_fijo is not None:
                         self.gestor.lanzar_lote(ep.nombre, [(otra.id, "generar", self._encargo(ep.nombre, otra.id, "generar", {}))])
                         siguientes.append(otra.id)
-        return {"ok": True, "siguientes": siguientes, "biblioteca": biblioteca}
+        return {"ok": True, "siguientes": siguientes, "biblioteca": biblioteca, "aprobada": aprobada}
 
     def a_biblioteca(self, nombre: str, id_: str) -> dict:
         """«Usar como pose de la biblioteca»: sustituye la que hubiera para ese ejercicio, fase y vista."""

@@ -8,4 +8,4 @@ Desde la 0.10, los canales de ejercicios se generan gratis en ComfyUI (canal_eje
 (juez/) que elige la mejor de varias candidatas.
 """
 
-VERSION = "0.14.1"
+VERSION = "0.15.0"
