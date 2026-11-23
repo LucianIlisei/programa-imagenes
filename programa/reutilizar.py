@@ -38,6 +38,9 @@ _OTRAS_FIGURAS = re.compile(r"mannequin|figures|\bmen\b|coach|people|crowd|frien
                             r"gray featureless|two plain", re.IGNORECASE)
 
 
+_MATERIAL = re.compile(r"dumbbell|barbell|\bbar\b|bench|machine|cable|kettlebell|plate|\bpad\b|rack", re.IGNORECASE)
+
+
 def raiz(palabra: str) -> str:
     for fin in ("ing", "ed", "es", "s"):
         if len(palabra) > len(fin) + 3 and palabra.endswith(fin):
@@ -157,10 +160,13 @@ def de_la_coleccion(raiz_programa: Path, escena_en: str, vista: str, fondo: str,
         return None
     imagenes, pesos = indice_coleccion(raiz_programa)
     mias, encuadre, rojo_n = palabras(nucleo(escena_en)), encuadre_de_texto(escena_en), normal_rojo(rojo)
+    material = {m.lower() for m in _MATERIAL.findall(escena_en or "")}
     mejor: tuple[float, Imagen] | None = None
     for im in imagenes:
         if im.vista != vista or (im.encuadre and im.encuadre != encuadre):
             continue
+        if material and not any(m in im.descripcion.lower() for m in material):
+            continue  # 0.15.5: la escena lleva material y la imagen no (BG11-032: una silla para un banco Scott)
         comun = mias & im.palabras
         if not comun or (len(comun) < 2 and max(pesos.get(x, 3.0) for x in comun) < RARA):
             continue  # dos palabras en común, o una poco común (sale en menos de una de cada cinco imágenes)

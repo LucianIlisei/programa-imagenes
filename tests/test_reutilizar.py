@@ -3,12 +3,13 @@ aprobadas (al aprobar, la imagen tal cual; otro episodio que pide lo mismo la re
 poses solo con imágenes sobre crema y sin rojo. Sin ComfyUI: ComfyFalso dibuja."""
 from __future__ import annotations
 
+import dataclasses
 import json
 import sys
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
@@ -205,6 +206,55 @@ class PruebaPrimerPlano(unittest.TestCase):
     def test_no_copiar_la_ropa(self):
         self.assertIn("only the pose", ce.NO_COPIAR_CUERPO)
         self.assertIn("shirtless", ce.NO_COPIAR_CUERPO)
+
+
+class PruebaFeedbackBg11(unittest.TestCase):
+    """0.15.5: lo que el creador vio mal en bg11."""
+
+    def test_frases_con_qwen(self):
+        tmp, cfg, ep = entorno_fondo()
+        esc, estilo = escena(cfg, ep, "E09-001")  # «curling two black dumbbells»
+        estilo.modelo = "qwen"
+        p = ce.prompts_de(esc, estilo)["pose"]
+        self.assertIn(ce.AGARRE, p)
+        self.assertNotIn(ce.CARA_SIN_GESTOS, p)
+        estilo.modelo = "flux"  # con FLUX, sin frases añadidas (el flujo simple)
+        self.assertNotIn(ce.AGARRE, ce.prompts_de(esc, estilo)["pose"])
+        for texto, frase in (("sitting on a bench, disappointed, head tilted down", ce.CARA_SIN_GESTOS),
+                             ("standing with a puzzled look", ce.CARA_SIN_GESTOS),
+                             ("standing between two plain light gray mannequin-like men", ce.FIGURAS_GRISES)):
+            esc.fila = dataclasses.replace(esc.fila, escena_en=texto)
+            self.assertIn(frase, ce.frases_qwen(esc), texto)
+        esc.fila = dataclasses.replace(esc.fila, escena_en="standing and waving")
+        self.assertEqual(ce.frases_qwen(esc), [])
+
+    def test_la_coleccion_no_guia_si_lleva_material(self):
+        """Una silla de la colección como guía de un banco Scott (BG11-032): no."""
+        tmp, cfg, ep = entorno_fondo()
+        coleccion_de_prueba(tmp)
+        self.assertIsNotNone(ru.de_la_coleccion(tmp, "sitting on a chair", "frontal", "crema", ""))
+        self.assertIsNone(ru.de_la_coleccion(tmp, "sitting on a chair at a preacher bench holding an EZ bar",
+                                             "frontal", "crema", ""))
+
+    def test_simply_fitness_en_azul(self):
+        """La piel blanca, azul; la ropa azul marino, gris; el fondo, blanco (BG11-022, 033)."""
+        import tempfile
+        carpeta = Path(tempfile.mkdtemp()) / "posiciones"
+        carpeta.mkdir()
+        im = Image.new("RGB", (120, 160), "white")
+        d = ImageDraw.Draw(im)
+        d.rectangle((30, 20, 90, 140), outline=(15, 16, 48), width=3, fill="white")  # la figura: piel blanca
+        d.rectangle((33, 100, 87, 137), fill=(15, 39, 82))  # el pantalón azul marino
+        d.ellipse((20, 145, 100, 158), fill=(229, 229, 229))  # la sombra del suelo
+        im.save(carpeta / "curl_b.png")
+        azul = ce.sf_en_azul(carpeta / "curl_b.png")
+        self.assertEqual(azul.parent.name, "azul")
+        with Image.open(azul) as a:
+            a = a.convert("RGB")
+            self.assertEqual(a.getpixel((60, 60)), ce.AZUL_PERSONAJE)  # la piel
+            self.assertEqual(a.getpixel((60, 120)), ce.GRIS_PANTALON)  # el pantalón
+            self.assertEqual(a.getpixel((5, 5)), (255, 255, 255))  # el fondo
+            self.assertEqual(a.getpixel((60, 151)), (229, 229, 229))  # la sombra
 
 
 if __name__ == "__main__":

@@ -498,6 +498,8 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
                 # 0.11: si no, la posición que toca de la ilustración de Simply Fitness del ejercicio (catálogo)
                 sf = referencia_simplyfitness(cfg, ejercicio, fase)
                 if sf:
+                    if estilo.modelo == "qwen":
+                        sf = sf_en_azul(sf)  # 0.15.5: Qwen copiaba su piel blanca y su ropa azul marino (BG11-022, 033)
                     col = RefColeccion(sf, "simplyfitness", ejercicio)
                     sf_vista = catalogo.entrada(cfg.raiz, ejercicio).sf_vista
                     if sf_vista and sf_vista != vista:
@@ -623,6 +625,8 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     if modo in ("externa", "simplyfitness"):
         # 0.15.1: «image 2» es otra persona vestida (Simply Fitness): Qwen le copiaba la camiseta y los pantalones (BG11-022)
         pose += " " + NO_COPIAR_CUERPO
+    if estilo.modelo == "qwen":
+        pose += "".join(" " + f for f in frases_qwen(esc))
     base = len(referencias_de(esc))
     numero = {tipo: base + i + 1 for i, (tipo, _) in enumerate(extras_de(esc, estilo))}
     fondo = frase_fondo(esc, estilo, numero.get("fondo"))  # 0.14.0
@@ -774,6 +778,34 @@ def cuantas_mancuernas(texto: str) -> str:
     return ""
 
 
+# 0.15.5, el feedback del creador sobre bg11. Las frases van en positivo: nombrar la boca o la nariz las dibujaba.
+_EMOCIONES = re.compile(
+    r"\b(?:disappoint\w*|puzzl\w*|confus\w*|angr\w*|happ\w*|laugh\w*|smil\w*|winc\w*|shock\w*|surpris\w*|proud|"
+    r"sad\w*|tired|exhaust\w*|scared|afraid|worr\w*|annoy\w*|impress\w*|frustrat\w*|excit\w*|bored|nervous|"
+    r"embarrass\w*|grin\w*|frown\w*|pain\w*|struggl\w*|strain\w*|serious|confident|smug|cheer\w*|crying|upset)\b",
+    re.IGNORECASE)
+CARA_SIN_GESTOS = ("Whatever he feels shows only in his body pose and in his two white slit eyes: his head stays the same "
+                   "smooth blank mask as in image 1.")  # BG11-009, 026, 034
+FIGURAS_GRISES = ("Every other person in the picture is plain light gray all over, from the top of the head down to the "
+                  "feet, like a smooth wooden art mannequin with a blank egg-shaped head; only he is blue.")  # BG11-003, 014
+AGARRE = ("Each hand that holds something closes all its fingers firmly around the handle or the bar, with the thumb "
+          "wrapped around it.")  # BG11-011, 017, 030, 031, 033
+_SUJETA = re.compile(r"dumbbell|barbell|\bbar\b|\bEZ\b|kettlebell|holding|holds", re.IGNORECASE)
+
+
+def frases_qwen(esc: Escena) -> list[str]:
+    """Las frases que se añaden con Qwen según lo que pide la escena (0.15.5)."""
+    texto = esc.fila.escena_en or ""
+    frases = []
+    if _EMOCIONES.search(texto):
+        frases.append(CARA_SIN_GESTOS)
+    if reutilizar.con_otras_figuras(texto) and re.search(r"gr[ae]y|mannequin", texto, re.IGNORECASE):
+        frases.append(FIGURAS_GRISES)
+    if _SUJETA.search(texto) or esc.equipo in ("dumbbell", "barbell", "e-z curl bar", "kettlebells"):
+        frases.append(AGARRE)
+    return frases
+
+
 GESTO_EXACTO = ("Image 2 shows the same character in exactly this pose: copy his body pose, gesture and framing from "
                 "image 2 exactly; only what this description asks may change. Do not copy its background, its red areas "
                 "or any text.")
@@ -802,16 +834,30 @@ def extras_de(esc: Escena, estilo: Estilo | None) -> list[tuple[str, Path]]:
     if estilo is None or not estilo.simple:
         return []
     extras: list[tuple[str, Path]] = []
-    # 0.15.1: en un primer plano, sin la imagen de la sala: con ella, Qwen copiaba su encuadre y dibujaba el cuerpo
-    # entero (BG11-017, 021); el gimnasio va solo escrito
+    # 0.15.1: con la sala entera, Qwen copiaba su encuadre y los primeros planos salían de cuerpo entero (BG11-017,
+    # 021); sin ella, salían en otro gimnasio. 0.15.5: el primer plano lleva la sala recortada (ref_fondo_cerca)
     cerca = reutilizar.encuadre_de_texto(esc.fila.escena_en) == "cerca"
-    if (estilo.fondo and not fondo_de(esc) and not cerca and estilo.ref_fondo is not None
-            and estilo.ref_fondo.is_file()):
-        extras.append(("fondo", estilo.ref_fondo))
+    if estilo.fondo and not fondo_de(esc) and estilo.ref_fondo is not None and estilo.ref_fondo.is_file():
+        extras.append(("fondo", ref_fondo_cerca(estilo.ref_fondo) if cerca else estilo.ref_fondo))
     if (estilo.ref_mancuerna is not None and estilo.ref_mancuerna.is_file()
             and (esc.equipo == "dumbbell" or re.search(r"dumbbell", esc.fila.escena_en, re.IGNORECASE))):
         extras.append(("mancuerna", estilo.ref_mancuerna))
     return extras[:max(0, MAX_REFERENCIAS - len(referencias_de(esc)))]
+
+
+def ref_fondo_cerca(ref: Path) -> Path:
+    """0.15.5: para un primer plano, la sala de muestra recortada por el centro (la pared, el reloj, la parte de arriba del
+    estante y de la jaula), del mismo tamaño: Qwen copia ese encuadre cerrado. Se guarda al lado como <nombre>-cerca.png
+    y se rehace si la sala cambia."""
+    destino = ref.with_name(f"{ref.stem}-cerca{ref.suffix}")
+    if destino.is_file() and destino.stat().st_mtime >= ref.stat().st_mtime:
+        return destino
+    with Image.open(ref) as original:
+        im = original.convert("RGB")
+    w, h = im.size
+    caja = (int(w * 0.18), int(h * 0.05), int(w * 0.73), int(h * 0.60))
+    im.crop(caja).resize((w, h), Image.LANCZOS).save(destino)
+    return destino
 
 
 def mancuerna_de(esc: Escena, estilo: Estilo | None) -> Path | None:
@@ -827,7 +873,7 @@ def frase_fondo(esc: Escena, estilo: Estilo, n: int | None) -> str:
         return FONDO_CREMA_EN
     if f:
         return (f"Background: {f.rstrip('.')}, drawn in the same flat 2D style with thick outlines and flat colors, "
-                "simple and uncluttered.")
+                "simple and uncluttered. The place fills the whole picture from edge to edge.")  # 0.15.5: BG11-001
     if not estilo.fondo:
         return ""
     if n:
@@ -838,7 +884,8 @@ def frase_fondo(esc: Escena, estilo: Estilo, n: int | None) -> str:
 
 
 def frase_mancuerna(n: int) -> str:
-    return (f"Every dumbbell looks exactly like the dumbbell in image {n}: the same plain black hexagonal heads and the "
+    return (f"Every dumbbell looks exactly like the dumbbell in image {n}, and it is small next to him: each of its heads "
+            "is about as big as his fist. The same plain black hexagonal heads and the "
             "same short gray handle, with blank sides and no letters, numbers or logos. Image "
             f"{n} is only a sample of what a dumbbell looks like: never draw that sample dumbbell as an extra, separate or "
             "floating object; only the dumbbells this description asks for appear, and nothing else is copied from image "
@@ -2115,6 +2162,98 @@ def _ilustracion_vale(cfg: Config, estilo: Estilo, ejercicio: str) -> bool:
         return True
     entrada = catalogo.entrada(cfg.raiz, ejercicio)
     return bool(entrada and entrada.sf_persona == estilo.sexo)
+
+
+AZUL_PERSONAJE = (50, 180, 242)  # el azul de la referencia de Blue Gains
+GRIS_PANTALON = (70, 70, 76)
+
+
+def sf_en_azul(ruta: Path) -> Path:
+    """0.15.5: la ilustración de Simply Fitness con la piel blanca pintada del azul del personaje, el pelo también azul
+    (cabeza lisa) y la ropa azul marino de gris oscuro, para que Qwen no copie la piel blanca (salían abdominales
+    blancos), el pelo ni la ropa (BG11-022, 033). El fondo blanco, los huecos entre el cuerpo y el banco (tocan el
+    gris del banco o de la sombra) y las líneas se quedan. Se guarda en referencias/simplyfitness/azul/."""
+    destino = ruta.parent.parent / "azul" / ruta.name
+    if destino.is_file() and destino.stat().st_mtime >= ruta.stat().st_mtime:
+        return destino
+    with Image.open(ruta) as original:
+        im = original.convert("RGB")
+    w, h = im.size
+    marca = (255, 0, 255)
+    fondo = im.copy()
+    for xy in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        if min(fondo.getpixel(xy)) > 235:
+            ImageDraw.floodfill(fondo, xy, marca, thresh=90)  # el fondo y la sombra gris claro del suelo
+    pf = fondo.load()
+    px = im.load()
+
+    def blanco(c):
+        return min(c) > 225
+
+    def marino(c):
+        return abs(c[0] - 15) < 20 and abs(c[1] - 39) < 20 and abs(c[2] - 82) < 25
+
+    # el gris del banco (204), sin el tinte azul del borde de las líneas, y lo que está a menos de 6 px de él (el
+    # banco lleva su propia línea negra alrededor)
+    r_, g_, b_ = im.split()
+    gris = ImageChops.multiply(r_.point(lambda v: 255 if 199 <= v <= 209 else 0),
+                               ImageChops.difference(r_, g_).point(lambda v: 255 if v <= 2 else 0))
+    gris = ImageChops.multiply(gris, ImageChops.difference(r_, b_).point(lambda v: 255 if v <= 2 else 0))
+    cerca_banco = gris.filter(ImageFilter.MaxFilter(13)).load()
+
+    visto = bytearray(w * h)
+
+    def componente(x0, y0, es):
+        pila, puntos, borde = [(x0, y0)], [], []  # borde: los vecinos que no son de la mancha
+        visto[y0 * w + x0] = 1
+        while pila:
+            x, y = pila.pop()
+            puntos.append((x, y))
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= nx < w and 0 <= ny < h:
+                    if es(px[nx, ny]) and pf[nx, ny] != marca:
+                        if not visto[ny * w + nx]:
+                            visto[ny * w + nx] = 1
+                            pila.append((nx, ny))
+                    else:
+                        borde.append((nx, ny))
+                else:
+                    borde.append(None)  # toca el borde de la imagen: es el fondo
+        return puntos, borde
+
+    for y in range(h):
+        for x in range(w):
+            if visto[y * w + x] or pf[x, y] == marca or not blanco(px[x, y]):
+                continue
+            puntos, borde = componente(x, y, blanco)
+            banco = sum(1 for q in borde if q is not None and cerca_banco[q])
+            if banco < 0.3 * len(borde):  # rodeado de líneas: es piel (un hueco entre las patas del banco, blanco)
+                for q in puntos:
+                    px[q] = AZUL_PERSONAJE
+    # el pelo oscuro (del color de las líneas) es una mancha gruesa: lo que queda tras quitar lo fino
+    r_, g_, b_ = im.split()
+    oscuro = ImageChops.multiply(r_.point(lambda v: 255 if v < 40 else 0), g_.point(lambda v: 255 if v < 30 else 0))
+    oscuro = ImageChops.multiply(oscuro, ImageChops.subtract(b_, r_).point(lambda v: 255 if v > 20 else 0))
+    grueso = oscuro.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.MaxFilter(7)).load()
+    for y in range(int(h * 0.45)):  # solo en la mitad de arriba: la cabeza
+        for x in range(w):
+            if grueso[x, y]:
+                px[x, y] = AZUL_PERSONAJE
+    marinos = []
+    for y in range(h):
+        for x in range(w):
+            if not visto[y * w + x] and pf[x, y] != marca and marino(px[x, y]):
+                marinos.append(componente(x, y, marino)[0])
+    if marinos:
+        mayor = max(len(m) for m in marinos)
+        arriba = min(marinos, key=lambda m: min(q[1] for q in m))
+        for m in marinos:
+            pelo = m is arriba and len(m) < 0.4 * mayor and len(marinos) > 1
+            for q in m:
+                px[q] = AZUL_PERSONAJE if pelo else GRIS_PANTALON
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    im.save(destino)
+    return destino
 
 
 def referencia_simplyfitness(cfg: Config, ejercicio: str, fase: int) -> Path | None:
