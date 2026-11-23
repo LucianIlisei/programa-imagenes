@@ -4,7 +4,8 @@ Hugging Face (Comfy-Org y lightx2v, Apache 2.0), con la huella sha256 comprobada
 sigue por donde iba; lo que ya está bien no se vuelve a bajar.
 
 Se ejecuta EN EL SERVIDOR (lo copia y lo lanza gpu-alquilada.bat), con el python3 que trae la plantilla de ComfyUI:
-    python3 bajar_modelos.py [carpeta de modelos de ComfyUI] [--sin-flux]
+    python3 bajar_modelos.py [carpeta de modelos de ComfyUI] [--con-juez] [--con-flux]
+Desde la 0.15.6 baja solo Qwen (unos 32 GB): el juez visual está apagado y FLUX se usa en el portátil.
 Sin carpeta, busca la de ComfyUI en los sitios de siempre (/workspace/ComfyUI/models…). Solo la biblioteca estándar.
 """
 from __future__ import annotations
@@ -120,13 +121,13 @@ def carpeta_de_modelos(argumento: str | None) -> Path | None:
 
 
 def main(argv: list[str]) -> int:
-    sin_flux = "--sin-flux" in argv
+    con_juez, con_flux = "--con-juez" in argv, "--con-flux" in argv  # 0.15.6: por defecto, solo Qwen
     args = [a for a in argv if not a.startswith("--")]
     base = carpeta_de_modelos(args[0] if args else None)
     if base is None:
         print("No encuentro la carpeta de modelos de ComfyUI. Pásamela: python3 bajar_modelos.py /ruta/ComfyUI/models")
         return 1
-    lista = QWEN + JUEZ + ([] if sin_flux else FLUX)
+    lista = QWEN + (JUEZ if con_juez else []) + (FLUX if con_flux else [])
     print(f"Modelos en {base}: {len(lista)} archivos, {sum(a[4] for a in lista):.0f} GB como mucho", flush=True)
     bien = all([bajar(base, *a) for a in lista])
     print("TODO LISTO" if bien else "FALTA ALGO: mira lo de arriba y vuelve a lanzarlo (sigue por donde iba)", flush=True)

@@ -15,7 +15,7 @@ El programa se queda en tu portátil; en la gráfica alquilada solo va ComfyUI. 
 
 - **RunPod → Pods → Deploy**, plantilla de **ComfyUI** (la oficial o «ComfyUI» de la comunidad, con ComfyUI reciente).
 - Gráfica: **L40S de 48 GB** (unos 0,8 $/hora): Qwen y el juez caben a la vez. Una RTX 4090 de 24 GB también sirve, algo más justa.
-- Disco del pod: **al menos 80 GB** (los modelos ocupan unos 52 GB).
+- Disco del pod: **al menos 50 GB** (desde la 0.15.6 solo se baja Qwen, unos 32 GB; con `--con-juez` y `--con-flux` en `bajar_modelos.py`, también el juez visual y FLUX, unos 52 GB en total). En un pod nuevo el disco empieza vacío y hay que bajarlo todo otra vez.
 - La plantilla oficial de ComfyUI de RunPod pide dos contraseñas en **Set overrides → Environment variables**: `COMFYUI_PASSWORD` y `FILEBROWSER_PASSWORD`, **de 12 caracteres o más** (con menos, no arranca ComfyUI). Inventa dos, distintas, y no las compartas.
 - Cuando arranque, en **Connect** copia los datos de **«SSH over exposed TCP»**: la IP y el puerto (por ejemplo `ssh root@213.x.x.x -p 22045`). **Si reinicias o editas el pod, el puerto cambia:** vuelve a mirarlo.
 

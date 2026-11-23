@@ -21,7 +21,7 @@ scp %SSHOPC% -P %PUERTO% "herramientas\gpu_alquilada\bajar_modelos.py" root@%IP%
 if errorlevel 1 goto fallo
 
 echo.
-echo  2/3 Descargo los modelos en el servidor (unos 52 GB; en el centro de datos, pocos minutos)...
+echo  2/3 Descargo Qwen en el servidor (unos 32 GB; si ya estaba, solo lo compruebo)...
 ssh %SSHOPC% -p %PUERTO% root@%IP% "python3 /tmp/bajar_modelos.py %CARPETA%"
 if errorlevel 1 goto fallo
 
