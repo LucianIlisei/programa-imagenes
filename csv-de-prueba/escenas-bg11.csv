@@ -1,0 +1,46 @@
+id,seccion,modo,fondo_hex,seg,escena_en,en_edicion,vista,ejercicio,fase,zona_roja,posicion
+BG11-001,gancho,personaje,#F3E7D1,2,"standing in front of a bathroom mirror, flexing one biceps and looking at his reflection",Fondo: baño con espejo,lateral,,,,center
+BG11-002,gancho,personaje,#F3E7D1,2,"carrying a big heavy cardboard box in both arms, arms bent and straining",Fondo: recibidor de casa,tres_cuartos,,,,right
+BG11-003,gancho,personaje,#F3E7D1,3,tight close-up crop (the rest of his body is outside the picture) of two forearms arm-wrestling on a small table: his blue arm against a plain light gray featureless arm,Fondo: mesa de bar,frontal,,,,center
+BG11-004,gancho,personaje,#F3E7D1,2,"standing in a front double biceps pose, but his arms look small and flat",Fondo: gimnasio,frontal,,,,center
+BG11-005,gancho,personaje,#F3E7D1,2,"standing with his arms crossed while two plain light gray faceless mannequin-like shirtless humanoid men with smooth bald heads (no hair, no faces) in dark shorts look at his arms",Fondo: gimnasio,frontal,,,,left
+BG11-006,gancho,personaje,#F3E7D1,3,swinging a heavy black dumbbell up with his whole body leaning far back,Texto: HEAVY SWINGS; Fondo: gimnasio,lateral,,,,left
+BG11-007,gancho,personaje,#F3E7D1,2,"curling two black dumbbells only halfway, elbows still bent at ninety degrees at the bottom",Texto: HALF REPS; Fondo: gimnasio,lateral,,,,left
+BG11-008,gancho,personaje,#F3E7D1,2,walking away carrying a gym bag over his shoulder,Texto: 5 MIN; Fondo: gimnasio,tres_cuartos,,,,right
+BG11-009,gancho,personaje,#F3E7D1,2,"sitting on a flat gym bench flexing one arm, disappointed, head tilted down",Texto: GENETICS ✕; Fondo: gimnasio,frontal,,,,left
+BG11-010,gancho,personaje,#F3E7D1,3,"standing and raising one hand with an open palm, puzzled, as if asking a question",Texto: ZONE 3?; Fondo: gimnasio,frontal,,,,right
+BG11-011,el truco,personaje,#F3E7D1,4,"standing tall, arms almost straight at the bottom of a curl, holding two black dumbbells, biceps stretched",Texto: LOADED LONG; Fondo: gimnasio,frontal,,,,center
+BG11-012,el truco,personaje,#F3E7D1,3,"tight close-up crop (the rest of his body is outside the picture) of his arm almost straight at the bottom of a curl, holding a black dumbbell, biceps stretched",Texto: DEEP STRETCH; Fondo: gimnasio,lateral,,,,right
+BG11-013,el truco,personaje,#F3E7D1,3,"letting two black dumbbells drop fast down to his thighs, arms loose",Fondo: gimnasio,lateral,,,,left
+BG11-014,el truco,personaje,#F3E7D1,3,"standing between two plain light gray faceless mannequin-like shirtless humanoid men with smooth bald heads (no hair, no faces) in dark shorts, one of them pointing at the dumbbells in his hands and laughing",Fondo: gimnasio,frontal,,,,center
+BG11-015,el truco,personaje,#F3E7D1,2,holding two small light black dumbbells and shrugging,Texto: LIGHTER; Fondo: gimnasio,frontal,,,,right
+BG11-016,el truco,personaje,#F3E7D1,2,standing confidently and pointing at his own biceps,Fondo: gimnasio,frontal,,,,center
+BG11-017,zona 1: el pico,personaje,#F3E7D1,3,"tight close-up crop (the rest of his body is outside the picture) of his flexed upper arm from the front, the outer part of the biceps peak bulging",Texto: LONG HEAD; Fondo: gimnasio,frontal,,,,center
+BG11-018,zona 1: el pico,personaje,#F3E7D1,3,standing in a front double biceps pose with big peaked biceps,Fondo: gimnasio,frontal,,,,center
+BG11-019,zona 1: el pico,personaje,#F3E7D1,3,"standing with both arms hanging straight down slightly behind his body, holding two black dumbbells",Texto: BEHIND THE BODY; Fondo: gimnasio,lateral,,,,left
+BG11-020,zona 1: el pico,ejercicio,#F3E7D1,3,"an incline dumbbell curl seen from a three-quarter angle: lying back on a bench set at 45 degrees, arms hanging straight down behind the torso, palms forward",Texto: INCLINE CURL; Fondo: gimnasio,tres_cuartos,Incline_Dumbbell_Curl,0,,center
+BG11-021,zona 1: el pico,personaje,#F3E7D1,3,"tight close-up crop (the rest of his body is outside the picture) of his arm hanging straight down behind an incline bench, palm forward, holding a black dumbbell",Texto: 1 - ARMS BEHIND; Fondo: gimnasio,tres_cuartos,,,,right
+BG11-022,zona 1: el pico,ejercicio,#F3E7D1,4,"an incline dumbbell curl seen from a three-quarter angle: lying back on a bench set at 45 degrees, both dumbbells curled up to the shoulders, elbows still pointing down",Texto: 2 - ELBOWS STILL; Fondo: gimnasio,tres_cuartos,Incline_Dumbbell_Curl,1,,center
+BG11-023,zona 1: el pico,personaje,#F3E7D1,3,"lying back on an incline bench, slowly lowering two black dumbbells, arms halfway down",Texto: 3 S DOWN; Fondo: gimnasio,tres_cuartos,,,,center
+BG11-024,zona 1: el pico,personaje,#F3E7D1,3,"straining on an incline bench to curl two black dumbbells, sweat drops",Fondo: gimnasio,tres_cuartos,,,,center
+BG11-025,patrocinio,personaje,#F3E7D1,3,"tight close-up crop (the rest of his body is outside the picture) of his upper body from the waist up, holding a smartphone and looking at it",Texto: [SPONSOR],frontal,,,,left
+BG11-026,patrocinio,personaje,#F3E7D1,4,standing and raising one finger,Texto: FREE · QR,frontal,,,,left
+BG11-027,patrocinio,personaje,#F3E7D1,2,standing and waving with one hand,,frontal,,,,left
+BG11-028,zona 2: el grosor,personaje,#F3E7D1,3,"tight close-up crop (the rest of his body is outside the picture) of his upper arm from the front with the palm up, the inner part of the biceps bulging",Texto: SHORT HEAD; Fondo: gimnasio,frontal,,,,center
+BG11-029,zona 2: el grosor,personaje,#F3E7D1,3,"standing with his elbows raised in front of his body, curling two black dumbbells",Texto: ELBOWS IN FRONT; Fondo: gimnasio,lateral,,,,left
+BG11-030,zona 2: el grosor,ejercicio,#F3E7D1,3,"a preacher curl seen from a three-quarter angle: sitting at a preacher bench, armpits tight on the pad, arms almost straight at the bottom holding an EZ bar",Texto: PREACHER CURL; Fondo: gimnasio,tres_cuartos,Preacher_Curl,0,,center
+BG11-031,zona 2: el grosor,personaje,#F3E7D1,3,"tight close-up crop (the rest of his body is outside the picture) of his armpits pressed on a preacher bench pad, arms almost straight, hands holding an EZ bar",Texto: 1 - ARMPITS ON THE PAD; Fondo: gimnasio,tres_cuartos,,,,right
+BG11-032,zona 2: el grosor,personaje,#F3E7D1,3,"sitting at a preacher bench, arms almost straight at the bottom holding an EZ bar, controlled and still",Texto: 2 - NO BOUNCE; Fondo: gimnasio,tres_cuartos,,,,center
+BG11-033,zona 2: el grosor,ejercicio,#F3E7D1,3,"a preacher curl seen from a three-quarter angle: sitting at a preacher bench, the EZ bar curled up toward the shoulders, biceps squeezed",Texto: SQUEEZE; Fondo: gimnasio,tres_cuartos,Preacher_Curl,1,,center
+BG11-034,zona 2: el grosor,personaje,#F3E7D1,3,"standing with a puzzled look, one hand raised with an open palm",Texto: ?; Fondo: gimnasio,frontal,,,,right
+BG11-035,zona 3: el braquial,personaje,#F3E7D1,3,"standing side-on, flexing one arm, the arm looking thick from the side",Texto: THICKER; Fondo: gimnasio,lateral,,,,center
+BG11-036,zona 3: el braquial,ejercicio,#F3E7D1,3,"a reverse barbell curl seen from the front: standing, holding a barbell with palms facing down, arms straight",Texto: REVERSE CURL; Fondo: gimnasio,frontal,Reverse_Barbell_Curl,0,,center
+BG11-037,zona 3: el braquial,personaje,#F3E7D1,3,tight close-up crop (the rest of his body is outside the picture) of his two hands holding a barbell with the palms facing down,Texto: 1 - PALMS DOWN; Fondo: gimnasio,frontal,,,,center
+BG11-038,zona 3: el braquial,ejercicio,#F3E7D1,4,"a reverse barbell curl seen from the front: the barbell curled up to the shoulders with palms facing down, elbows pinned to the ribs",Texto: 2 - ELBOWS PINNED; Fondo: gimnasio,frontal,Reverse_Barbell_Curl,1,,center
+BG11-039,zona 3: el braquial,personaje,#F3E7D1,3,"tight close-up crop (the rest of his body is outside the picture) of his forearms straining while holding a barbell with palms down, sweat drops",Texto: BURNING?; Fondo: gimnasio,frontal,,,,center
+BG11-040,tu semana de brazo,personaje,#F3E7D1,3,"standing tall, arms almost straight at the bottom of a curl, holding two black dumbbells",Texto: FULL STRETCH; Fondo: gimnasio,frontal,,,,center
+BG11-041,tu semana de brazo,personaje,#F3E7D1,2,"holding his elbow with his other hand, wincing in pain",Texto: STOP; Fondo: gimnasio,tres_cuartos,,,,right
+BG11-042,tu semana de brazo,personaje,#F3E7D1,3,swinging a heavy black dumbbell up with his whole body leaning far back,Texto: HALF REPS; Fondo: gimnasio,lateral,,,,left
+BG11-043,tu semana de brazo,personaje,#F3E7D1,3,"standing with his big arms crossed between two plain light gray faceless mannequin-like shirtless humanoid men with smooth bald heads (no hair, no faces) in dark shorts, who look impressed",Texto: 3 ZONES; Fondo: gimnasio,frontal,,,,center
+BG11-044,tu semana de brazo,personaje,#F3E7D1,3,pointing at the viewer with one finger,,frontal,,,,center
+BG11-045,tu semana de brazo,personaje,#F3E7D1,3,standing and waving goodbye with one hand,,frontal,,,,center

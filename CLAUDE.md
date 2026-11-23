@@ -189,6 +189,7 @@ El canal se organiza en un proyecto de claude.ai con varios chats (Guiones, Voz,
 | `04-registro-de-videos.md` | Estado de cada episodio | El proyecto (solo leer) |
 | `06-programa-de-imagenes.md` | **Ficha técnica de este programa** | **Este programa: tenla siempre al día** |
 | `07-catalogo-de-ejercicios.md` y `.csv` | Para el chat de Guiones de Blue Gains: qué nombre poner en `ejercicio` y qué vistas y fases ya están en el banco | Este programa (el `.csv` se rehace con `herramientas/catalogo_ejercicios.py`) |
+| `08-estilo-de-blue-gains.md` | Cómo es un vídeo de Blue Gains: estructura del guion, planos, gráficos y qué hace el programa y qué la edición (sacado del vídeo de antebrazos, 23/11/2026) | Este programa |
 | `escenas-ep01.csv`, `guion-ep01.csv` | Los del ep. 1 del 28/10/2026, tal como están en el proyecto | El chat de Guiones |
 
 - Claude Code no puede escribir en el proyecto de claude.ai. Cuando cambies la `06` (o la `03`), recuérdale al creador que la suba al proyecto y sustituya `claude/06-programa-de-imagenes.md` (o `claude/03-guia-visual.md`).
