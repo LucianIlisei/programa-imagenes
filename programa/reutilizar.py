@@ -196,12 +196,29 @@ def guardar_aprobada(carpeta_canal: Path, imagen: Path, datos: dict) -> Path:
     modo, ejercicio, fase, episodio, id). Si ya estaba la misma (de la misma escena), la sustituye."""
     carpeta = carpeta_aprobadas(carpeta_canal)
     carpeta.mkdir(parents=True, exist_ok=True)
-    origen = f"{datos.get('episodio', '')}:{datos.get('id', '')}"
-    nombre = re.sub(r"[^a-z0-9]+", "-", origen.lower()).strip("-") + "-" + hashlib.sha1(origen.encode()).hexdigest()[:6]
-    destino = carpeta / f"{nombre}{imagen.suffix.lower() or '.png'}"
+    destino = carpeta / f"{_nombre_aprobada(datos.get('episodio', ''), datos.get('id', ''))}{imagen.suffix.lower() or '.png'}"
     escribir_seguro(destino, imagen.read_bytes())
     escribir_json(destino.with_suffix(".json"), {**datos, "archivo_origen": imagen.name, "fecha": ahora()})
     return destino
+
+
+def _nombre_aprobada(episodio: str, id_: str) -> str:
+    origen = f"{episodio}:{id_}"
+    return re.sub(r"[^a-z0-9]+", "-", origen.lower()).strip("-") + "-" + hashlib.sha1(origen.encode()).hexdigest()[:6]
+
+
+def quitar_aprobada(carpeta_canal: Path, episodio: str, id_: str) -> list[Path]:
+    """0.15.4: al quitar la aprobación de una escena, su imagen sale del banco (si no, se seguía reutilizando en otros
+    episodios: bg11-003). No se borra: pasa a aprobadas/quitadas/. Devuelve lo movido."""
+    carpeta = carpeta_aprobadas(carpeta_canal)
+    nombre = _nombre_aprobada(episodio, id_)
+    movidos = []
+    for ruta in sorted(carpeta.glob(f"{nombre}.*")) if carpeta.is_dir() else []:
+        destino = carpeta / "quitadas" / ruta.name
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        ruta.replace(destino)
+        movidos.append(destino)
+    return movidos
 
 
 def aprobada_igual(carpeta_canal: Path, escena_en: str, vista: str, fondo: str, rojo: str, modo: str = "personaje",

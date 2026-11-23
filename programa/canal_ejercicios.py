@@ -2425,6 +2425,11 @@ def guardar_aprobada(ep, cfg: Config, id_: str) -> Path | None:
     return reutilizar.guardar_aprobada(carpeta_biblioteca(cfg, estilo), version, datos)
 
 
+def quitar_aprobada(ep, cfg: Config, id_: str) -> list[Path]:
+    """0.15.4: «Quitar aprobación» saca la imagen de la escena del banco de aprobadas (a aprobadas/quitadas/)."""
+    return reutilizar.quitar_aprobada(carpeta_biblioteca(cfg, cargar_estilo(ep.carpeta)), ep.nombre, ep.fila(id_).id)
+
+
 def guardar_en_biblioteca(ep, cfg: Config, id_: str, sustituir: bool = False) -> dict:
     """Guarda en la biblioteca del canal la pose de la versión aprobada (o en uso) de la escena.
     Devuelve {"guardada": nombre | None, "motivo": texto}."""

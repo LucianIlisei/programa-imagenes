@@ -85,6 +85,22 @@ class PruebaAprobadas(unittest.TestCase):
         self.assertIn(("E10-003", "aprobada"), [(p["id"], p["origen"]) for p in puestas])
         self.assertNotIn("E10-001", [p["id"] for p in puestas])  # otra escena: se dibujará
 
+    def test_quitar_la_aprobacion_la_saca_del_banco(self):
+        """0.15.4: si quitas la aprobación, la imagen sale del banco (a quitadas/, sin borrarla) y no se reutiliza."""
+        from programa.galeria import App
+        tmp, cfg, ep = entorno_fondo()
+        ce.generar_escena_ejercicio(ep, cfg, ComfyFalso(rojo=""), "E09-003", aviso=lambda *_: None)
+        app = App(cfg, aviso=lambda *_: None)
+        app.aprobar("ep09", "E09-003")
+        carpeta = ce.carpeta_biblioteca(cfg, ce.cargar_estilo(ep.carpeta))
+        args = ("flexing in front of a mirror", "lateral", "a small bathroom with a mirror", "")
+        self.assertIsNotNone(ru.aprobada_igual(carpeta, *args))
+        r = app.desaprobar("ep09", "E09-003")
+        self.assertEqual(len(r["quitadas"]), 2)  # la imagen y su .json
+        self.assertIsNone(ru.aprobada_igual(carpeta, *args))
+        self.assertTrue(all((ru.carpeta_aprobadas(carpeta) / "quitadas" / n).is_file() for n in r["quitadas"]))
+        self.assertEqual(app.desaprobar("ep09", "E09-003")["quitadas"], [])  # otra vez: nada que mover
+
     def test_otro_fondo_no_vale(self):
         tmp, cfg, ep = entorno_fondo()
         ce.generar_escena_ejercicio(ep, cfg, ComfyFalso(rojo=""), "E09-003", aviso=lambda *_: None)

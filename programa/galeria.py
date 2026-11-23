@@ -797,7 +797,13 @@ class App:
     def desaprobar(self, nombre: str, id_: str) -> dict:
         ep = self.episodio(nombre)
         ep.desaprobar(ep.fila(id_).id)
-        return {"ok": True}
+        quitadas = []
+        if ep.es_ejercicios:  # 0.15.4: y sale del banco de aprobadas, para que no se reutilice
+            try:
+                quitadas = [r.name for r in canal_ejercicios.quitar_aprobada(ep, self.cfg, id_)]
+            except (OSError, ValueError, ErrorBloques):
+                quitadas = []
+        return {"ok": True, "quitadas": quitadas}
 
     def usar(self, nombre: str, id_: str, archivo: str) -> dict:
         ep = self.episodio(nombre)
