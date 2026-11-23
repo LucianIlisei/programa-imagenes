@@ -61,6 +61,16 @@ class PruebaFlujoSimple(unittest.TestCase):
     def esc(self, id_, **kw):
         return ce.escena_de(self.ep, self.cfg, self.estilo, {}, self.ep.fila(id_), **kw)
 
+    def test_sin_ilustraciones(self):
+        """0.15.10 (el creador: «sin referencia de ejercicio»): con ilustraciones = false, ni Simply Fitness como
+        «image 2»; la pose sale del texto (o de una imagen de su propio personaje)."""
+        self.assertEqual(self.esc("E09-001").coleccion_modo, "simplyfitness")
+        self.estilo.ilustraciones = False
+        curl = self.esc("E09-001")
+        self.assertIsNone(curl.coleccion)
+        self.assertEqual(ce.referencias_de(curl), [curl.ref_personaje])
+        self.assertEqual(self.esc("E09-003").coleccion_modo, "suelta")  # su propio personaje, sí
+
     def test_estilo(self):
         e = self.estilo
         self.assertTrue(e.simple)

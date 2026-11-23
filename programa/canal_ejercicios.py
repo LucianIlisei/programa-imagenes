@@ -221,6 +221,11 @@ class Estilo:
     # que sujeta algo (barra, mancuernas) se dibujan con esos pasos y sin el acelerador; con 8 pasos, las manos salían
     # como bultos, sin pulgar. Unos 4 min por imagen en la L40S en vez de 15-25 s. 0 = como las demás.
     pasos_manos: int = 0
+    # ilustraciones = false (0.15.10, el creador, 24/11/2026: «sin referencia de ejercicio; como mucho, imágenes anteriores
+    # o aprobadas»): ni Simply Fitness ni las ilustraciones de fuera como «image 2»; la pose sale del texto, o de una
+    # imagen de su propio personaje (biblioteca de poses, colección del canal, aprobadas). Con ellas, Qwen copiaba su
+    # tamaño, su pelo, su ropa y su encuadre (BG11-020, 022, 030).
+    ilustraciones: bool = True
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -261,6 +266,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         fondo=" ".join(str(d.get("fondo", "")).split()),
         repaso_mancuernas=bool(gen.get("repaso_mancuernas", False)),
         pasos_manos=max(0, int(gen.get("pasos_manos", 0))),
+        ilustraciones=bool(gen.get("ilustraciones", True)),
         ref_fondo=(Path(carpeta) / str(refs["fondo"])) if refs.get("fondo") else None,
         plantilla_ejercicio=" ".join(str(pl["ejercicio"]).split()),
         plantilla_personaje=" ".join(str(pl["personaje"]).split()),
@@ -494,7 +500,7 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
                 and referencia_simplyfitness(cfg, ejercicio, fase)):
             col = None  # 0.11: una de la colección con rojo o a medio movimiento, no: antes, la ilustración
         # en el flujo simple, tu personaje (aunque sea en otra vista o fase) va antes que la ilustración de otra persona
-        if col is None or (col.modo != "exacta" and not estilo.simple):
+        if estilo.ilustraciones and (col is None or (col.modo != "exacta" and not estilo.simple)):
             # 0.10.11: una ilustración del ejercicio en referencias/<canal>/ va antes que una del canal de otra vista,
             # fase o ejercicio
             externa = referencia_externa(cfg, estilo, ejercicio, fase, vista)
