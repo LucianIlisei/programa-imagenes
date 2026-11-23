@@ -72,7 +72,9 @@ rojo_una_pasada = "Only {zona} is painted bright red, with thin darker red lines
 [generacion]
 # Repaso de mancuernas (0.15.1, el creador, 23/11/2026: «arreglar bugs de mancuernas»): tras dibujar una escena
 # con mancuernas, Qwen la retoca tocando solo las mancuernas (y la cara, que quede lisa). ~15 s más por escena.
-repaso_mancuernas = true
+# 23/11/2026: apagado. En bg11, las mancuernas ya salian bien antes del repaso (con la de muestra y 8 pasos);
+# el repaso no mejoraba nada, tardaba 26 s mas por plano y a veces estropeaba el estante del fondo (BG11-011).
+repaso_mancuernas = false
 # Flujo simple (0.12, el creador, 21/11/2026): 4 candidatas de golpe y eliges tú (pestaña Juez); sin rondas, sin
 # una a una y sin pasada de manos; «image 2» solo de tu personaje (el mismo ejercicio, sin rojo), de
 # referencias/blue-gains o de una ilustración de Simply Fitness de un hombre (si no, solo el texto); prompt corto.

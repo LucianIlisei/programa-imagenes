@@ -735,6 +735,15 @@ def necesita_repaso(esc: Escena, estilo: Estilo) -> bool:
                 and (esc.equipo == "dumbbell" or re.search(r"dumbbell", esc.fila.escena_en, re.IGNORECASE)))
 
 
+def cerca_del_personaje(im: Image.Image, margen: float = 0.08) -> Image.Image:
+    """Máscara (L, 0/255) de lo que queda a menos de «margen» del ancho de la imagen de un píxel azul del personaje."""
+    peq = im.resize((max(1, im.width // 4), max(1, im.height // 4)))
+    r, _, b = peq.split()
+    azul = ImageChops.multiply(b.point(lambda v: 255 if v > 150 else 0), r.point(lambda v: 255 if v < 120 else 0))
+    lado = max(3, int(peq.width * margen) * 2 + 1)
+    return azul.filter(ImageFilter.MaxFilter(lado)).resize(im.size)
+
+
 def mezclar_repaso(antes: bytes, despues: bytes, umbral: int = 60, abrir: int = 7) -> tuple[bytes, float]:
     """0.15.1: del repaso, solo lo que cambia de verdad (una mancuerna, una pesa de más, la nariz), pegado sobre la imagen
     de antes. Al «dejarlo todo igual», Qwen llenaba las paredes lisas de puntitos (BG11-006) y movía un poco las líneas:
@@ -746,6 +755,9 @@ def mezclar_repaso(antes: bytes, despues: bytes, umbral: int = 60, abrir: int = 
         d = d.resize(a.size, Image.LANCZOS)
     mascara = ImageChops.difference(a, d).convert("L").point(lambda v: 255 if v > umbral else 0)
     mascara = mascara.filter(ImageFilter.MinFilter(abrir)).filter(ImageFilter.MaxFilter(abrir))
+    # 0.15.3: solo cerca del personaje (sus manos, sus mancuernas, su cara); el repaso también retocaba las mancuernas
+    # del estante del fondo y se pegaban borrosas (BG11-011)
+    mascara = ImageChops.multiply(mascara, cerca_del_personaje(a))
     cambio = mascara.histogram()[255] / (a.width * a.height)
     suave = mascara.filter(ImageFilter.MaxFilter(21)).filter(ImageFilter.GaussianBlur(5))
     salida = io.BytesIO()

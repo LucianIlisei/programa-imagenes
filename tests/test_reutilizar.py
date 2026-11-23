@@ -140,10 +140,12 @@ class PruebaMezclaRepaso(unittest.TestCase):
         """0.15.1: del repaso se pega la mancuerna nueva, no los puntitos de la pared (BG11-006)."""
         import io
         antes = Image.new("RGB", (400, 240), (243, 231, 209))
+        antes.paste((60, 140, 230), (200, 40, 250, 230))  # el personaje (azul)
         despues = antes.copy()
-        despues.paste((20, 20, 20), (250, 100, 320, 160))  # una mancuerna nueva
+        despues.paste((20, 20, 20), (250, 100, 320, 160))  # una mancuerna nueva, junto a su mano
         for x in range(10, 200, 17):
             despues.paste((120, 220, 230), (x, 30, x + 3, 32))  # puntitos en la pared
+        despues.paste((90, 90, 90), (10, 150, 80, 200))  # 0.15.3: el estante del fondo, retocado: lejos, no se pega
         def png(im):
             b = io.BytesIO()
             im.save(b, "PNG")
@@ -151,9 +153,10 @@ class PruebaMezclaRepaso(unittest.TestCase):
         datos, cambio = ce.mezclar_repaso(png(antes), png(despues))
         with Image.open(io.BytesIO(datos)) as m:
             m = m.convert("RGB")
-            self.assertEqual(m.getpixel((285, 130)), (20, 20, 20))  # la mancuerna, pegada
+            self.assertEqual(m.getpixel((268, 130)), (20, 20, 20))  # la mancuerna, pegada
             self.assertEqual(m.getpixel((11, 31)), (243, 231, 209))  # la pared, limpia
-        self.assertGreater(cambio, 0.03)
+            self.assertEqual(m.getpixel((40, 175)), (243, 231, 209))  # el estante, como estaba
+        self.assertGreater(cambio, 0.01)
         _, nada = ce.mezclar_repaso(png(antes), png(antes))
         self.assertEqual(nada, 0)
 
