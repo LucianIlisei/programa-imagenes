@@ -91,7 +91,7 @@ rondas = 3            # si ninguna pasa el juez, se reescribe el prompt y se rep
 juez_visual = false   # El creador, 22/11/2026: el juez visual (Qwen3-VL) no distinguía las buenas de las malas (en bg10 puso 100 a 5 de 6 malas) y se llevaba 14 s de cada 45; se elige a ojo. true para volver a usarlo.
 # Pintar el músculo de rojo (0.10.7). El creador, el 19/11/2026: «a partir de ahora dame sin pintados».
 # Con false, el juez exige además que no haya nada rojo.
-pintar_musculo = true  # 0.14.0, el creador, 23/11/2026: «que también se pinte»
+pintar_musculo = false  # el creador, 23/11/2026: «no pintes los músculos, olvida eso»
 # Candidatas una a una (0.10.10): la primera que pase con 100, o solo con avisos de fondo, se queda y no se
 # dibujan más. El creador lo quiere así para todos los episodios (21/11/2026). Con false, las 4 de golpe.
 una_a_una = true
