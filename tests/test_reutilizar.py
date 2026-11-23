@@ -228,6 +228,21 @@ class PruebaFeedbackBg11(unittest.TestCase):
         esc.fila = dataclasses.replace(esc.fila, escena_en="standing and waving")
         self.assertEqual(ce.frases_qwen(esc), [])
 
+    def test_pasos_de_las_manos(self):
+        """0.15.7: con pasos_manos, la escena que sujeta algo va a 40 pasos sin acelerador; la otra, como siempre."""
+        tmp, cfg, ep = entorno_fondo()
+        esc, estilo = escena(cfg, ep, "E09-001")  # «curling two black dumbbells»
+        estilo.modelo, estilo.pasos, estilo.acelerador = "qwen", 8, True
+        self.assertEqual(ce.pasos_de(esc, estilo), (8, True))  # sin pasos_manos, como siempre
+        estilo.pasos_manos = 40
+        self.assertEqual(ce.pasos_de(esc, estilo), (40, False))
+        esc2, _ = escena(cfg, ep, "E09-002")  # «standing and waving»: nada en las manos
+        self.assertEqual(ce.pasos_de(esc2, estilo), (8, True))
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        texto = archivo.read_text(encoding="utf-8").replace("[generacion]", "[generacion]\npasos_manos = 40", 1)
+        archivo.write_text(texto, encoding="utf-8")
+        self.assertEqual(ce.cargar_estilo(ep.carpeta).pasos_manos, 40)
+
     def test_la_coleccion_no_guia_si_lleva_material(self):
         """Una silla de la colección como guía de un banco Scott (BG11-032): no."""
         tmp, cfg, ep = entorno_fondo()

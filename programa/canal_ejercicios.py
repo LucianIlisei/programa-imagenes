@@ -217,6 +217,10 @@ class Estilo:
     # repaso_mancuernas = true (0.15.1, el creador, 23/11/2026: «arreglar bugs de mancuernas»): tras dibujar una escena con
     # mancuernas, Qwen la retoca tocando solo las mancuernas (y que la cara quede lisa); la de antes queda de candidata
     repaso_mancuernas: bool = False
+    # pasos_manos = 40 (0.15.7, el creador, 23/11/2026: «la de 40 pasos es la única que está bien»): las escenas en las
+    # que sujeta algo (barra, mancuernas) se dibujan con esos pasos y sin el acelerador; con 8 pasos, las manos salían
+    # como bultos, sin pulgar. Unos 4 min por imagen en la L40S en vez de 15-25 s. 0 = como las demás.
+    pasos_manos: int = 0
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -256,6 +260,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         ref_mancuerna=(Path(carpeta) / str(refs["mancuerna"])) if refs.get("mancuerna") else None,
         fondo=" ".join(str(d.get("fondo", "")).split()),
         repaso_mancuernas=bool(gen.get("repaso_mancuernas", False)),
+        pasos_manos=max(0, int(gen.get("pasos_manos", 0))),
         ref_fondo=(Path(carpeta) / str(refs["fondo"])) if refs.get("fondo") else None,
         plantilla_ejercicio=" ".join(str(pl["ejercicio"]).split()),
         plantilla_personaje=" ".join(str(pl["personaje"]).split()),
@@ -387,7 +392,8 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
         avisos.append(f"vista «{fila.vista}» desconocida: uso frontal (valen {', '.join(VISTAS)})")
         vista = "frontal"
     ref = estilo.referencias[vista]
-    if estilo.simple and ref.is_file() and reutilizar.encuadre_de_texto(fila.escena_en) == "cerca":
+    if (estilo.simple and ref.is_file() and reutilizar.encuadre_de_texto(fila.escena_en) == "cerca"
+            and not recorta_despues(fila, estilo)):
         ref = ref_de_cerca(ref)  # 0.15.1: un primer plano, con el personaje de medio cuerpo
     if not ref.is_file():
         avisos.append(f"falta la referencia del personaje para la vista {vista}: {ref.name}")
@@ -590,12 +596,58 @@ def vista_del_prompt(esc: Escena, estilo: Estilo) -> str:
     return vista
 
 
+def recorta_despues(fila: Fila, estilo: Estilo) -> bool:
+    """0.15.7: con Qwen, un primer plano se dibuja de cuerpo entero en el gimnasio de siempre y luego se recorta de la
+    cintura para arriba (recortar_cerca). Pedírselo de cerca no salía: de cuerpo entero, pequeño, o en otro gimnasio."""
+    return bool(estilo.simple and estilo.modelo == "qwen" and reutilizar.encuadre_de_texto(fila.escena_en) == "cerca")
+
+
+_DE_CERCA = re.compile(r"(?:tight |extreme |medium )?close[- ]up(?: crop| shot)?(?: \([^)]*\))?(?: of| from)?\s*", re.IGNORECASE)
+
+
+def texto_entero(texto: str) -> str:
+    """El texto de un primer plano, para dibujarlo de cuerpo entero: sin «tight close-up crop (…) of»."""
+    t = _DE_CERCA.sub("", texto or "").strip()
+    t = re.sub(r"(?:his )?upper body from the waist up,?\s*", "", t, flags=re.IGNORECASE).strip()
+    return f"showing {t}" if re.match(r"(?:his|the|two|a|an)\b", t, re.IGNORECASE) else t
+
+
+def recortar_cerca(datos: bytes, ancho: int, alto: int) -> bytes:
+    """De la imagen de cuerpo entero, el personaje de la cabeza a un poco por debajo de la cintura, a (ancho, alto)."""
+    with Image.open(io.BytesIO(datos)) as original:
+        im = original.convert("RGB")
+    w, h = im.size
+    peq = im.resize((max(1, w // 4), max(1, h // 4)))
+    px = peq.load()
+    azul = [(x, y) for y in range(peq.height) for x in range(peq.width)
+            if px[x, y][2] > 150 and px[x, y][0] < 120 and px[x, y][1] > 100]
+    if azul:
+        x0, x1 = min(x for x, _ in azul) * 4, max(x for x, _ in azul) * 4 + 4
+        y0, y1 = min(y for _, y in azul) * 4, max(y for _, y in azul) * 4 + 4
+        if y1 - y0 < h * 0.6:  # ya no es de cuerpo entero: se deja como está
+            alto_c = h
+        else:
+            alto_c = max(int((y1 - y0) * 0.62), h // 3)
+        cx, arriba = (x0 + x1) // 2, max(0, y0 - int(alto_c * 0.06))
+    else:
+        alto_c, cx, arriba = int(h * 0.6), w // 2, 0
+    alto_c = min(alto_c, h)
+    ancho_c = min(w, int(alto_c * ancho / alto))
+    izq = min(max(0, cx - ancho_c // 2), w - ancho_c)
+    arriba = min(arriba, h - alto_c)
+    salida = io.BytesIO()
+    im.crop((izq, arriba, izq + ancho_c, arriba + alto_c)).resize((ancho, alto), Image.LANCZOS).save(salida, "PNG")
+    return salida.getvalue()
+
+
 def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     """El prompt del flujo simple (0.12): la plantilla que toca según «image 2» y el material, sin frases añadidas.
     Con su personaje en la misma vista y fase, copia la pose («biblioteca»); en otra vista o fase, su aspecto y el
     material, y la pose del texto («coleccion_suelta»); con una ilustración de fuera, la pose («ejercicio»); sin
     imagen 2, solo el texto («personaje» y el material escrito)."""
-    comunes = dict(vista=vista_del_prompt(esc, estilo), escena=esc.fila.escena_en.strip().rstrip("."),
+    entero = recorta_despues(esc.fila, estilo)  # 0.15.7: el primer plano se dibuja entero y se recorta después
+    comunes = dict(vista=estilo.vistas[esc.vista] if entero else vista_del_prompt(esc, estilo),
+                   escena=(texto_entero(esc.fila.escena_en) if entero else esc.fila.escena_en.strip()).rstrip("."),
                    personaje=estilo.personaje, estilo=estilo.estilo,
                    posicion=POSICION_EN.get(esc.posicion, POSICION_EN["center"]), zona="", zona_resto="")
     sin_material = str(esc.checks.get("equipo", "")).lower() in ("none", "ninguno") or esc.equipo in ("body only", "none")
@@ -801,9 +853,22 @@ def frases_qwen(esc: Escena) -> list[str]:
         frases.append(CARA_SIN_GESTOS)
     if reutilizar.con_otras_figuras(texto) and re.search(r"gr[ae]y|mannequin", texto, re.IGNORECASE):
         frases.append(FIGURAS_GRISES)
-    if _SUJETA.search(texto) or esc.equipo in ("dumbbell", "barbell", "e-z curl bar", "kettlebells"):
+    if sujeta_algo(esc):
         frases.append(AGARRE)
     return frases
+
+
+def sujeta_algo(esc: Escena) -> bool:
+    """¿Lleva algo en las manos (barra, mancuernas…)? Por el texto o por el material del ejercicio."""
+    return bool(_SUJETA.search(esc.fila.escena_en or "") or esc.equipo in ("dumbbell", "barbell", "e-z curl bar",
+                                                                          "kettlebells"))
+
+
+def pasos_de(esc: Escena, estilo: Estilo) -> tuple[int, bool]:
+    """(pasos, acelerador) para dibujar la escena: con pasos_manos y algo en las manos, sin acelerador (0.15.7)."""
+    if estilo.modelo == "qwen" and estilo.pasos_manos and sujeta_algo(esc):
+        return estilo.pasos_manos, False
+    return estilo.pasos, estilo.acelerador
 
 
 GESTO_EXACTO = ("Image 2 shows the same character in exactly this pose: copy his body pose, gesture and framing from "
@@ -838,7 +903,8 @@ def extras_de(esc: Escena, estilo: Estilo | None) -> list[tuple[str, Path]]:
     # 021); sin ella, salían en otro gimnasio. 0.15.5: el primer plano lleva la sala recortada (ref_fondo_cerca)
     cerca = reutilizar.encuadre_de_texto(esc.fila.escena_en) == "cerca"
     if estilo.fondo and not fondo_de(esc) and estilo.ref_fondo is not None and estilo.ref_fondo.is_file():
-        extras.append(("fondo", ref_fondo_cerca(estilo.ref_fondo) if cerca else estilo.ref_fondo))
+        recortada = cerca and not recorta_despues(esc.fila, estilo)
+        extras.append(("fondo", ref_fondo_cerca(estilo.ref_fondo) if recortada else estilo.ref_fondo))
     if (estilo.ref_mancuerna is not None and estilo.ref_mancuerna.is_file()
             and (esc.equipo == "dumbbell" or re.search(r"dumbbell", esc.fila.escena_en, re.IGNORECASE))):
         extras.append(("mancuerna", estilo.ref_mancuerna))
@@ -1342,9 +1408,15 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
         for ronda in range(1, estilo.rondas + 1):
             ss = semillas(fila.id, ronda, estilo.semillas, tanda)
             aviso(f"  {fila.id}: ronda {ronda}, {len(ss)} semillas")
-            pedidos = [dict(prompt=prompts["pose"], referencias=refs, semilla=s, ancho=estilo.ancho, alto=estilo.alto,
-                            prefijo=f"{sub}/{fila.id}_r{ronda}_s{s}_pose", pasos=estilo.pasos, motor=estilo.modelo,
-                            acelerador=estilo.acelerador) for s in ss]
+            ancho_g, alto_g = estilo.ancho, estilo.alto
+            if recorta_despues(fila, estilo):  # 0.15.7: más grande, para que el recorte no haya que ampliarlo tanto
+                ancho_g, alto_g = int(estilo.ancho * 1.5) // 16 * 16, int(estilo.alto * 1.5) // 16 * 16
+            pasos_g, acelerador_g = pasos_de(esc, estilo)
+            if pasos_g != estilo.pasos:
+                aviso(f"  {fila.id}: lleva algo en las manos: {pasos_g} pasos sin acelerador (unos minutos)")
+            pedidos = [dict(prompt=prompts["pose"], referencias=refs, semilla=s, ancho=ancho_g, alto=alto_g,
+                            prefijo=f"{sub}/{fila.id}_r{ronda}_s{s}_pose", pasos=pasos_g, motor=estilo.modelo,
+                            acelerador=acelerador_g) for s in ss]
             # con Qwen y poca RAM (el portátil), se vacía la memoria antes y después del juez; con mucha, no
             vaciar = estilo.modelo == "qwen" and hasattr(comfy, "liberar") and getattr(comfy, "memoria_justa", lambda: True)()
 
@@ -1488,6 +1560,11 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             except ErrorComfy as exc:
                 repaso = {"error": str(exc)}
                 aviso(f"  {fila.id}: no he podido repasar las mancuernas ({exc}); me quedo con la de antes")
+    recorte = None
+    if recorta_despues(fila, estilo):
+        hecha = replace(hecha, datos=recortar_cerca(hecha.datos, estilo.ancho, estilo.alto))
+        recorte = "de la cintura para arriba"
+        aviso(f"  {fila.id}: primer plano recortado de la imagen entera")
     usado = rondas[ronda_elegida - 1]["prompts"]
     juez = {"nota": cand_info["nota"], "veredicto": cand_info["veredicto"], "pasa": cand_info["pasa"],
             "rondas": len(rondas), "tanda": tanda, "revision_manual": revision_manual, "candidata": cand_info["archivo"],
@@ -1498,7 +1575,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
         "prompt_editado": bool(prompt and prompt.strip()), "semilla": cand_info["semilla"],
         "referencias": [r.name for r in referencias_de(esc, estilo)], "vista": esc.vista, "ejercicio": esc.ejercicio,
         "fase": esc.fase, "zona_roja": esc.musculo.clave if esc.musculo else (esc.zona or ""), "juez": juez,
-        "manos": manos_info, "repaso": repaso,
+        "manos": manos_info, "repaso": repaso, "recorte": recorte,
     })
     ep.usar(fila.id, ruta.name)
     if revision_manual:
@@ -2245,10 +2322,12 @@ def sf_en_azul(ruta: Path) -> Path:
             if not visto[y * w + x] and pf[x, y] != marca and marino(px[x, y]):
                 marinos.append(componente(x, y, marino)[0])
     if marinos:
-        mayor = max(len(m) for m in marinos)
-        arriba = min(marinos, key=lambda m: min(q[1] for q in m))
+        # el pelo: las manchas azul marino de la quinta parte de arriba de la figura (viene en trozos, entre líneas)
+        figura = [y for y in range(h) for x in range(0, w, 3) if pf[x, y] != marca and min(px[x, y]) < 235]
+        y_arriba, alto_fig = (min(figura), max(figura) - min(figura)) if figura else (0, h)
         for m in marinos:
-            pelo = m is arriba and len(m) < 0.4 * mayor and len(marinos) > 1
+            centro = sum(q[1] for q in m) / len(m)
+            pelo = centro < y_arriba + 0.2 * alto_fig
             for q in m:
                 px[q] = AZUL_PERSONAJE if pelo else GRIS_PANTALON
     destino.parent.mkdir(parents=True, exist_ok=True)

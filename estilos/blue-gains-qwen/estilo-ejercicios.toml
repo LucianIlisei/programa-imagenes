@@ -24,7 +24,7 @@ estilo = "thick clean black outlines, flat colors, simple cel shading"
 # El fondo (0.14.0, el creador, 23/11/2026: «el fondo en el programa»): el de las escenas con la columna «fondo» vacía.
 # Una escena puede pedir «crema» (fondo liso, sin suelo) o un sitio escrito en inglés. Con una imagen del gimnasio en
 # [referencias] (fondo = "refs/fondo-gimnasio.png") saldría siempre igual; sin ella, del texto.
-fondo = "the Blue Gains gym, a bright warm-beige gym drawn in the same flat style: a long black dumbbell rack with rows of black hexagonal dumbbells along the back wall, a black power rack with a barbell, a flat bench with a folded towel, a light wooden floor with a dark gray rubber mat, a round wall clock and a potted plant, soft warm light"
+fondo = "the Blue Gains gym, a bright warm-beige gym drawn in the same flat style: a long black dumbbell rack with rows of black hexagonal dumbbells along the back wall, an empty black power rack, a light wooden floor with a dark gray rubber mat, a round wall clock and a potted plant, soft warm light"
 
 # Correcciones habituales (botones del diálogo Corregir). [lo que falle] queda seleccionado.
 correcciones = [
@@ -45,7 +45,9 @@ tres_cuartos = "Three-quarter front view, full body"
 [referencias]
 # Fondo de muestra (0.15.1, el creador: «que sea el mismo escenario siempre»): el gimnasio vacío, sacado con Qwen
 # del plano BG11-016. Va detrás del personaje en las escenas con el fondo del estilo. Quita la línea para no usarlo.
-fondo = "refs/fondo-gimnasio.png"
+# 23/11/2026 (feedback de bg11): la sala sin el banco ni la barra; salían dos bancos y una barra cruzando el cuerpo.
+# La de antes, con banco, sigue al lado: refs/fondo-gimnasio.png.
+fondo = "refs/fondo-gimnasio-sin-banco.png"
 frontal = "refs/personaje-frontal.png"
 lateral = "refs/personaje-lateral.png"
 espalda = "refs/personaje-espalda.png"
@@ -75,6 +77,10 @@ rojo_una_pasada = "Only {zona} is painted bright red, with thin darker red lines
 # 23/11/2026: apagado. En bg11, las mancuernas ya salian bien antes del repaso (con la de muestra y 8 pasos);
 # el repaso no mejoraba nada, tardaba 26 s mas por plano y a veces estropeaba el estante del fondo (BG11-011).
 repaso_mancuernas = false
+# Manos (0.15.7, el creador, 23/11/2026: «la de 40 pasos es la única que está bien»): las escenas en las que sujeta
+# algo (barra, mancuernas) se dibujan con 40 pasos y sin acelerador; con 8, manos como bultos y sin pulgar.
+# Unos 4 min por imagen en la L40S en vez de 15-25 s. Pon 0 para dibujarlas como las demás.
+pasos_manos = 40
 # Flujo simple (0.12, el creador, 21/11/2026): 4 candidatas de golpe y eliges tú (pestaña Juez); sin rondas, sin
 # una a una y sin pasada de manos; «image 2» solo de tu personaje (el mismo ejercicio, sin rojo), de
 # referencias/blue-gains o de una ilustración de Simply Fitness de un hombre (si no, solo el texto); prompt corto.
