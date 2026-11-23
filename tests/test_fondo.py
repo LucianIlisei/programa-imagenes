@@ -66,6 +66,11 @@ class PruebaFondo(unittest.TestCase):
         self.assertIn(f"Background: {GIMNASIO}.", ce.prompts_de(esc, estilo)["pose"])
         esc, estilo = escena(cfg, ep, "E09-002")
         self.assertIn(ce.FONDO_CREMA_EN, ce.prompts_de(esc, estilo)["pose"])
+        # 0.14.1: con el gimnasio de fondo, el material no prohíbe el material de la sala
+        esc, estilo = escena(cfg, ep, "E09-001")
+        p = ce.prompts_de(esc, estilo)["pose"]
+        self.assertNotIn("do not add any other equipment or furniture", p)
+        self.assertNotIn("no gym equipment of any kind", p)
         esc, estilo = escena(cfg, ep, "E09-003")
         p = ce.prompts_de(esc, estilo)["pose"]
         self.assertIn("Background: a small bathroom with a mirror, drawn in the same flat 2D style", p)

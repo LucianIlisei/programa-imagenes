@@ -569,6 +569,11 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     numero = {tipo: base + i + 1 for i, (tipo, _) in enumerate(extras_de(esc, estilo))}
     fondo = frase_fondo(esc, estilo, numero.get("fondo"))  # 0.14.0
     if fondo:
+        if fondo != FONDO_CREMA_EN:
+            # 0.14.1: con un fondo con cosas (el gimnasio), el material habla solo de lo que tiene en las manos: «no
+            # añadas material ni muebles» y «sin material de gimnasio» borraban el gimnasio del fondo
+            for viejo, nuevo in FRASES_SOLO_MANOS:
+                pose = pose.replace(viejo, nuevo)
         pose += " " + fondo
     if "mancuerna" in numero:  # 0.13.6
         pose += " " + frase_mancuerna(numero["mancuerna"])
@@ -652,6 +657,12 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
 MAX_REFERENCIAS = 3  # Qwen-Image-Edit admite «image 1» a «image 3»
 
 
+FRASES_SOLO_MANOS = (
+    ("do not add any other equipment or furniture",
+     "he holds or uses no other equipment (the equipment of the room stays in the background)"),
+    (", and the picture has no gym equipment of any kind", ""),
+    (" and the picture has no gym equipment of any kind", ""),
+)
 FONDO_CREMA_EN = ("Background: plain solid light cream that fills the whole picture behind him, with no floor, no ground "
                   "line, no horizon line, no floor shadow and no shadow under the feet.")
 
