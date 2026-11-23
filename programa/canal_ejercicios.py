@@ -1240,7 +1240,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
         "tipo": "nueva", "prompt": usado["pose"], "prompt_pintar": usado.get("pintar"),
         "pintado": usado.get("pintado") or ("flux" if usado.get("pintar") else None), "extra": extra.strip(),
         "prompt_editado": bool(prompt and prompt.strip()), "semilla": cand_info["semilla"],
-        "referencias": [r.name for r in referencias_de(esc)], "vista": esc.vista, "ejercicio": esc.ejercicio,
+        "referencias": [r.name for r in referencias_de(esc, estilo)], "vista": esc.vista, "ejercicio": esc.ejercicio,
         "fase": esc.fase, "zona_roja": esc.musculo.clave if esc.musculo else (esc.zona or ""), "juez": juez,
         "manos": manos_info,
     })

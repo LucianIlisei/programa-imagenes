@@ -200,6 +200,9 @@ class PruebaGraficaAlquilada(unittest.TestCase):
         self.assertTrue(refs[-1].startswith("mancuerna") or "/mancuerna" in refs[-1], refs)
         self.assertIn(f"Every dumbbell looks exactly like the dumbbell in image {len(refs)}", c.pedidos[0]["prompt"])
         self.assertLessEqual(len(refs), ce.MAX_REFERENCIAS)
+        ruta = ce.generar_escena_ejercicio(ep, cfg, ComfyFalso(rojo=""), "E09-004", aviso=lambda *_: None)
+        meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertIn("mancuerna.png", meta["referencias"])  # el registro de la imagen también la apunta
         c2 = ComfyFalso(rojo="")
         ce.generar_escena_ejercicio(ep, cfg, c2, "E09-001", aviso=lambda *_: None)  # curl con barra: sin mancuerna
         self.assertFalse(any("mancuerna" in r for r in c2.pedidos[0]["referencias"]))
