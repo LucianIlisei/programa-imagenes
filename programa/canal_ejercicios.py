@@ -864,9 +864,19 @@ def sujeta_algo(esc: Escena) -> bool:
                                                                           "kettlebells"))
 
 
+_PESAS = re.compile(r"dumbbell|barbell|\bbar\b|\bEZ\b|kettlebell|weight plate|plates", re.IGNORECASE)
+
+
+def lleva_pesas(esc: Escena) -> bool:
+    """¿Lleva pesas en las manos (mancuernas, barra, kettlebell)? Un móvil o el codo, no (0.15.7)."""
+    return bool(_PESAS.search(esc.fila.escena_en or "") or esc.equipo in ("dumbbell", "barbell", "e-z curl bar",
+                                                                          "kettlebells"))
+
+
 def pasos_de(esc: Escena, estilo: Estilo) -> tuple[int, bool]:
-    """(pasos, acelerador) para dibujar la escena: con pasos_manos y algo en las manos, sin acelerador (0.15.7)."""
-    if estilo.modelo == "qwen" and estilo.pasos_manos and sujeta_algo(esc):
+    """(pasos, acelerador) para dibujar la escena: con pasos_manos y pesas en las manos, sin acelerador (0.15.7; el
+    creador: «a 40 pasos las que tengan pesas, si no, a 8»)."""
+    if estilo.modelo == "qwen" and estilo.pasos_manos and lleva_pesas(esc):
         return estilo.pasos_manos, False
     return estilo.pasos, estilo.acelerador
 

@@ -238,6 +238,10 @@ class PruebaFeedbackBg11(unittest.TestCase):
         self.assertEqual(ce.pasos_de(esc, estilo), (40, False))
         esc2, _ = escena(cfg, ep, "E09-002")  # «standing and waving»: nada en las manos
         self.assertEqual(ce.pasos_de(esc2, estilo), (8, True))
+        for texto, pesas in (("holding a smartphone and looking at it", False), ("holding his sore elbow", False),
+                             ("holding an EZ bar with both palms up", True), ("a barbell curl", True)):
+            esc2.fila = dataclasses.replace(esc2.fila, escena_en=texto)
+            self.assertEqual(ce.lleva_pesas(esc2), pesas, texto)  # el creador: «a 40 pasos las que tengan pesas»
         archivo = ep.carpeta / ce.ARCHIVO_ESTILO
         texto = archivo.read_text(encoding="utf-8").replace("[generacion]", "[generacion]\npasos_manos = 40", 1)
         archivo.write_text(texto, encoding="utf-8")
