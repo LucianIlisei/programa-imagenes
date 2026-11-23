@@ -35,7 +35,7 @@ import json
 import re
 import time
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -139,8 +139,10 @@ SOLO_LA_POSE = {
                "chest, wide shoulders, straight waist and narrow hips."),
     "mujer": "Only the pose comes from image 2: the body is always the woman from image 1.",
 }
-NO_COPIAR_CUERPO = ("Do not copy the body shape, the chest, the hips, the hair or the clothes of the person in image 2: he is "
-                    "always shirtless with his bare blue chest, in his dark gray shorts and barefoot.")
+# 0.15.1: en positivo; nombrar el pelo y la ropa para quitarlos los dibujaba (BG11-033 con pelo negro y pantalón azul)
+NO_COPIAR_CUERPO = ("From image 2 take only the pose and the equipment: everything else about him stays exactly as in image "
+                    "1: his smooth bald blue head, his broad bare blue chest (shirtless), his dark gray shorts and his bare "
+                    "blue feet.")
 SIN_ROJO_DE_LA_REFERENCIA = "Ignore any red color on the character in image 2: his whole body stays blue."
 
 
@@ -633,6 +635,11 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
         pose += " " + fondo
     if "mancuerna" in numero:  # 0.13.6
         pose += " " + frase_mancuerna(numero["mancuerna"])
+    cerca = reutilizar.encuadre_de_texto(esc.fila.escena_en) == "cerca"
+    if "fondo" in numero or (cerca and estilo.modelo == "qwen"):
+        # 0.15.2: con la imagen de la sala, Qwen dejaba al personaje de pie y quieto, y los primeros planos le salían de
+        # cuerpo entero (BG11-017); con la acción delante, se mueve y el primer plano queda de medio cuerpo
+        pose = f"{comunes['escena']}. {pose}"
     if esc.zona and estilo.pintar_musculo and not pinta_con_puntos(esc, estilo):
         # 0.14.0: el músculo en rojo en la misma pasada (el creador, 23/11/2026), sin DWPose
         zona, resto = partir_zona(esc.zona)
@@ -718,14 +725,32 @@ REPASO_MANCUERNAS = (
     "shorts, the background and the framing. {cuantas}Every dumbbell he holds looks exactly like the dumbbell in image 2: "
     "a short straight gray handle with one plain black hexagonal head on each end, with no letters or numbers. Remove any "
     "extra, duplicated, merged, broken or floating dumbbell or weight plate near him; the dumbbells on a rack in the "
-    "background stay as they are. Each hand grips its dumbbell by the middle of the handle. His face stays completely "
-    "smooth with only the two white slit eyes: if it has a nose, a mouth, lips or a chin, remove them.")
+    "background stay as they are. Each hand grips its dumbbell by the middle of the handle. His head and face stay exactly "
+    "as in image 1.")  # 0.15.1: nombrar la nariz para quitarla la dibujaba (BG11-007)
 
 
 def necesita_repaso(esc: Escena, estilo: Estilo) -> bool:
     """¿Se repasan las mancuernas de esta escena (0.15.1)? Flujo simple, el estilo lo pide y la escena las lleva."""
     return bool(estilo.simple and estilo.repaso_mancuernas
                 and (esc.equipo == "dumbbell" or re.search(r"dumbbell", esc.fila.escena_en, re.IGNORECASE)))
+
+
+def mezclar_repaso(antes: bytes, despues: bytes, umbral: int = 60, abrir: int = 7) -> tuple[bytes, float]:
+    """0.15.1: del repaso, solo lo que cambia de verdad (una mancuerna, una pesa de más, la nariz), pegado sobre la imagen
+    de antes. Al «dejarlo todo igual», Qwen llenaba las paredes lisas de puntitos (BG11-006) y movía un poco las líneas:
+    los cambios pequeños y sueltos se quitan (MinFilter/MaxFilter) y los grandes se pegan con el borde suave.
+    Devuelve (PNG, parte de la imagen que cambia)."""
+    with Image.open(io.BytesIO(antes)) as a, Image.open(io.BytesIO(despues)) as d:
+        a, d = a.convert("RGB"), d.convert("RGB")
+    if d.size != a.size:
+        d = d.resize(a.size, Image.LANCZOS)
+    mascara = ImageChops.difference(a, d).convert("L").point(lambda v: 255 if v > umbral else 0)
+    mascara = mascara.filter(ImageFilter.MinFilter(abrir)).filter(ImageFilter.MaxFilter(abrir))
+    cambio = mascara.histogram()[255] / (a.width * a.height)
+    suave = mascara.filter(ImageFilter.MaxFilter(21)).filter(ImageFilter.GaussianBlur(5))
+    salida = io.BytesIO()
+    Image.composite(d, a, suave).save(salida, "PNG")
+    return salida.getvalue(), cambio
 
 
 def cuantas_mancuernas(texto: str) -> str:
@@ -765,7 +790,11 @@ def extras_de(esc: Escena, estilo: Estilo | None) -> list[tuple[str, Path]]:
     if estilo is None or not estilo.simple:
         return []
     extras: list[tuple[str, Path]] = []
-    if estilo.fondo and not fondo_de(esc) and estilo.ref_fondo is not None and estilo.ref_fondo.is_file():
+    # 0.15.1: en un primer plano, sin la imagen de la sala: con ella, Qwen copiaba su encuadre y dibujaba el cuerpo
+    # entero (BG11-017, 021); el gimnasio va solo escrito
+    cerca = reutilizar.encuadre_de_texto(esc.fila.escena_en) == "cerca"
+    if (estilo.fondo and not fondo_de(esc) and not cerca and estilo.ref_fondo is not None
+            and estilo.ref_fondo.is_file()):
         extras.append(("fondo", estilo.ref_fondo))
     if (estilo.ref_mancuerna is not None and estilo.ref_mancuerna.is_file()
             and (esc.equipo == "dumbbell" or re.search(r"dumbbell", esc.fila.escena_en, re.IGNORECASE))):
@@ -790,9 +819,9 @@ def frase_fondo(esc: Escena, estilo: Estilo, n: int | None) -> str:
     if not estilo.fondo:
         return ""
     if n:
-        return (f"Background: exactly the place in image {n} ({estilo.fondo.rstrip('.')}): the same walls, floor, equipment, "
-                f"colors and light, seen from the same angle; he stands on its floor. Image {n} only gives the place: never "
-                "copy a person from it.")
+        return (f"Background: the same gym as in image {n} ({estilo.fondo.rstrip('.')}): the same walls, floor, equipment, "
+                f"colors and light. The camera framing and his pose come only from this description, not from image {n}. "
+                f"Image {n} only shows the room: never copy a person from it.")
     return f"Background: {estilo.fondo.rstrip('.')}."
 
 
@@ -1391,10 +1420,11 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                                                    ancho=estilo.ancho, alto=estilo.alto, prefijo=f"{sub}/{fila.id}_repaso",
                                                    pasos=estilo.pasos, motor=estilo.modelo, acelerador=estilo.acelerador)])[0]
                 nombre_repaso = f"{fila.id}_t{tanda}_repaso.png"
-                escribir_seguro(cand_dir / nombre_repaso, nueva.datos)
+                escribir_seguro(cand_dir / nombre_repaso, nueva.datos)  # el repaso tal cual, para comparar
+                mezcla, cambio = mezclar_repaso(hecha.datos, nueva.datos)
                 repaso = {"antes": cand_info["archivo"], "despues": nombre_repaso, "segundos": nueva.segundos,
-                          "prompt": texto_repaso}
-                hecha = nueva
+                          "prompt": texto_repaso, "cambio": round(cambio, 5)}
+                hecha = replace(nueva, datos=mezcla)
                 aviso(f"  {fila.id}: mancuernas repasadas")
             except ErrorComfy as exc:
                 repaso = {"error": str(exc)}

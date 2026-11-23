@@ -82,14 +82,32 @@ class PruebaFondo(unittest.TestCase):
         refs = [r.name for r in ce.referencias_de(esc, estilo)]
         self.assertEqual(refs[1:], ["fondo-gimnasio.png", "mancuerna.png"])
         p = ce.prompts_de(esc, estilo)["pose"]
-        self.assertIn("exactly the place in image 2", p)
+        self.assertIn("the same gym as in image 2", p)
         self.assertIn("exactly like the dumbbell in image 3", p)
+        self.assertTrue(p.startswith("standing and curling two black dumbbells. "))  # 0.15.1: la acción, delante
         esc, estilo = escena(cfg, ep, "E09-002")  # crema y sin mancuernas: solo el personaje
         self.assertEqual(len(ce.referencias_de(esc, estilo)), 1)
         c = ComfyFalso(rojo="")
         ce.generar_escena_ejercicio(ep, cfg, c, "E09-001", aviso=lambda *_: None)
         self.assertEqual(len(c.pedidos[0]["referencias"]), 3)
         self.assertTrue(c.pedidos[0]["referencias"][1].startswith("fondo-gimnasio") or "fondo-gimnasio" in c.pedidos[0]["referencias"][1])
+
+    def test_primer_plano_sin_la_imagen_de_la_sala(self):
+        """0.15.1: con la imagen del gimnasio, Qwen copiaba su encuadre: un primer plano lleva el gimnasio solo escrito."""
+        tmp, cfg, ep = entorno_fondo(con_imagen=True)
+        texto = (ep.carpeta / "escenas-ep09.csv").read_text(encoding="utf-8")
+        texto = texto.replace('"standing and curling two black dumbbells"',
+                              '"tight close-up crop (the rest of his body is outside the picture) of his flexed arm"')
+        (ep.carpeta / "escenas-ep09.csv").write_text(texto, encoding="utf-8")
+        ep = abrir_episodio(cfg, "ep09")
+        esc, estilo = escena(cfg, ep, "E09-001")
+        self.assertNotIn("fondo-gimnasio.png", [r.name for r in ce.referencias_de(esc, estilo)])
+        p = ce.prompts_de(esc, estilo)["pose"]
+        self.assertIn(f"Background: {GIMNASIO}.", p)
+        self.assertNotIn("image 2", p)
+        self.assertFalse(p.startswith("tight close-up"))  # con FLUX, el prompt de siempre
+        estilo.modelo = "qwen"  # con Qwen, la acción delante (0.15.2)
+        self.assertTrue(ce.prompts_de(esc, estilo)["pose"].startswith("tight close-up crop"))
 
     def test_rojo_en_la_misma_pasada(self):
         tmp, cfg, ep = entorno_fondo(pintar=True)

@@ -135,6 +135,29 @@ class PruebaRepaso(unittest.TestCase):
         self.assertNotIn("Fix only the dumbbells", c2.pedidos[-1]["prompt"])
 
 
+class PruebaMezclaRepaso(unittest.TestCase):
+    def test_solo_lo_que_cambia_de_verdad(self):
+        """0.15.1: del repaso se pega la mancuerna nueva, no los puntitos de la pared (BG11-006)."""
+        import io
+        antes = Image.new("RGB", (400, 240), (243, 231, 209))
+        despues = antes.copy()
+        despues.paste((20, 20, 20), (250, 100, 320, 160))  # una mancuerna nueva
+        for x in range(10, 200, 17):
+            despues.paste((120, 220, 230), (x, 30, x + 3, 32))  # puntitos en la pared
+        def png(im):
+            b = io.BytesIO()
+            im.save(b, "PNG")
+            return b.getvalue()
+        datos, cambio = ce.mezclar_repaso(png(antes), png(despues))
+        with Image.open(io.BytesIO(datos)) as m:
+            m = m.convert("RGB")
+            self.assertEqual(m.getpixel((285, 130)), (20, 20, 20))  # la mancuerna, pegada
+            self.assertEqual(m.getpixel((11, 31)), (243, 231, 209))  # la pared, limpia
+        self.assertGreater(cambio, 0.03)
+        _, nada = ce.mezclar_repaso(png(antes), png(antes))
+        self.assertEqual(nada, 0)
+
+
 class PruebaPrimerPlano(unittest.TestCase):
     def test_recorte_de_medio_cuerpo(self):
         """0.15.1: en un primer plano, la referencia del personaje va recortada de la cabeza a la cintura."""
@@ -161,7 +184,7 @@ class PruebaPrimerPlano(unittest.TestCase):
         self.assertFalse(esc.ref_personaje.name.endswith("-cerca.png"))
 
     def test_no_copiar_la_ropa(self):
-        self.assertIn("clothes", ce.NO_COPIAR_CUERPO)
+        self.assertIn("only the pose", ce.NO_COPIAR_CUERPO)
         self.assertIn("shirtless", ce.NO_COPIAR_CUERPO)
 
 
