@@ -82,7 +82,7 @@ def bajar(base: Path, carpeta: str, nombre: str, url: str, sha: str, gb: float) 
                     hecho = 0
                     parte.unlink()
                 total = hecho + int(r.headers.get("Content-Length") or 0)
-                t0, ultimo = time.monotonic(), -1
+                t0, ultimo, al_empezar = time.monotonic(), -1, hecho  # la velocidad, sin lo que ya estaba bajado
                 with parte.open("ab") as f:
                     while True:
                         trozo = r.read(8 * 1024 * 1024)
@@ -91,10 +91,13 @@ def bajar(base: Path, carpeta: str, nombre: str, url: str, sha: str, gb: float) 
                         f.write(trozo)
                         hecho += len(trozo)
                         pct = int(hecho * 100 / total) if total else 0
-                        if pct // 25 != ultimo:
-                            ultimo = pct // 25
-                            vel = hecho / max(1.0, time.monotonic() - t0) / 1e6
-                            print(f"  {nombre}: {pct} % de {gb} GB ({vel:.0f} MB/s)", flush=True)
+                        if pct // 5 != ultimo:
+                            ultimo = pct // 5
+                            pasado = time.monotonic() - t0
+                            vel = (hecho - al_empezar) / max(1.0, pasado) / 1e6
+                            falta = (total - hecho) / 1e6 / vel / 60 if vel > 0 else 0
+                            print(f"  {nombre}: {pct} % de {gb} GB ({vel:.0f} MB/s, faltan unos {falta:.0f} min)",
+                                  flush=True)
             break
         except Exception as exc:  # noqa: BLE001
             print(f"  {nombre}: corte ({type(exc).__name__}: {exc}); vuelvo a intentarlo", flush=True)
