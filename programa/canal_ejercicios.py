@@ -204,6 +204,9 @@ class Estilo:
     # acelerador = false (0.13.1, solo con Qwen): sin el acelerador Lightning, la calidad completa de la plantilla
     # (40 pasos y cfg 4 si no se dice otra cosa). Para la gráfica alquilada: mucho más lento.
     acelerador: bool = True
+    # [referencias] mancuerna = "refs/mancuerna.png" (0.13.6, el creador: «que dibuje mejor la mancuerna»): en el flujo
+    # simple, una mancuerna de muestra como última imagen en las escenas con mancuernas (mancuerna_de).
+    ref_mancuerna: Path | None = None
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -240,6 +243,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         personaje=" ".join(str(d["personaje"]).split()), estilo=" ".join(str(d["estilo"]).split()),
         vistas=vistas,
         referencias={v: Path(carpeta) / refs.get(v, f"refs/personaje-{v}.png") for v in VISTAS},
+        ref_mancuerna=(Path(carpeta) / str(refs["mancuerna"])) if refs.get("mancuerna") else None,
         plantilla_ejercicio=" ".join(str(pl["ejercicio"]).split()),
         plantilla_personaje=" ".join(str(pl["personaje"]).split()),
         plantilla_pintar=" ".join(str(pl["pintar"]).split()),
@@ -555,6 +559,8 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     pose = _formatear(plantilla, **comunes)
     if "{material}" not in plantilla and material not in pose:
         pose += " " + material
+    if mancuerna_de(esc, estilo):  # 0.13.6: la mancuerna de muestra va la última
+        pose += " " + frase_mancuerna(len(referencias_de(esc)) + 1)
     if extra.strip():
         pose += f" Additional direction for this image: {extra.strip().rstrip('.')}."
     res = {"pose": pose, "pintar": None}
@@ -628,9 +634,35 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     return res
 
 
-def referencias_de(esc: Escena) -> list[Path]:
+MAX_REFERENCIAS = 3  # Qwen-Image-Edit admite «image 1» a «image 3»
+
+
+def mancuerna_de(esc: Escena, estilo: Estilo | None) -> Path | None:
+    """La mancuerna de muestra (0.13.6) si la escena lleva mancuernas (su ejercicio o «dumbbell» en el texto), el
+    estilo es del flujo simple y la tiene, y aún cabe una imagen más."""
+    if estilo is None or not estilo.simple or estilo.ref_mancuerna is None or not estilo.ref_mancuerna.is_file():
+        return None
+    if esc.equipo != "dumbbell" and not re.search(r"dumbbell", esc.fila.escena_en, re.IGNORECASE):
+        return None
+    if len(referencias_de(esc)) >= MAX_REFERENCIAS:
+        return None
+    return estilo.ref_mancuerna
+
+
+def frase_mancuerna(n: int) -> str:
+    return (f"Every dumbbell looks exactly like the dumbbell in image {n}: the same plain black hexagonal heads and the "
+            "same short gray handle, with blank sides and no letters, numbers or logos. Image "
+            f"{n} is only a sample of what a dumbbell looks like: never draw that sample dumbbell as an extra, separate or "
+            "floating object; only the dumbbells this description asks for appear, and nothing else is copied from image "
+            f"{n}.")
+
+
+def referencias_de(esc: Escena, estilo: Estilo | None = None) -> list[Path]:
+    """Las imágenes de la escena: el personaje, la de la pose si hay, y la mancuerna de muestra si toca (con estilo)."""
     segunda = esc.biblioteca or esc.coleccion or esc.foto
-    return [esc.ref_personaje] + ([segunda] if segunda else [])
+    refs = [esc.ref_personaje] + ([segunda] if segunda else [])
+    muestra = mancuerna_de(esc, estilo) if estilo is not None else None
+    return refs + ([muestra] if muestra else [])
 
 
 # --------------------------------------------------------------------------
@@ -1070,7 +1102,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
         if necesita_puntos(esc, estilo, cfg) and not comfy.tiene_pose():
             raise ErrorComfy("A ComfyUI le falta el detector de poses (DWPose, del paquete comfyui_controlnet_aux), que "
                              "se usa para pintar el músculo. Instálalo desde el Manager de ComfyUI y reinícialo.")
-        refs = [_subir(comfy, r, sub) for r in referencias_de(esc)]
+        refs = [_subir(comfy, r, sub) for r in referencias_de(esc, estilo)]
         tanda = tanda_nueva(ep, cand_dir, fila.id, estilo.semillas)
         todas: list[tuple[dict, int]] = []  # todas las candidatas (completas, con sus puntos), por si no pasa ninguna
         for ronda in range(1, estilo.rondas + 1):
@@ -1558,6 +1590,8 @@ def plan_ejercicios(ep, cfg: Config) -> list[dict]:
                      esc.coleccion_modo, "") + ")"] if esc.coleccion else
                 [f"{esc.ejercicio}_{esc.fase}.jpg (Free Exercise DB)"] if esc.ejercicio and not estilo.simple else
                 ["ninguna: la pose sale solo del texto"] if esc.ejercicio else [])
+            if mancuerna_de(esc, estilo):  # 0.13.6
+                d["referencias"].append(f"{estilo.ref_mancuerna.name} (muestra de mancuerna)")
             d["bloques"] = [f"vista: {esc.vista}"] + ([f"pose: {esc.ejercicio} ({'final' if esc.fase else 'inicio'})"
                                                      + (" · de la biblioteca" if esc.biblioteca else
                                                         " · de la colección" if esc.coleccion else "")]

@@ -177,6 +177,34 @@ class PruebaGraficaAlquilada(unittest.TestCase):
             self.assertEqual((hechas[0].salida.archivo, hechas[0].semilla, hechas[0].datos), ("x_00001_.png", 3, b"png"))
             self.assertEqual(ClienteComfy._nodo_guardar(encolados[0]), nodo)
 
+    def test_mancuerna_de_muestra(self):
+        """0.13.6: en el flujo simple, la mancuerna de muestra va la última en las escenas con mancuernas, con su frase."""
+        from PIL import Image
+        tmp, cfg, ep = entorno_simple()
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        texto = archivo.read_text(encoding="utf-8")
+        if 'mancuerna = "refs/mancuerna.png"' not in texto:
+            texto = texto.replace("[referencias]", '[referencias]\nmancuerna = "refs/mancuerna.png"', 1)
+            archivo.write_text(texto, encoding="utf-8")
+        muestra = ep.carpeta / "refs" / "mancuerna.png"  # la copia temporal del estilo del canal la trae: fuera
+        if muestra.exists():
+            muestra.unlink()
+        sin_muestra = ComfyFalso(rojo="")
+        ce.generar_escena_ejercicio(ep, cfg, sin_muestra, "E09-004", aviso=lambda *_: None)  # sin el archivo, nada
+        self.assertNotIn("Every dumbbell", sin_muestra.pedidos[0]["prompt"])
+        (ep.carpeta / "refs").mkdir(exist_ok=True)
+        Image.new("RGB", (64, 40), "black").save(ep.carpeta / "refs" / "mancuerna.png")
+        c = ComfyFalso(rojo="")
+        ce.generar_escena_ejercicio(ep, cfg, c, "E09-004", aviso=lambda *_: None)  # «a dumbbell lateral raise»
+        refs = c.pedidos[0]["referencias"]
+        self.assertTrue(refs[-1].startswith("mancuerna") or "/mancuerna" in refs[-1], refs)
+        self.assertIn(f"Every dumbbell looks exactly like the dumbbell in image {len(refs)}", c.pedidos[0]["prompt"])
+        self.assertLessEqual(len(refs), ce.MAX_REFERENCIAS)
+        c2 = ComfyFalso(rojo="")
+        ce.generar_escena_ejercicio(ep, cfg, c2, "E09-001", aviso=lambda *_: None)  # curl con barra: sin mancuerna
+        self.assertFalse(any("mancuerna" in r for r in c2.pedidos[0]["referencias"]))
+        self.assertNotIn("Every dumbbell", c2.pedidos[0]["prompt"])
+
     def test_primer_plano_sin_cuerpo_entero(self):
         """0.13.4: con «close-up» en el texto, la vista del prompt no dice «full body» (bg10: salía el cuerpo entero)."""
         from types import SimpleNamespace as N

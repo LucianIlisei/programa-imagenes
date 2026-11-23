@@ -41,6 +41,9 @@ frontal = "refs/personaje-frontal.png"
 lateral = "refs/personaje-lateral.png"
 espalda = "refs/personaje-espalda.png"
 tres_cuartos = "refs/personaje-tres_cuartos.png"
+# Mancuerna de muestra (0.13.6, la eligió el creador el 23/11/2026): va como última imagen en las escenas con
+# mancuernas, para que las dibuje lisas, hexagonales y sin letras. Quita la línea para no usarla.
+mancuerna = "refs/mancuerna.png"
 
 [plantillas]
 # Con ejercicio de Free Exercise DB: «image 2» es su foto (la pose).
