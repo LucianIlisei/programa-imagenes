@@ -111,5 +111,59 @@ class PruebaAprobadas(unittest.TestCase):
         self.assertIsNotNone(ce.guardar_aprobada(ep, cfg, "E09-001"))  # pero sí al banco de aprobadas, tal cual
 
 
+class PruebaRepaso(unittest.TestCase):
+    def test_repaso_de_mancuernas(self):
+        """0.15.1: con repaso_mancuernas, la escena con mancuernas se retoca (solo las mancuernas y la cara)."""
+        tmp, cfg, ep = entorno_fondo(con_mancuerna=True)
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        archivo.write_text(archivo.read_text(encoding="utf-8").replace("\n[generacion]\n",
+                                                                         "\n[generacion]\nrepaso_mancuernas = true\n", 1),
+                           encoding="utf-8")
+        c = ComfyFalso(rojo="")
+        ruta = ce.generar_escena_ejercicio(ep, cfg, c, "E09-001", aviso=lambda *_: None)  # «curling two black dumbbells»
+        candidatas = ce.cargar_estilo(ep.carpeta).semillas
+        self.assertEqual(len(c.pedidos), candidatas + 1)  # las candidatas y, al final, el repaso
+        self.assertIn("Fix only the dumbbells", c.pedidos[-1]["prompt"])
+        self.assertIn("exactly two dumbbells", c.pedidos[-1]["prompt"])
+        self.assertEqual(len(c.pedidos[-1]["referencias"]), 2)  # la imagen y la mancuerna de muestra
+        meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertTrue(meta["repaso"]["despues"].endswith("_repaso.png"))
+        self.assertTrue((ep.carpeta / "imagenes" / "candidatas" / meta["repaso"]["despues"]).is_file())
+        c2 = ComfyFalso(rojo="")
+        ce.generar_escena_ejercicio(ep, cfg, c2, "E09-002", aviso=lambda *_: None)  # sin mancuernas: sin repaso
+        self.assertEqual(len(c2.pedidos), candidatas)
+        self.assertNotIn("Fix only the dumbbells", c2.pedidos[-1]["prompt"])
+
+
+class PruebaPrimerPlano(unittest.TestCase):
+    def test_recorte_de_medio_cuerpo(self):
+        """0.15.1: en un primer plano, la referencia del personaje va recortada de la cabeza a la cintura."""
+        tmp, cfg, ep = entorno_fondo()
+        ref = tmp / "personaje-frontal.png"
+        im = Image.new("RGB", (400, 800), (243, 231, 209))
+        im.paste((60, 140, 230), (150, 100, 250, 700))  # la figura azul: 600 px de alto
+        im.save(ref)
+        cerca = ce.ref_de_cerca(ref)
+        self.assertEqual(cerca.name, "personaje-frontal-cerca.png")
+        with Image.open(cerca) as c:
+            self.assertLess(c.height, 400)  # la mitad de arriba, más o menos
+            self.assertGreater(c.height, 250)
+        self.assertEqual(ce.ref_de_cerca(ref), cerca)  # ya hecho: el mismo archivo
+        # en una escena: el primer plano lleva el recorte; la de cuerpo entero, la referencia tal cual
+        texto = (ep.carpeta / "escenas-ep09.csv").read_text(encoding="utf-8")
+        texto = texto.replace('"standing and waving"', '"tight close-up crop (the rest of his body is outside the '
+                                                        'picture) of his face, waving"')
+        (ep.carpeta / "escenas-ep09.csv").write_text(texto, encoding="utf-8")
+        ep = abrir_episodio(cfg, "ep09")
+        esc, estilo = escena(cfg, ep, "E09-002")
+        self.assertTrue(esc.ref_personaje.name.endswith("-cerca.png"))
+        esc, estilo = escena(cfg, ep, "E09-001")
+        self.assertFalse(esc.ref_personaje.name.endswith("-cerca.png"))
+
+    def test_no_copiar_la_ropa(self):
+        self.assertIn("clothes", ce.NO_COPIAR_CUERPO)
+        self.assertIn("shirtless", ce.NO_COPIAR_CUERPO)
+
+
 if __name__ == "__main__":
     unittest.main()

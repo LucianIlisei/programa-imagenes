@@ -139,7 +139,8 @@ SOLO_LA_POSE = {
                "chest, wide shoulders, straight waist and narrow hips."),
     "mujer": "Only the pose comes from image 2: the body is always the woman from image 1.",
 }
-NO_COPIAR_CUERPO = "Do not copy the body shape, the chest, the hips or the hair of the person in image 2."
+NO_COPIAR_CUERPO = ("Do not copy the body shape, the chest, the hips, the hair or the clothes of the person in image 2: he is "
+                    "always shirtless with his bare blue chest, in his dark gray shorts and barefoot.")
 SIN_ROJO_DE_LA_REFERENCIA = "Ignore any red color on the character in image 2: his whole body stays blue."
 
 
@@ -211,6 +212,9 @@ class Estilo:
     # «fondo» del CSV vacía), en inglés, y si hay, una imagen de ese fondo ([referencias] fondo) para que salga igual.
     fondo: str = ""
     ref_fondo: Path | None = None
+    # repaso_mancuernas = true (0.15.1, el creador, 23/11/2026: «arreglar bugs de mancuernas»): tras dibujar una escena con
+    # mancuernas, Qwen la retoca tocando solo las mancuernas (y que la cara quede lisa); la de antes queda de candidata
+    repaso_mancuernas: bool = False
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -249,6 +253,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         referencias={v: Path(carpeta) / refs.get(v, f"refs/personaje-{v}.png") for v in VISTAS},
         ref_mancuerna=(Path(carpeta) / str(refs["mancuerna"])) if refs.get("mancuerna") else None,
         fondo=" ".join(str(d.get("fondo", "")).split()),
+        repaso_mancuernas=bool(gen.get("repaso_mancuernas", False)),
         ref_fondo=(Path(carpeta) / str(refs["fondo"])) if refs.get("fondo") else None,
         plantilla_ejercicio=" ".join(str(pl["ejercicio"]).split()),
         plantilla_personaje=" ".join(str(pl["personaje"]).split()),
@@ -380,6 +385,8 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
         avisos.append(f"vista «{fila.vista}» desconocida: uso frontal (valen {', '.join(VISTAS)})")
         vista = "frontal"
     ref = estilo.referencias[vista]
+    if estilo.simple and ref.is_file() and reutilizar.encuadre_de_texto(fila.escena_en) == "cerca":
+        ref = ref_de_cerca(ref)  # 0.15.1: un primer plano, con el personaje de medio cuerpo
     if not ref.is_file():
         avisos.append(f"falta la referencia del personaje para la vista {vista}: {ref.name}")
     ejercicio = (fila.ejercicio or "").strip()
@@ -509,6 +516,31 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
                   gesto_desc=f"{gesto.descripcion} ({gesto.parecido:.2f})" if gesto else "")
 
 
+def ref_de_cerca(ref: Path) -> Path:
+    """0.15.1: para un primer plano, el personaje de la referencia de la cabeza a la cintura. Con la figura entera, Qwen
+    dibujaba el cuerpo entero aunque el texto pidiera la mano o el brazo (bg11). Se guarda al lado de la referencia como
+    personaje-<vista>-cerca.png y se rehace si la referencia cambia."""
+    destino = ref.with_name(f"{ref.stem}-cerca{ref.suffix}")
+    if destino.is_file() and destino.stat().st_mtime >= ref.stat().st_mtime:
+        return destino
+    with Image.open(ref) as original:
+        im = original.convert("RGB")
+    w, h = im.size
+    peq = im.resize((w // 4, h // 4))
+    px = peq.load()
+    azul = [(x, y) for y in range(peq.height) for x in range(peq.width)
+            if px[x, y][2] > 150 and px[x, y][0] < 120]  # el personaje (la línea del suelo y el fondo, no)
+    if not azul:
+        return ref
+    x0, x1 = min(x for x, _ in azul) * 4, max(x for x, _ in azul) * 4 + 4
+    y0, y1 = min(y for _, y in azul) * 4, max(y for _, y in azul) * 4 + 4
+    alto = int((y1 - y0) * 0.5)  # de la cabeza a la cintura
+    cx, ancho = (x0 + x1) // 2, max(x1 - x0, alto) + alto // 4
+    caja = (max(0, cx - ancho // 2), max(0, y0 - alto // 12), min(w, cx + ancho // 2), min(h, y0 + alto))
+    im.crop(caja).save(destino)
+    return destino
+
+
 def fondo_clave(fila: Fila, estilo: Estilo) -> str:
     """El fondo que llevará de verdad la imagen de esa fila (0.15.0): para comparar con las aprobadas y la colección."""
     return reutilizar.clave_fondo(getattr(fila, "fondo", ""), estilo.fondo)
@@ -586,6 +618,9 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
         pose += " " + material
     if esc.gesto and not (esc.biblioteca or esc.coleccion or esc.foto):  # 0.15.0: el gesto de la colección
         pose += " " + (GESTO_EXACTO if esc.gesto_modo in ("exacta", "tal_cual") else GESTO_PARECIDO)
+    if modo in ("externa", "simplyfitness"):
+        # 0.15.1: «image 2» es otra persona vestida (Simply Fitness): Qwen le copiaba la camiseta y los pantalones (BG11-022)
+        pose += " " + NO_COPIAR_CUERPO
     base = len(referencias_de(esc))
     numero = {tipo: base + i + 1 for i, (tipo, _) in enumerate(extras_de(esc, estilo))}
     fondo = frase_fondo(esc, estilo, numero.get("fondo"))  # 0.14.0
@@ -676,6 +711,30 @@ def prompts_de(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
 
 
 MAX_REFERENCIAS = 3  # Qwen-Image-Edit admite «image 1» a «image 3»
+
+
+REPASO_MANCUERNAS = (
+    "Edit image 1. Fix only the dumbbells he is holding and keep everything else exactly the same: his pose, body, hands, "
+    "shorts, the background and the framing. {cuantas}Every dumbbell he holds looks exactly like the dumbbell in image 2: "
+    "a short straight gray handle with one plain black hexagonal head on each end, with no letters or numbers. Remove any "
+    "extra, duplicated, merged, broken or floating dumbbell or weight plate near him; the dumbbells on a rack in the "
+    "background stay as they are. Each hand grips its dumbbell by the middle of the handle. His face stays completely "
+    "smooth with only the two white slit eyes: if it has a nose, a mouth, lips or a chin, remove them.")
+
+
+def necesita_repaso(esc: Escena, estilo: Estilo) -> bool:
+    """¿Se repasan las mancuernas de esta escena (0.15.1)? Flujo simple, el estilo lo pide y la escena las lleva."""
+    return bool(estilo.simple and estilo.repaso_mancuernas
+                and (esc.equipo == "dumbbell" or re.search(r"dumbbell", esc.fila.escena_en, re.IGNORECASE)))
+
+
+def cuantas_mancuernas(texto: str) -> str:
+    t = (texto or "").lower()
+    if re.search(r"two (?:\w+ ){0,3}dumbbells|each hand|both dumbbells|pair of dumbbells|other dumbbell", t):
+        return "He holds exactly two dumbbells, one in each hand. "
+    if re.search(r"\b(?:a|one) (?:\w+ ){0,3}dumbbell\b", t):
+        return "He holds exactly one dumbbell. "
+    return ""
 
 
 GESTO_EXACTO = ("Image 2 shows the same character in exactly this pose: copy his body pose, gesture and framing from "
@@ -1319,6 +1378,27 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                     arreglo = None
         if mirada is not None:
             manos_info = {**(manos_info or {}), "mirada": mirada, "pasada": arreglo is not None}
+        repaso = None
+        if necesita_repaso(esc, estilo) and getattr(hecha, "salida", None) is not None:  # 0.15.1
+            refs_repaso = [hecha.salida.como_entrada]
+            if estilo.ref_mancuerna is not None and estilo.ref_mancuerna.is_file():
+                refs_repaso.append(_subir(comfy, estilo.ref_mancuerna, sub))
+            texto_repaso = REPASO_MANCUERNAS.format(cuantas=cuantas_mancuernas(fila.escena_en))
+            if len(refs_repaso) < 2:
+                texto_repaso = texto_repaso.replace("looks exactly like the dumbbell in image 2: ", "is ")
+            try:
+                nueva = comfy.generar_varias([dict(prompt=texto_repaso, referencias=refs_repaso, semilla=hecha.semilla or 1,
+                                                   ancho=estilo.ancho, alto=estilo.alto, prefijo=f"{sub}/{fila.id}_repaso",
+                                                   pasos=estilo.pasos, motor=estilo.modelo, acelerador=estilo.acelerador)])[0]
+                nombre_repaso = f"{fila.id}_t{tanda}_repaso.png"
+                escribir_seguro(cand_dir / nombre_repaso, nueva.datos)
+                repaso = {"antes": cand_info["archivo"], "despues": nombre_repaso, "segundos": nueva.segundos,
+                          "prompt": texto_repaso}
+                hecha = nueva
+                aviso(f"  {fila.id}: mancuernas repasadas")
+            except ErrorComfy as exc:
+                repaso = {"error": str(exc)}
+                aviso(f"  {fila.id}: no he podido repasar las mancuernas ({exc}); me quedo con la de antes")
     usado = rondas[ronda_elegida - 1]["prompts"]
     juez = {"nota": cand_info["nota"], "veredicto": cand_info["veredicto"], "pasa": cand_info["pasa"],
             "rondas": len(rondas), "tanda": tanda, "revision_manual": revision_manual, "candidata": cand_info["archivo"],
@@ -1329,7 +1409,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
         "prompt_editado": bool(prompt and prompt.strip()), "semilla": cand_info["semilla"],
         "referencias": [r.name for r in referencias_de(esc, estilo)], "vista": esc.vista, "ejercicio": esc.ejercicio,
         "fase": esc.fase, "zona_roja": esc.musculo.clave if esc.musculo else (esc.zona or ""), "juez": juez,
-        "manos": manos_info,
+        "manos": manos_info, "repaso": repaso,
     })
     ep.usar(fila.id, ruta.name)
     if revision_manual:

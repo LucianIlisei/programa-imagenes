@@ -71,8 +71,9 @@ class PruebaFlujoSimple(unittest.TestCase):
         self.assertEqual(curl.coleccion_modo, "simplyfitness")  # la ilustración de un hombre vale
         pose = ce.prompts_de(curl, self.estilo)["pose"]
         self.assertIn("performing exactly the same pose as the person in image 2", pose)
-        for frase in (ce.SIN_ROJO_DE_LA_REFERENCIA, ce.SOLO_LA_POSE["hombre"], ce.NO_COPIAR_CUERPO):
+        for frase in (ce.SIN_ROJO_DE_LA_REFERENCIA, ce.SOLO_LA_POSE["hombre"]):
             self.assertNotIn(frase, pose)  # sin frases añadidas
+        self.assertIn(ce.NO_COPIAR_CUERPO, pose)  # 0.15.1: salvo la de la ropa (Qwen copiaba la camiseta, BG11-022)
         gm = self.esc("E09-002", bajar=True)  # la de una mujer no: solo el texto
         self.assertEqual((gm.coleccion, gm.biblioteca, gm.foto), (None, None, None))
         self.assertTrue(any("solo del texto" in a for a in gm.avisos))

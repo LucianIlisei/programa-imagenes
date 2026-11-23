@@ -43,6 +43,9 @@ tres_cuartos = "Three-quarter front view, full body"
 
 # Una imagen por vista: en cada escena se adjunta solo la de su vista («image 1»).
 [referencias]
+# Fondo de muestra (0.15.1, el creador: «que sea el mismo escenario siempre»): el gimnasio vacío, sacado con Qwen
+# del plano BG11-016. Va detrás del personaje en las escenas con el fondo del estilo. Quita la línea para no usarlo.
+fondo = "refs/fondo-gimnasio.png"
 frontal = "refs/personaje-frontal.png"
 lateral = "refs/personaje-lateral.png"
 espalda = "refs/personaje-espalda.png"
@@ -67,6 +70,9 @@ pintar = "Recolor only {zona} with flat solid red. {zona_resto} Keep everything 
 rojo_una_pasada = "Only {zona} is painted bright red, with thin darker red lines that show the muscle fibers like an anatomy drawing; the rest of his body stays blue. {zona_resto}"
 
 [generacion]
+# Repaso de mancuernas (0.15.1, el creador, 23/11/2026: «arreglar bugs de mancuernas»): tras dibujar una escena
+# con mancuernas, Qwen la retoca tocando solo las mancuernas (y la cara, que quede lisa). ~15 s más por escena.
+repaso_mancuernas = true
 # Flujo simple (0.12, el creador, 21/11/2026): 4 candidatas de golpe y eliges tú (pestaña Juez); sin rondas, sin
 # una a una y sin pasada de manos; «image 2» solo de tu personaje (el mismo ejercicio, sin rojo), de
 # referencias/blue-gains o de una ilustración de Simply Fitness de un hombre (si no, solo el texto); prompt corto.
