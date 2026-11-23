@@ -612,8 +612,10 @@ def texto_entero(texto: str) -> str:
     return f"showing {t}" if re.match(r"(?:his|the|two|a|an)\b", t, re.IGNORECASE) else t
 
 
-def recortar_cerca(datos: bytes, ancho: int, alto: int) -> bytes:
-    """De la imagen de cuerpo entero, el personaje de la cabeza a un poco por debajo de la cintura, a (ancho, alto)."""
+def recortar_cerca(datos: bytes, ancho: int, alto: int, parte: float = 0.62) -> bytes:
+    """De la imagen de cuerpo entero, el personaje de la cabeza a un poco por debajo de la cintura (parte = 0.62 de su
+    alto; con pesas en las manos, 0.78, hasta medio muslo: las manos con la barra quedaban en el borde, BG11-037), a
+    (ancho, alto)."""
     with Image.open(io.BytesIO(datos)) as original:
         im = original.convert("RGB")
     w, h = im.size
@@ -627,7 +629,7 @@ def recortar_cerca(datos: bytes, ancho: int, alto: int) -> bytes:
         if y1 - y0 < h * 0.6:  # ya no es de cuerpo entero: se deja como está
             alto_c = h
         else:
-            alto_c = max(int((y1 - y0) * 0.62), h // 3)
+            alto_c = max(int((y1 - y0) * parte), h // 3)
         cx, arriba = (x0 + x1) // 2, max(0, y0 - int(alto_c * 0.06))
     else:
         alto_c, cx, arriba = int(h * 0.6), w // 2, 0
@@ -1572,7 +1574,8 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                 aviso(f"  {fila.id}: no he podido repasar las mancuernas ({exc}); me quedo con la de antes")
     recorte = None
     if recorta_despues(fila, estilo):
-        hecha = replace(hecha, datos=recortar_cerca(hecha.datos, estilo.ancho, estilo.alto))
+        hecha = replace(hecha, datos=recortar_cerca(hecha.datos, estilo.ancho, estilo.alto,
+                                                    0.78 if lleva_pesas(esc) else 0.62))
         recorte = "de la cintura para arriba"
         aviso(f"  {fila.id}: primer plano recortado de la imagen entera")
     usado = rondas[ronda_elegida - 1]["prompts"]
