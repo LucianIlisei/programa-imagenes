@@ -204,6 +204,17 @@ class PruebaFondo(unittest.TestCase):
         self.assertRegex(ce.prompts_de(esc, estilo)["pose"], r"is painted (flat solid|bright) red")
         self.assertEqual(ce.rojo_clave(esc.fila, estilo), "gemelos")
 
+    def test_musculo_del_primer_plano(self):
+        """0.16.5: se mira lo que va detrás de «close-up crop (…) of» (no el «of» del paréntesis), y el músculo por su
+        nombre antes que por el sitio (BG12-013 pintaba el hombro en vez del bíceps)."""
+        c = "tight close-up crop (the rest of his body is outside the picture) of "
+        self.assertEqual(ce.musculo_de_texto(c + "his upper arm and forearm as he curls toward his shoulder, the biceps bulging"),
+                         "biceps")
+        self.assertEqual(ce.musculo_de_texto(c + "his upper arm and the front of his shoulder"), "deltoides_anterior")
+        self.assertEqual(ce.musculo_de_texto(c + "him holding a phone in front of him"), "")
+        self.assertEqual(ce.musculo_de_texto("standing with big biceps"), "")  # no es primer plano
+        self.assertIsNone(ce.franja_de(c + "his upper arm and forearm as he curls toward his shoulder"))  # brazos: medio cuerpo
+
     def test_rojo_en_la_misma_pasada(self):
         tmp, cfg, ep = entorno_fondo(pintar=True)
         esc, estilo = escena(cfg, ep, "E09-001")

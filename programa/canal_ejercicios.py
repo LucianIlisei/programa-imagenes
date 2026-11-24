@@ -601,27 +601,50 @@ def fondo_clave(fila: Fila, estilo: Estilo) -> str:
 
 
 # 0.16.4: el músculo que nombra el texto de un primer plano (lo que va detrás de «close-up … of»), con la clave de
-# musculos.toml. El orden importa: lo concreto antes que lo general (isquios antes que muslos, tríceps antes que brazo).
-_MUSCULO_DEL_TEXTO = (
-    (r"\b(?:calf|calves|lower legs?)\b", "gemelos"),
-    (r"\b(?:hamstrings?|back of (?:his )?thighs?)\b", "isquiotibiales"),
-    (r"\b(?:quads?|quadriceps|thighs?)\b", "cuadriceps"),
-    (r"\b(?:glutes?|buttocks?|butt)\b", "gluteos"),
-    (r"\b(?:abs|abdominals?|core|stomach|obliques?|six[- ]pack)\b", "abdominales"),
-    (r"\b(?:chest|pecs?|pectorals?)\b", "pectoral"),
+# musculos.toml. Primero los músculos por su nombre («biceps», «calves»…); si no hay, por el sitio del cuerpo
+# («shoulder», «upper arm»…): «… curls toward his shoulder, the biceps bulging» es el bíceps (BG12-013). En cada
+# lista, lo concreto antes que lo general.
+_MUSCULO_POR_NOMBRE = (
+    (r"\b(?:calf|calves)\b", "gemelos"),
+    (r"\bhamstrings?\b", "isquiotibiales"),
+    (r"\b(?:quads?|quadriceps)\b", "cuadriceps"),
+    (r"\bglutes?\b", "gluteos"),
+    (r"\b(?:abs|abdominals?|obliques?|six[- ]pack)\b", "abdominales"),
+    (r"\b(?:pecs?|pectorals?)\b", "pectoral"),
     (r"\b(?:traps?|trapezius)\b", "trapecio_superior"),
-    (r"\b(?:rear delts?|rear deltoids?|back of (?:his )?shoulders?)\b", "deltoides_posterior"),
-    (r"\b(?:front delts?|front deltoids?|front of (?:his )?shoulders?)\b", "deltoides_anterior"),
-    (r"\b(?:shoulders?|delts?|deltoids?)\b", "deltoides_lateral"),
-    (r"\b(?:lats|upper back|back muscles)\b", "dorsal"),
-    (r"\b(?:triceps|back of (?:his )?(?:upper )?arm)\b", "triceps"),
-    (r"\b(?:biceps|upper arm)\b", "biceps"),
+    (r"\b(?:rear delts?|rear deltoids?)\b", "deltoides_posterior"),
+    (r"\b(?:front delts?|front deltoids?)\b", "deltoides_anterior"),
+    (r"\b(?:delts?|deltoids?)\b", "deltoides_lateral"),
+    (r"\blats\b", "dorsal"),
+    (r"\btriceps\b", "triceps"),
+    (r"\bbiceps\b", "biceps"),
 )
+_MUSCULO_POR_SITIO = (
+    (r"\blower legs?\b", "gemelos"),
+    (r"\bback of (?:his )?thighs?\b", "isquiotibiales"),
+    (r"\bthighs?\b", "cuadriceps"),
+    (r"\b(?:buttocks?|butt)\b", "gluteos"),
+    (r"\b(?:core|stomach)\b", "abdominales"),
+    (r"\bchest\b", "pectoral"),
+    (r"\bback of (?:his )?shoulders?\b", "deltoides_posterior"),
+    (r"\bfront of (?:his )?shoulders?\b", "deltoides_anterior"),
+    (r"\bshoulders?\b", "deltoides_lateral"),
+    (r"\b(?:upper back|back muscles)\b", "dorsal"),
+    (r"\bback of (?:his )?(?:upper )?arm\b", "triceps"),
+    (r"\bupper arm\b", "biceps"),
+)
+_MUSCULO_DEL_TEXTO = _MUSCULO_POR_NOMBRE + _MUSCULO_POR_SITIO
+
+
+def detras_del_primer_plano(texto: str) -> str:
+    """Lo que enseña un primer plano: lo que va detrás de «close-up crop (…) of», sin el paréntesis (su «the rest of
+    his body» se tomaba por el «of» y se miraba la frase entera: BG12-013 pintaba el hombro). «» si no es primer plano."""
+    m = re.search(r"close[- ]up(?: crop| shot)?(?:\s*\([^)]*\))?\s*(?:of|from)\b", texto or "", re.I)
+    return (texto or "")[m.end():] if m else ""
 
 
 def musculo_de_texto(texto: str) -> str:
-    m = re.search(r"close[- ]up[^,;:]*?\bof\b", texto or "", re.I)
-    resto = (texto or "")[m.end():] if m else ""
+    resto = detras_del_primer_plano(texto)
     for patron, clave in _MUSCULO_DEL_TEXTO:
         if re.search(patron, resto, re.I):
             return clave
@@ -715,11 +738,9 @@ _PARTES = (
 def franja_de(texto: str) -> tuple[float, float] | None:
     """La franja de la figura que enseña un primer plano según la parte del cuerpo que nombra (0.16.2), o None (medio
     cuerpo). Solo mira lo que va detrás de «close-up … of»."""
-    t = texto or ""
-    m = re.search(r"close[- ]up[^,;:]*?\bof\b", t, re.I)
-    if not m:
+    resto = detras_del_primer_plano(texto)
+    if not resto:
         return None
-    resto = t[m.end():]
     if re.match(r"\s*(?:his\s+)?(?:(?:left|right|flexed|raised|two|both)\s+)*(?:arms?|biceps|triceps|forearms?|hands?|"
                 r"elbows?|wrists?|fingers?|upper arms?)\b", resto, re.I):
         return None  # los brazos: medio cuerpo
