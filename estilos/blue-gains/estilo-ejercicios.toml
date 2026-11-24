@@ -24,7 +24,15 @@ estilo = "thick clean black outlines, flat colors, simple cel shading"
 # El fondo (0.14.0, el creador, 23/11/2026: «el fondo en el programa»): el de las escenas con la columna «fondo» vacía.
 # Una escena puede pedir «crema» (fondo liso, sin suelo) o un sitio escrito en inglés. Con una imagen del gimnasio en
 # [referencias] (fondo = "refs/fondo-gimnasio.png") saldría siempre igual; sin ella, del texto.
-fondo = "the Blue Gains gym, a bright warm-beige gym drawn in the same flat style: a long black dumbbell rack with rows of black hexagonal dumbbells along the back wall, a black power rack with a barbell, a flat bench with a folded towel, a light wooden floor with a dark gray rubber mat, a round wall clock and a potted plant, soft warm light"
+# 24/11/2026 (0.16.0), el creador: el estilo del vídeo de gemelos de Blue Gains (youtube.com/watch?v=7rqxdK8qiws):
+# «sin fondo, que no ocupe toda la pantalla». Fondo crema liso, sin sala; solo los objetos que nombra la escena
+# (banco, escalón, espejo, móvil...), sueltos sobre el crema, y una sombra suave bajo los pies. Una escena que
+# necesite un sitio lo escribe en la columna «fondo» del CSV. La edición (textos, gráficos) va aparte.
+# Antes: fondo = el gimnasio del canal (las imágenes del gimnasio siguen en refs/).
+fondo = "crema"
+# El personaje, a un lado (si el CSV no dice otra cosa en «posicion») y de un tamaño que deja sitio a los textos.
+posicion = "left"
+composicion = "He is drawn full body and not too big: from the top of his head to his feet he takes about four fifths of the picture height and only about a quarter of its width, with plenty of empty cream space beside him."
 
 # Correcciones habituales (botones del diálogo Corregir). [lo que falle] queda seleccionado.
 correcciones = [

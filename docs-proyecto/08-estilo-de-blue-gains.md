@@ -29,6 +29,20 @@
 
 **La voz:** inglés, segunda persona, frases cortas, tono de colega («bro»), sin tecnicismos sin explicar (cada músculo se nombra y se traduce a lo que se ve). Números concretos siempre (3 zonas, 3 minutos, 10 minutos, 3 × 10–15).
 
+## El estilo de las ilustraciones desde el 24/11/2026 (manda sobre lo de abajo)
+
+Sacado del vídeo de gemelos «You're Doing Calf Raises Wrong!» (9:08, mirado fotograma a fotograma). El creador: «sin fondo, que no ocupe toda la pantalla; la edición va aparte».
+
+- **Fondo crema liso** en todos los planos: sin gimnasio, sin paredes, sin suelo ni línea del horizonte. Solo una **sombra ovalada gris suave** bajo los pies.
+- **El personaje, a un lado** (casi siempre en el tercio izquierdo) y de cuerpo entero, ocupando unas cuatro quintas partes del alto y una cuarta parte del ancho. El resto de la imagen queda **vacío** para los textos y gráficos de edición («THE STRETCH», «3X A WEEK», tarjetas, iconos).
+- **Objetos sueltos** sobre el crema, como pegatinas, solo los que la escena necesita: el escalón para las elevaciones, la máquina de gemelos sentado, la Smith, el móvil, un portapapeles, un espejo si hace falta. Sin sala alrededor.
+- **Primeros planos del ejercicio:** solo la parte que importa (las piernas con el escalón), cortada por el borde de la imagen, también sobre crema.
+- **Gestos de Blue** entre explicaciones: pulgar arriba, dedo arriba, mano en la barbilla pensando, brazos cruzados, saludo, sacando bíceps.
+- **Otros personajes** (el científico de «A STUDY») y las **ilustraciones de anatomía** (huesos y músculo) los pone la edición o se hacen aparte.
+- En el vídeo, en los primeros planos del ejercicio, el músculo va en rojo. **En el programa sigue sin pintarse** (`pintar_musculo = false`, el creador, 23/11/2026) salvo que el creador diga otra cosa.
+
+**Para el CSV de escenas:** deja vacía la columna `fondo` (sale crema). Escribe en `escena_en` los objetos que tienen que salir («standing on a small black step», «sitting on a seated calf raise machine», «looking at himself in a tall standing mirror»). Usa `posicion` (`left`, `center`, `right`) solo si el personaje no va a la izquierda. Si un plano necesita de verdad un sitio, escríbelo en `fondo` en inglés.
+
 ## Lo que se ve (el lenguaje visual)
 
 - **El personaje:** Blue (azul, musculoso, sin cara: solo los ojos blancos, sin boca ni nariz), pantalón corto gris y descalzo. **El músculo del que se habla va pintado de rojo** con estrías (el antebrazo en todo el vídeo).
@@ -50,7 +64,7 @@
 | | Programa (ComfyUI) | Edición |
 |---|---|---|
 | Blue de cuerpo entero, de medio cuerpo o en primer plano, sobre crema | ✅ (`modo` `personaje` o `ejercicio`; «close-up» para los primeros planos) | |
-| El fondo del gimnasio | | ✅ (parece siempre el mismo, montado detrás) |
+| El fondo del gimnasio | | Ya no (desde el 24/11/2026, fondo crema) |
 | Escenas de la vida diaria con fondo (coche, escritorio) | ⚠️ hoy el estilo obliga a fondo crema: habría que permitir fondos en esas escenas | |
 | El músculo en rojo | ⚠️ desactivado desde el 19/11/2026 (`pintar_musculo = false`) | ¿o en edición? |
 | Rótulos, textos, lupas, tarjetas, QR | | ✅ |

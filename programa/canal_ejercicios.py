@@ -232,6 +232,11 @@ class Estilo:
     # (BG11-020). 0 = sin pasada. A 40 pasos, los planos enteros perdían la composición (020, 022, 030, 033).
     afinar_pesas: float = 0.0
     pasos_afinado: int = 40
+    # 0.16.0 (el creador, 24/11/2026: el estilo del vídeo de gemelos de Blue Gains, «sin fondo, que no ocupe toda la
+    # pantalla»): posicion = dónde va el personaje si el CSV no lo dice (left, center o right); composicion = una frase
+    # en inglés con su tamaño en la imagen (no en los primeros planos)
+    posicion: str = ""
+    composicion: str = ""
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -275,6 +280,8 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         ilustraciones=bool(gen.get("ilustraciones", True)),
         afinar_pesas=max(0.0, min(1.0, float(gen.get("afinar_pesas", 0.0)))),
         pasos_afinado=max(1, int(gen.get("pasos_afinado", 40))),
+        posicion=str(d.get("posicion", "") or "").strip().lower(),
+        composicion=" ".join(str(d.get("composicion", "") or "").split()),
         ref_fondo=(Path(carpeta) / str(refs["fondo"])) if refs.get("fondo") else None,
         plantilla_ejercicio=" ".join(str(pl["ejercicio"]).split()),
         plantilla_personaje=" ".join(str(pl["personaje"]).split()),
@@ -464,6 +471,8 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
     if posicion and posicion not in POSICIONES:
         avisos.append(f"posición «{fila.posicion}» no válida (left, center o right)")
         posicion = ""
+    if not posicion and estilo.posicion in POSICIONES:
+        posicion = estilo.posicion  # 0.16.0: la del estilo
     checks: dict = {"vista": vista, "encuadre": "full_body_ok"}
     if zona:
         checks["manchas_rojas_esperadas"] = (musculo.manchas.get(vista) if musculo else None)
@@ -703,12 +712,14 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
         fondo += (" Image 2 only gives his pose and what he holds: its plain cream background is never used; the whole "
                   f"room around him is the gym of image {numero['fondo']}.")
     if fondo:
-        if fondo != FONDO_CREMA_EN:
+        if fondo not in (FONDO_CREMA_EN, FONDO_CREMA_OBJETOS):
             # 0.14.1: con un fondo con cosas (el gimnasio), el material habla solo de lo que tiene en las manos: «no
             # añadas material ni muebles» y «sin material de gimnasio» borraban el gimnasio del fondo
             for viejo, nuevo in FRASES_SOLO_MANOS:
                 pose = pose.replace(viejo, nuevo)
         pose += " " + fondo
+    if estilo.composicion and reutilizar.encuadre_de_texto(esc.fila.escena_en) != "cerca":
+        pose += " " + estilo.composicion  # 0.16.0: su tamaño en la imagen
     if "mancuerna" in numero:  # 0.13.6
         dos = cuantas_mancuernas(esc.fila.escena_en).startswith("He holds exactly two")
         pose += " " + frase_mancuerna(numero["mancuerna"], dos)
@@ -930,6 +941,20 @@ FONDO_CREMA_EN = ("Background: plain solid light cream that fills the whole pict
                   "line, no horizon line, no floor shadow and no shadow under the feet.")
 
 
+# 0.16.0: el fondo del estilo de Blue Gains (vídeo de gemelos, 24/11/2026): crema liso, sin sala, con solo los objetos que
+# nombra la escena, sueltos, y una sombra suave bajo los pies (en el vídeo la hay; la línea del suelo, no)
+FONDO_CREMA_OBJETOS = ("Background: plain flat light cream color that fills the whole picture, with no walls, no floor line, "
+                       "no horizon and no room. The only other things in the picture are the objects this description "
+                       "names (equipment, a bench, a step, a mirror, a phone...), each drawn whole and alone on the cream "
+                       "in the same flat style, like stickers. Under his feet, and under any object that stands on the "
+                       "ground, there is only a soft light gray oval shadow.")
+_CREMA = ("crema", "cream", "plain")
+
+
+def es_crema(texto: str) -> bool:
+    return " ".join(str(texto or "").split()).lower() in _CREMA
+
+
 def fondo_de(esc: Escena) -> str:
     """El fondo que pide la escena (columna «fondo», 0.14.0): «crema», un sitio escrito, o «» (el del estilo)."""
     f = " ".join(str(getattr(esc.fila, "fondo", "") or "").split())
@@ -945,7 +970,8 @@ def extras_de(esc: Escena, estilo: Estilo | None) -> list[tuple[str, Path]]:
     # 0.15.1: con la sala entera, Qwen copiaba su encuadre y los primeros planos salían de cuerpo entero (BG11-017,
     # 021); sin ella, salían en otro gimnasio. 0.15.5: el primer plano lleva la sala recortada (ref_fondo_cerca)
     cerca = reutilizar.encuadre_de_texto(esc.fila.escena_en) == "cerca"
-    if estilo.fondo and not fondo_de(esc) and estilo.ref_fondo is not None and estilo.ref_fondo.is_file():
+    if (estilo.fondo and not es_crema(estilo.fondo) and not fondo_de(esc) and estilo.ref_fondo is not None
+            and estilo.ref_fondo.is_file()):
         recortada = cerca and not recorta_despues(esc.fila, estilo)
         extras.append(("fondo", ref_fondo_cerca(estilo.ref_fondo) if recortada else estilo.ref_fondo))
     if (estilo.ref_mancuerna is not None and estilo.ref_mancuerna.is_file()
@@ -977,9 +1003,9 @@ def mancuerna_de(esc: Escena, estilo: Estilo | None) -> Path | None:
 def frase_fondo(esc: Escena, estilo: Estilo, n: int | None) -> str:
     """El fondo en el prompt (0.14.0): crema, el sitio escrito en el CSV, el del estilo (con su imagen «n» si la hay), o
     nada si el estilo no tiene fondo propio (entonces manda el texto del estilo, como antes)."""
-    f = fondo_de(esc)
+    f = fondo_de(esc) or ("crema" if es_crema(estilo.fondo) else "")
     if f == "crema":
-        return FONDO_CREMA_EN
+        return FONDO_CREMA_OBJETOS if es_crema(estilo.fondo) else FONDO_CREMA_EN
     if f:
         return (f"Background: {f.rstrip('.')}, drawn in the same flat 2D style with thick outlines and flat colors, "
                 "simple and uncluttered. The place fills the whole picture from edge to edge.")  # 0.15.5: BG11-001

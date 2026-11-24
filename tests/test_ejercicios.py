@@ -192,7 +192,7 @@ def entorno_ej(csv_texto: str = CSV) -> tuple[Path, Config]:
     # se prueban con lo que viene por defecto.
     for archivo in (tmp / "estilos" / "blue-gains" / ce.ARCHIVO_ESTILO, ep / ce.ARCHIVO_ESTILO):
         texto = archivo.read_text(encoding="utf-8")
-        archivo.write_text("\n".join(l for l in texto.splitlines() if not l.strip().startswith(("pintar_musculo", "una_a_una", "flujo", "juez_visual", "dos_pasadas", "fondo ="))) + "\n",
+        archivo.write_text("\n".join(l for l in texto.splitlines() if not l.strip().startswith(("pintar_musculo", "una_a_una", "flujo", "juez_visual", "dos_pasadas", "fondo =", "posicion =", "composicion ="))) + "\n",
                            encoding="utf-8")
     # Free Exercise DB guardada: así no sale a internet
     fotos = tmp / "ejercicios" / "fotos"

@@ -111,6 +111,31 @@ class PruebaFondo(unittest.TestCase):
         self.assertIn("the same gym as in image 2", p)
         self.assertTrue(p.startswith("In the gym of image 2: tight close-up crop"))  # con la sala, la acción delante
 
+    def test_estilo_crema_con_objetos(self):
+        """0.16.0 (el estilo del vídeo de gemelos): fondo = "crema" en el estilo: fondo liso con solo los objetos de la
+        escena, sin la imagen del gimnasio, el personaje a un lado y con su tamaño; un sitio escrito sigue mandando."""
+        tmp, cfg, ep = entorno_fondo(con_imagen=True, con_mancuerna=True)
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        texto = archivo.read_text(encoding="utf-8").replace(f'fondo = "{GIMNASIO}"',
+                                                            'fondo = "crema"\nposicion = "left"\ncomposicion = "He is not too big."', 1)
+        archivo.write_text(texto, encoding="utf-8")
+        csv_ = ep.carpeta / "escenas-ep09.csv"  # E09-001 sin posición: la del estilo
+        csv_.write_text(csv_.read_text(encoding="utf-8").replace(",biceps,center,", ",biceps,,", 1), encoding="utf-8")
+        ep = abrir_episodio(cfg, "ep09")
+        esc, estilo = escena(cfg, ep, "E09-001")  # columna fondo vacía: la del estilo, crema
+        self.assertEqual(esc.posicion, "left")
+        refs = [r.name for r in ce.referencias_de(esc, estilo)]
+        self.assertNotIn("fondo-gimnasio.png", refs)
+        self.assertIn("mancuerna.png", refs)
+        p = ce.prompts_de(esc, estilo)["pose"]
+        self.assertIn(ce.FONDO_CREMA_OBJETOS, p)
+        self.assertIn("He is not too big.", p)
+        self.assertIn(ce.POSICION_EN["left"], p)
+        self.assertNotIn("gym", p.lower().split("background:")[1])
+        self.assertEqual(ce.fondo_clave(esc.fila, estilo), "crema")
+        esc, estilo = escena(cfg, ep, "E09-003")  # un sitio escrito sigue mandando
+        self.assertIn("a small bathroom with a mirror", ce.prompts_de(esc, estilo)["pose"])
+
     def test_el_sitio_escrito_llena_la_imagen(self):
         """0.15.5: el baño salía como una franja en medio, con crema a los lados (BG11-001)."""
         tmp, cfg, ep = entorno_fondo()
