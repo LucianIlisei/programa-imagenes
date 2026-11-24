@@ -226,6 +226,12 @@ class Estilo:
     # imagen de su propio personaje (biblioteca de poses, colección del canal, aprobadas). Con ellas, Qwen copiaba su
     # tamaño, su pelo, su ropa y su encuadre (BG11-020, 022, 030).
     ilustraciones: bool = True
+    # afinar_pesas = 0.5 (0.15.11, el creador, 24/11/2026: «8 pasos en todas, y en las de las pesas, una pasada media»):
+    # en las escenas con pesas, tras dibujar a 8 pasos, una pasada sobre la misma imagen con pasos_afinado pasos sin
+    # acelerador que redibuja la mitad (denoise): la pose y el fondo se quedan y las manos se cierran sobre el mango
+    # (BG11-020). 0 = sin pasada. A 40 pasos, los planos enteros perdían la composición (020, 022, 030, 033).
+    afinar_pesas: float = 0.0
+    pasos_afinado: int = 40
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -267,6 +273,8 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         repaso_mancuernas=bool(gen.get("repaso_mancuernas", False)),
         pasos_manos=max(0, int(gen.get("pasos_manos", 0))),
         ilustraciones=bool(gen.get("ilustraciones", True)),
+        afinar_pesas=max(0.0, min(1.0, float(gen.get("afinar_pesas", 0.0)))),
+        pasos_afinado=max(1, int(gen.get("pasos_afinado", 40))),
         ref_fondo=(Path(carpeta) / str(refs["fondo"])) if refs.get("fondo") else None,
         plantilla_ejercicio=" ".join(str(pl["ejercicio"]).split()),
         plantilla_personaje=" ".join(str(pl["personaje"]).split()),
@@ -879,6 +887,11 @@ def lleva_pesas(esc: Escena) -> bool:
     """¿Lleva pesas en las manos (mancuernas, barra, kettlebell)? Un móvil o el codo, no (0.15.7)."""
     return bool(_PESAS.search(esc.fila.escena_en or "") or esc.equipo in ("dumbbell", "barbell", "e-z curl bar",
                                                                           "kettlebells"))
+
+
+def necesita_afinado(esc: Escena, estilo: Estilo) -> bool:
+    """¿Lleva la pasada de afinado (0.15.11)? Con Qwen, afinar_pesas y pesas en las manos."""
+    return bool(estilo.modelo == "qwen" and estilo.afinar_pesas > 0 and lleva_pesas(esc))
 
 
 def pasos_de(esc: Escena, estilo: Estilo) -> tuple[int, bool]:
@@ -1578,6 +1591,27 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
             except ErrorComfy as exc:
                 repaso = {"error": str(exc)}
                 aviso(f"  {fila.id}: no he podido repasar las mancuernas ({exc}); me quedo con la de antes")
+        afinado = None
+        if necesita_afinado(esc, estilo):  # 0.15.11: la pasada media sobre la imagen hecha
+            try:
+                antes = f"{fila.id}_t{tanda}_antes_de_afinar.png"
+                escribir_seguro(cand_dir / antes, hecha.datos)
+                inicio = comfy.subir(hecha.datos, f"{fila.id}_afinar-{hashlib.sha1(hecha.datos).hexdigest()[:10]}.png",
+                                     sub)
+                with Image.open(io.BytesIO(hecha.datos)) as im_hecha:
+                    aw, ah = im_hecha.size
+                aviso(f"  {fila.id}: lleva pesas: pasada de afinado ({estilo.pasos_afinado} pasos al "
+                      f"{int(estilo.afinar_pesas * 100)} %)")
+                fina = comfy.generar_varias([dict(
+                    prompt=prompts["pose"], referencias=refs, semilla=hecha.semilla or 1, ancho=aw, alto=ah,
+                    prefijo=f"{sub}/{fila.id}_afinado", pasos=estilo.pasos_afinado, motor=estilo.modelo,
+                    acelerador=False, inicio=inicio, denoise=estilo.afinar_pesas)])[0]
+                afinado = {"antes": antes, "denoise": estilo.afinar_pesas, "pasos": estilo.pasos_afinado,
+                           "segundos": fina.segundos}
+                hecha = replace(fina, semilla=hecha.semilla)
+            except ErrorComfy as exc:
+                afinado = {"error": str(exc)}
+                aviso(f"  {fila.id}: no he podido afinar ({exc}); me quedo con la de 8 pasos")
     recorte = None
     if recorta_despues(fila, estilo):
         hecha = replace(hecha, datos=recortar_cerca(hecha.datos, estilo.ancho, estilo.alto,
@@ -1594,7 +1628,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
         "prompt_editado": bool(prompt and prompt.strip()), "semilla": cand_info["semilla"],
         "referencias": [r.name for r in referencias_de(esc, estilo)], "vista": esc.vista, "ejercicio": esc.ejercicio,
         "fase": esc.fase, "zona_roja": esc.musculo.clave if esc.musculo else (esc.zona or ""), "juez": juez,
-        "manos": manos_info, "repaso": repaso, "recorte": recorte,
+        "manos": manos_info, "repaso": repaso, "recorte": recorte, "afinado": afinado,
     })
     ep.usar(fila.id, ruta.name)
     if revision_manual:

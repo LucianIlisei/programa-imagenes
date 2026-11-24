@@ -247,6 +247,28 @@ class PruebaFeedbackBg11(unittest.TestCase):
         archivo.write_text(texto, encoding="utf-8")
         self.assertEqual(ce.cargar_estilo(ep.carpeta).pasos_manos, 40)
 
+    def test_pasada_de_afinado(self):
+        """0.15.11 (el creador: «8 pasos en todas, y en las de las pesas, una pasada media»): con pesas, tras dibujar,
+        una pasada a la mitad (denoise) sobre la misma imagen, sin acelerador; sin pesas, no."""
+        tmp, cfg, ep = entorno_fondo()
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        texto = archivo.read_text(encoding="utf-8").replace(
+            "[generacion]", '[generacion]\nmodelo = "qwen"\nafinar_pesas = 0.5\npasos_afinado = 20', 1)
+        archivo.write_text(texto, encoding="utf-8")
+        estilo = ce.cargar_estilo(ep.carpeta)
+        self.assertEqual((estilo.afinar_pesas, estilo.pasos_afinado), (0.5, 20))
+        c = ComfyFalso(rojo="")
+        ruta = ce.generar_escena_ejercicio(ep, cfg, c, "E09-001", aviso=lambda *_: None)  # «curling two black dumbbells»
+        ultimo = c.pedidos[-1]
+        self.assertEqual((ultimo["denoise"], ultimo["pasos"], ultimo["acelerador"]), (0.5, 20, False))
+        self.assertTrue(ultimo["inicio"])
+        meta = json.loads(ruta.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["afinado"]["denoise"], 0.5)
+        self.assertTrue((ep.carpeta / "imagenes" / "candidatas" / meta["afinado"]["antes"]).is_file())
+        c2 = ComfyFalso(rojo="")
+        ce.generar_escena_ejercicio(ep, cfg, c2, "E09-002", aviso=lambda *_: None)  # «standing and waving»: sin pesas
+        self.assertNotIn("denoise", c2.pedidos[-1])
+
     def test_la_coleccion_no_guia_si_lleva_material(self):
         """Una silla de la colección como guía de un banco Scott (BG11-032): no."""
         tmp, cfg, ep = entorno_fondo()

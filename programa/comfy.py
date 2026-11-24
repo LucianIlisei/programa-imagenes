@@ -136,7 +136,8 @@ SHIFT_QWEN = 3.1
 
 
 def flujo_qwen(prompt: str, referencias: list[str], semilla: int, ancho: int, alto: int, prefijo: str,
-               pasos: int = PASOS_QWEN, modelos: dict | None = None, cfg: float | None = None) -> dict:
+               pasos: int = PASOS_QWEN, modelos: dict | None = None, cfg: float | None = None,
+               inicio: str | None = None, denoise: float = 1.0) -> dict:
     """Qwen-Image-Edit-2511: la imagen de ancho × alto con el prompt y hasta 3 referencias («image 1»…). Con el
     acelerador (lora), cfg 1; sin él (lora vacío), los 40 pasos y cfg 4 de la plantilla sin acelerar. Con 4 pasos o
     menos, el acelerador de 4 pasos (lora_4, 0.13.5); si no, el de 8."""
@@ -172,10 +173,20 @@ def flujo_qwen(prompt: str, referencias: list[str], semilla: int, ancho: int, al
         "conditioning": ["7", 0], "reference_latents_method": "index_timestep_zero"}}
     f["10"] = {"class_type": "FluxKontextMultiReferenceLatentMethod", "inputs": {
         "conditioning": ["8", 0], "reference_latents_method": "index_timestep_zero"}}
-    f["11"] = {"class_type": "EmptySD3LatentImage", "inputs": {"width": int(ancho), "height": int(alto), "batch_size": 1}}
+    if inicio:
+        # 0.15.11, pasada de afinado: se parte de una imagen ya hecha (`inicio`, subida a ComfyUI) y solo se redibuja
+        # una parte (denoise): la pose y el fondo se quedan; el detalle (las manos) se rehace
+        f["90"] = {"class_type": "LoadImage", "inputs": {"image": inicio}}
+        f["91"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["90", 0], "vae": ["3", 0]}}
+        latente = ["91", 0]
+    else:
+        f["11"] = {"class_type": "EmptySD3LatentImage", "inputs": {"width": int(ancho), "height": int(alto),
+                                                                   "batch_size": 1}}
+        latente = ["11", 0]
     f["12"] = {"class_type": "KSampler", "inputs": {
         "model": ["6", 0], "seed": int(semilla), "steps": int(pasos), "cfg": cfg, "sampler_name": "euler",
-        "scheduler": "simple", "positive": ["9", 0], "negative": ["10", 0], "latent_image": ["11", 0], "denoise": 1.0}}
+        "scheduler": "simple", "positive": ["9", 0], "negative": ["10", 0], "latent_image": latente,
+        "denoise": float(denoise) if inicio else 1.0}}
     f["13"] = {"class_type": "VAEDecode", "inputs": {"samples": ["12", 0], "vae": ["3", 0]}}
     f["14"] = {"class_type": "SaveImage", "inputs": {"images": ["13", 0], "filename_prefix": prefijo}}
     return f
@@ -186,7 +197,8 @@ def flujo_de(p: dict) -> dict:
     False: la calidad completa de la plantilla); si no, FLUX.2 klein (el de siempre)."""
     if p.get("motor") == "qwen":
         return flujo_qwen(p["prompt"], p["referencias"], p["semilla"], p["ancho"], p["alto"], p["prefijo"],
-                          p.get("pasos", PASOS_QWEN), modelos=None if p.get("acelerador", True) else {"lora": ""})
+                          p.get("pasos", PASOS_QWEN), modelos=None if p.get("acelerador", True) else {"lora": ""},
+                          inicio=p.get("inicio"), denoise=p.get("denoise", 1.0))
     return flujo_imagen(p["prompt"], p["referencias"], p["semilla"], p["ancho"], p["alto"], p["prefijo"],
                         p.get("pasos", 4))
 

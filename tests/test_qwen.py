@@ -131,6 +131,20 @@ class PruebaGraficaAlquilada(unittest.TestCase):
         e = ce.cargar_estilo(RAIZ / "estilos" / "blue-gains-qwen-calidad")
         self.assertEqual((e.modelo, e.acelerador, e.pasos), ("qwen", False, 40))
 
+    def test_pasada_de_afinado(self):
+        """0.15.11: la pasada de afinado parte de una imagen hecha (VAEEncode) y solo redibuja una parte (denoise)."""
+        p = dict(prompt="x", referencias=["a.png"], semilla=1, ancho=64, alto=64, prefijo="p", motor="qwen", pasos=20,
+                 acelerador=False, inicio="hecha.png", denoise=0.5)
+        f = flujo_de(p)
+        t = tipos(f)
+        self.assertNotIn("EmptySD3LatentImage", t)
+        self.assertEqual(t["VAEEncode"]["inputs"]["pixels"], ["90", 0])
+        self.assertEqual(f["90"]["inputs"]["image"], "hecha.png")
+        self.assertEqual((t["KSampler"]["inputs"]["denoise"], t["KSampler"]["inputs"]["latent_image"]), (0.5, ["91", 0]))
+        sin = tipos(flujo_de({k: v for k, v in p.items() if k not in ("inicio", "denoise")}))
+        self.assertEqual(sin["KSampler"]["inputs"]["denoise"], 1.0)  # sin «inicio», la imagen se dibuja entera
+        self.assertIn("EmptySD3LatentImage", sin)
+
     def test_memoria_justa(self):
         from programa.comfy import ClienteComfy, ErrorComfy
         G = 10 ** 9

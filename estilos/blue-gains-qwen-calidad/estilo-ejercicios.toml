@@ -80,7 +80,12 @@ repaso_mancuernas = false
 # Manos (0.15.7, el creador, 23/11/2026: «la de 40 pasos es la única que está bien»): las escenas en las que sujeta
 # algo (barra, mancuernas) se dibujan con 40 pasos y sin acelerador; con 8, manos como bultos y sin pulgar.
 # Unos 4 min por imagen en la L40S en vez de 15-25 s. Pon 0 para dibujarlas como las demás.
-pasos_manos = 40
+pasos_manos = 0
+# 24/11/2026, el creador: «8 pasos en todas, y en las de las pesas, una pasada media». A 40 pasos, los planos enteros
+# perdían la composición; a 8 salen bien colocados, y la pasada de afinado (la segunda mitad de una pasada de 40 pasos
+# sobre la misma imagen) cierra las manos sobre el mango sin mover la pose ni el fondo. Unos 1,5-2 min más por plano.
+afinar_pesas = 0.5
+pasos_afinado = 20
 # Flujo simple (0.12, el creador, 21/11/2026): 4 candidatas de golpe y eliges tú (pestaña Juez); sin rondas, sin
 # una a una y sin pasada de manos; «image 2» solo de tu personaje (el mismo ejercicio, sin rojo), de
 # referencias/blue-gains o de una ilustración de Simply Fitness de un hombre (si no, solo el texto); prompt corto.
