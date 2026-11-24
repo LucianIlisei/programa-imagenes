@@ -706,12 +706,20 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
                 pose = pose.replace(viejo, nuevo)
         pose += " " + fondo
     if "mancuerna" in numero:  # 0.13.6
-        pose += " " + frase_mancuerna(numero["mancuerna"])
+        dos = cuantas_mancuernas(esc.fila.escena_en).startswith("He holds exactly two")
+        pose += " " + frase_mancuerna(numero["mancuerna"], dos)
+        if dos and esc.vista == "lateral":
+            pose += " " + DOS_DE_PERFIL
     cerca = reutilizar.encuadre_de_texto(esc.fila.escena_en) == "cerca"
     if "fondo" in numero or (cerca and estilo.modelo == "qwen"):
         # 0.15.2: con la imagen de la sala, Qwen dejaba al personaje de pie y quieto, y los primeros planos le salían de
         # cuerpo entero (BG11-017); con la acción delante, se mueve y el primer plano queda de medio cuerpo
-        pose = f"{comunes['escena']}. {pose}"
+        accion = comunes["escena"]
+        if "fondo" in numero and not accion.lower().startswith("in the gym"):
+            # 0.15.12: y el gimnasio, lo primero: con las referencias sobre crema (el personaje, una pose de la
+            # biblioteca) Qwen dibujaba a veces el fondo crema (BG11-006, 013, 030, 042)
+            accion = f"In the gym of image {numero['fondo']}: {accion}"
+        pose = f"{accion}. {pose}"
     if esc.zona and estilo.pintar_musculo and not pinta_con_puntos(esc, estilo):
         # 0.14.0: el músculo en rojo en la misma pasada (el creador, 23/11/2026), sin DWPose
         zona, resto = partir_zona(esc.zona)
@@ -980,13 +988,22 @@ def frase_fondo(esc: Escena, estilo: Estilo, n: int | None) -> str:
     return f"Background: {estilo.fondo.rstrip('.')}."
 
 
-def frase_mancuerna(n: int) -> str:
+DOS_MANCUERNAS = ("The two dumbbells are two separate short objects, one in each hand, with a clear gap between them; "
+                  "they never touch each other or join into one long bar.")  # 0.15.12: se juntaban en una larga (BG11-013)
+
+
+# De perfil, las dos mancuernas quedan una delante de otra y Qwen las juntaba en una larga (BG11-007, 013)
+DOS_DE_PERFIL = ("In this side view, the dumbbell in his near hand is beside his near thigh, and the one in his far hand is "
+                 "mostly hidden behind his body, so only one short dumbbell is fully visible.")
+
+
+def frase_mancuerna(n: int, dos: bool = False) -> str:
     return (f"Every dumbbell looks exactly like the dumbbell in image {n}, and it is small next to him: each of its heads "
             "is about as big as his fist. The same plain black hexagonal heads and the "
             "same short gray handle, with blank sides and no letters, numbers or logos. Image "
             f"{n} is only a sample of what a dumbbell looks like: never draw that sample dumbbell as an extra, separate or "
             "floating object; only the dumbbells this description asks for appear, and nothing else is copied from image "
-            f"{n}.")
+            f"{n}." + (" " + DOS_MANCUERNAS if dos else ""))
 
 
 def referencias_de(esc: Escena, estilo: Estilo | None = None) -> list[Path]:

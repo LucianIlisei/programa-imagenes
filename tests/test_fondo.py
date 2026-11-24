@@ -84,7 +84,8 @@ class PruebaFondo(unittest.TestCase):
         p = ce.prompts_de(esc, estilo)["pose"]
         self.assertIn("the same gym as in image 2", p)
         self.assertIn("exactly like the dumbbell in image 3", p)
-        self.assertTrue(p.startswith("standing and curling two black dumbbells. "))  # 0.15.1: la acción, delante
+        self.assertIn(ce.DOS_MANCUERNAS, p)  # 0.15.12: «two black dumbbells»: separadas, que no se junten en una
+        self.assertTrue(p.startswith("In the gym of image 2: standing and curling two black dumbbells. "))  # la acción, delante
         esc, estilo = escena(cfg, ep, "E09-002")  # crema y sin mancuernas: solo el personaje
         self.assertEqual(len(ce.referencias_de(esc, estilo)), 1)
         c = ComfyFalso(rojo="")
@@ -108,7 +109,7 @@ class PruebaFondo(unittest.TestCase):
             self.assertEqual(a.size, b.size)
         p = ce.prompts_de(esc, estilo)["pose"]
         self.assertIn("the same gym as in image 2", p)
-        self.assertTrue(p.startswith("tight close-up crop"))  # con la sala, la acción delante (0.15.2)
+        self.assertTrue(p.startswith("In the gym of image 2: tight close-up crop"))  # con la sala, la acción delante
 
     def test_el_sitio_escrito_llena_la_imagen(self):
         """0.15.5: el baño salía como una franja en medio, con crema a los lados (BG11-001)."""
