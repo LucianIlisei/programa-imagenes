@@ -82,6 +82,10 @@ pintar = "Recolor only {zona} with flat solid red. {zona_resto} Keep everything 
 rojo_una_pasada = "Only {zona} is painted bright red, with thin darker red lines that show the muscle fibers like an anatomy drawing; the rest of his body stays blue. {zona_resto}"
 
 [generacion]
+# 24/11/2026: lo que funcionó en bg11. Sin la ilustración del ejercicio (Simply Fitness) ni la colección como guía:
+# copiaban pelo, ropa y tamaño. Las aprobadas y la biblioteca de poses sí se usan.
+ilustraciones = false
+usar_coleccion = false
 # Repaso de mancuernas (0.15.1, el creador, 23/11/2026: «arreglar bugs de mancuernas»): tras dibujar una escena
 # con mancuernas, Qwen la retoca tocando solo las mancuernas (y la cara, que quede lisa). ~15 s más por escena.
 # 23/11/2026: apagado. En bg11, las mancuernas ya salian bien antes del repaso (con la de muestra y 8 pasos);
@@ -113,7 +117,7 @@ dos_pasadas = false   # 0.14.0: el músculo, en la misma pasada (sin DWPose)
 # y el programa pinta el músculo sobre la piel azul; exacto y rápido) o "flux" (la edición antigua con
 # «Recolor only…», que en brazos y piernas pinta el tramo entero). Desde la 0.10.1.
 pintado = "puntos"
-semillas = 2          # candidatas por escena y ronda
+semillas = 1          # candidatas por escena y ronda
 rondas = 3            # si ninguna pasa el juez, se reescribe el prompt y se repite hasta 3 veces
 juez_visual = false   # El creador, 22/11/2026: el juez visual (Qwen3-VL) no distinguía las buenas de las malas (en bg10 puso 100 a 5 de 6 malas) y se llevaba 14 s de cada 45; se elige a ojo. true para volver a usarlo.
 # Pintar el músculo de rojo (0.10.7). El creador, el 19/11/2026: «a partir de ahora dame sin pintados».

@@ -639,10 +639,43 @@ def texto_entero(texto: str) -> str:
     return f"showing {t}" if re.match(r"(?:his|the|two|a|an)\b", t, re.IGNORECASE) else t
 
 
-def recortar_cerca(datos: bytes, ancho: int, alto: int, parte: float = 0.62) -> bytes:
+# 0.16.2 (el creador, 24/11/2026, como en el vídeo de gemelos: «cuando se habla de un músculo, que salga solo esa parte
+# ejercitándolo»): en un primer plano que nombra una parte del cuerpo, el recorte es solo esa franja de la figura
+# (fracciones de su alto, de la coronilla 0 a los pies 1; > 1 deja ver lo que pisa, el escalón). Los brazos se mueven
+# demasiado para una franja fija: con ellos sigue el recorte de medio cuerpo.
+_PARTES = (
+    (re.compile(r"\b(?:calf|calves|lower legs?|shins?|ankles?|feet|foot|heels?|toes)\b", re.I), (0.58, 1.08)),
+    (re.compile(r"\b(?:thighs?|quads?|quadriceps|hamstrings?|knees?|legs?)\b", re.I), (0.40, 1.08)),
+    (re.compile(r"\b(?:glutes?|buttocks?|butt|hips?)\b", re.I), (0.36, 0.74)),
+    (re.compile(r"\b(?:abs|abdominals?|core|waist|stomach|belly|obliques?)\b", re.I), (0.20, 0.60)),
+    (re.compile(r"\b(?:chest|pecs?|pectorals?)\b", re.I), (0.08, 0.46)),
+    (re.compile(r"\b(?:shoulders?|delts?|deltoids?|traps?|trapezius|neck)\b", re.I), (0.02, 0.42)),
+    (re.compile(r"\b(?:lats|upper back|lower back|back muscles)\b", re.I), (0.08, 0.58)),
+)
+
+
+def franja_de(texto: str) -> tuple[float, float] | None:
+    """La franja de la figura que enseña un primer plano según la parte del cuerpo que nombra (0.16.2), o None (medio
+    cuerpo). Solo mira lo que va detrás de «close-up … of»."""
+    t = texto or ""
+    m = re.search(r"close[- ]up[^,;:]*?\bof\b", t, re.I)
+    if not m:
+        return None
+    resto = t[m.end():]
+    if re.match(r"\s*(?:his\s+)?(?:(?:left|right|flexed|raised|two|both)\s+)*(?:arms?|biceps|triceps|forearms?|hands?|"
+                r"elbows?|wrists?|fingers?|upper arms?)\b", resto, re.I):
+        return None  # los brazos: medio cuerpo
+    for patron, franja in _PARTES:
+        if patron.search(resto):
+            return franja
+    return None
+
+
+def recortar_cerca(datos: bytes, ancho: int, alto: int, parte: float = 0.62,
+                   franja: tuple[float, float] | None = None) -> bytes:
     """De la imagen de cuerpo entero, el personaje de la cabeza a un poco por debajo de la cintura (parte = 0.62 de su
     alto; con pesas en las manos, 0.78, hasta medio muslo: las manos con la barra quedaban en el borde, BG11-037), a
-    (ancho, alto)."""
+    (ancho, alto). Con franja (0.16.2), solo esa parte del cuerpo (franja_de)."""
     with Image.open(io.BytesIO(datos)) as original:
         im = original.convert("RGB")
     w, h = im.size
@@ -655,9 +688,19 @@ def recortar_cerca(datos: bytes, ancho: int, alto: int, parte: float = 0.62) -> 
         y0, y1 = min(y for _, y in azul) * 4, max(y for _, y in azul) * 4 + 4
         if y1 - y0 < h * 0.6:  # ya no es de cuerpo entero: se deja como está
             alto_c = h
+            cx, arriba = (x0 + x1) // 2, 0
+        elif franja:
+            fig = y1 - y0
+            sup, inf = y0 + int(fig * franja[0]), min(h, y0 + int(fig * franja[1]))
+            en_franja = [x * 4 for x, y in azul if sup <= y * 4 <= inf] or [x0, x1]
+            bx0, bx1 = min(en_franja), max(en_franja) + 4
+            alto_c = max(inf - sup, h // 4)
+            if alto_c * ancho / alto < (bx1 - bx0) * 1.25:  # que quepa a lo ancho
+                alto_c = int((bx1 - bx0) * 1.25 * alto / ancho)
+            cx, arriba = (bx0 + bx1) // 2, max(0, (sup + inf) // 2 - alto_c // 2)
         else:
             alto_c = max(int((y1 - y0) * parte), h // 3)
-        cx, arriba = (x0 + x1) // 2, max(0, y0 - int(alto_c * 0.06))
+            cx, arriba = (x0 + x1) // 2, max(0, y0 - int(alto_c * 0.06))
     else:
         alto_c, cx, arriba = int(h * 0.6), w // 2, 0
     alto_c = min(alto_c, h)
@@ -1667,7 +1710,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
     recorte = None
     if recorta_despues(fila, estilo):
         hecha = replace(hecha, datos=recortar_cerca(hecha.datos, estilo.ancho, estilo.alto,
-                                                    0.78 if lleva_pesas(esc) else 0.62))
+                                                    0.78 if lleva_pesas(esc) else 0.62, franja_de(fila.escena_en)))
         recorte = "de la cintura para arriba"
         aviso(f"  {fila.id}: primer plano recortado de la imagen entera")
     usado = rondas[ronda_elegida - 1]["prompts"]

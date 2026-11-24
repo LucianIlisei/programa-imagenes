@@ -203,6 +203,28 @@ class PruebaPrimerPlano(unittest.TestCase):
         esc, estilo = escena(cfg, ep, "E09-001")
         self.assertFalse(esc.ref_personaje.name.endswith("-cerca.png"))
 
+    def test_planos_de_una_parte_del_cuerpo(self):
+        """0.16.2: un primer plano que nombra una parte del cuerpo se recorta a esa franja de la figura; los brazos, a
+        medio cuerpo, y lo que no es primer plano, nada."""
+        import io
+        c = "tight close-up crop (the rest of his body is outside the picture) of "
+        self.assertEqual(ce.franja_de(c + "his lower legs on a small black step, heels raised"), (0.58, 1.08))
+        self.assertEqual(ce.franja_de(c + "his abs"), (0.20, 0.60))
+        self.assertIsNone(ce.franja_de(c + "his flexed upper arm from the front"))
+        self.assertIsNone(ce.franja_de(c + "his two hands holding a barbell"))
+        self.assertIsNone(ce.franja_de("standing on a step, raising his calves"))
+        im = Image.new("RGB", (1344, 768), (243, 231, 209))
+        im.paste((50, 160, 240), (620, 40, 720, 400))  # el cuerpo (azul)
+        im.paste((60, 60, 70), (620, 400, 720, 470))  # el pantalón
+        im.paste((50, 160, 240), (630, 470, 710, 740))  # las piernas
+        b_ = io.BytesIO(); im.save(b_, "PNG")
+        with Image.open(io.BytesIO(ce.recortar_cerca(b_.getvalue(), 1344, 768, franja=(0.58, 1.08)))) as r:
+            r = r.convert("RGB")
+            self.assertEqual(r.size, (1344, 768))
+            azul = lambda c: c[2] > 200 and c[0] < 120
+            self.assertTrue(azul(r.getpixel((672, 700))))  # abajo, las piernas
+            self.assertFalse(azul(r.getpixel((672, 30))))  # arriba ya no está el pecho
+
     def test_no_copiar_la_ropa(self):
         self.assertIn("only the pose", ce.NO_COPIAR_CUERPO)
         self.assertIn("shirtless", ce.NO_COPIAR_CUERPO)
