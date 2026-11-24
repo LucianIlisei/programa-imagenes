@@ -84,7 +84,8 @@ pasos_manos = 0
 # 24/11/2026, el creador: «8 pasos en todas, y en las de las pesas, una pasada media». A 40 pasos, los planos enteros
 # perdían la composición; a 8 salen bien colocados, y la pasada de afinado (la segunda mitad de una pasada de 40 pasos
 # sobre la misma imagen) cierra las manos sobre el mango sin mover la pose ni el fondo. Unos 1,5-2 min más por plano.
-afinar_pesas = 0.5
+# 24/11/2026, el creador: «quita las pasadas, que salgan cada 20 segundos». Pon 0.5 para volver a afinar las de pesas.
+afinar_pesas = 0
 pasos_afinado = 20
 # Flujo simple (0.12, el creador, 21/11/2026): 4 candidatas de golpe y eliges tú (pestaña Juez); sin rondas, sin
 # una a una y sin pasada de manos; «image 2» solo de tu personaje (el mismo ejercicio, sin rojo), de
