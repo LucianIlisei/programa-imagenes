@@ -15,8 +15,7 @@ PLANOS = [
     ("003", "gancho", "frontal", 1, f"standing straight and facing the viewer at the top of a dumbbell curl: both elbows pinned to his sides, both forearms raised so the dumbbells are in front of his shoulders, {DOS}, palms facing his shoulders", "Secuencia 001-003", "Dumbbell_Bicep_Curl", "1"),
     ("004", "gancho", "tres_cuartos", 2, C + "his head and neck as he turns his head toward the viewer, seen slightly from the side", "Primer plano de la cara (giro)", "", ""),
     ("005", "gancho", "frontal", 3, C + "his upper arm from the front, the arm raised and flexed so the biceps bulges into a big round peak", "Zoom al brazo con rayos X; se iluminan la cabeza larga y la corta (edición)", "", ""),
-    ("006", "gancho", "frontal", 2, f"standing and facing the viewer, holding his right forearm straight out in front of his chest with the elbow bent at ninety degrees and the hand open, the palm facing down toward the floor; his left arm relaxed at his side", "La mano gira (006 → 007) con una flecha curva", "", ""),
-    ("007", "gancho", "frontal", 2, f"standing and facing the viewer, holding his right forearm straight out in front of his chest with the elbow bent at ninety degrees and the hand open, the palm turned up toward the ceiling; his left arm relaxed at his side", "La mano gira (006 → 007)", "", ""),
+    ("007", "gancho", "frontal", 6, f"standing and facing the viewer, holding his right forearm straight out in front of his chest with the elbow bent at ninety degrees and the hand open, the palm turned up toward the ceiling; his left arm relaxed at his side", "El antebrazo con la palma arriba. En edición: flecha curva de giro (la mano pasa de palma abajo a palma arriba)", "", ""),
     ("008", "error 1: the swing", "lateral", 3, f"seen from the side, standing with his feet apart and his knees slightly bent, cheating a dumbbell curl: his whole torso leans far back and his hips push forward to swing {DOS} up toward his shoulders, his head tipping back", "1 · THE SWING. Estelas de movimiento", "", ""),
     ("009", "error 1: the swing", "lateral", 4, f"seen from the side, standing perfectly upright and still in the middle of a dumbbell curl: his elbow pinned to his side and bent at ninety degrees, his forearm exactly parallel to the floor, {DOS}", "Arco con la zona media en naranja «HARDEST». Pantalla partida: verde (009) / rojo (008)", "Dumbbell_Bicep_Curl", "1"),
     ("010", "error 2: half reps", "tres_cuartos", 3, "a preacher curl seen from a three-quarter angle, at the top of the movement: he sits at a preacher curl bench, the backs of both upper arms lying on its slanted black arm pad in front of his chest, both elbows bent so his forearms point up, holding a barbell up near his chin with both palms facing him", "2 · HALF REPS. Arco: solo la mitad de arriba", "Preacher_Curl", "1"),
@@ -55,7 +54,7 @@ PLANOS = [
 GUION = [
     ("You curl every single week, and your arms still look exactly the same.", ["001", "002", "003"], 4),
     ("Here's what nobody tells you. Your biceps isn't one muscle doing one job.", ["004", "005"], 4),
-    ("It has two heads, it crosses two joints, and it doesn't just bend your elbow. It also turns your palm up.", ["006", "007"], 6),
+    ("It has two heads, it crosses two joints, and it doesn't just bend your elbow. It also turns your palm up.", ["007"], 6),
     ("Miss any of that, and other muscles steal the work.", [], 3),
     ("Here are the five curl mistakes keeping your arms small.", [], 3),
     ("And the last one is the opposite of what almost everyone in the gym does.", [], 4),
