@@ -143,6 +143,8 @@ Para añadir un ejercicio o corregir uno, cambia `catalogo-ejercicios.csv` (se a
 
 **Mancuernas y primeros planos (0.15.1–0.15.3):** las mancuernas salen bien con la mancuerna de muestra. El repaso de mancuernas (una segunda pasada solo para ellas) está apagado desde la 0.15.3: no mejoraba nada y tardaba 26 s más por escena; se enciende con `repaso_mancuernas = true` en el estilo. En los primeros planos el personaje de referencia va de medio cuerpo, para que no dibuje el cuerpo entero. Y el gimnasio sale siempre igual: los estilos de Qwen llevan una imagen del gimnasio vacío (`refs/fondo-gimnasio.png`) que se adjunta en cada escena con el fondo del canal (en los primeros planos no: con ella salían de cuerpo entero).
 
+**Siempre de cuerpo entero y primero la colección (0.16.6):** Blue sale siempre de cuerpo entero (solo se recortan los planos de una parte del cuerpo con el músculo en rojo). Antes de dibujar un ejercicio, el programa busca en tu colección algo que lo haga y, si lo hay, lo pone tal cual. Todo se dibuja a 8 pasos.
+
 **El músculo en rojo (0.16.4):** solo en los primeros planos, como en el vídeo de gemelos; en los planos enteros Blue va todo azul. El músculo sale del texto del plano si el CSV no lo dice.
 
 **Colección y manos (0.16.3):** al preparar un episodio de Blue Gains, además de tus aprobadas, el programa busca en tu colección del canal: si una imagen muestra lo mismo, la pone tal cual, sin dibujar. Y en las escenas con mancuernas hace una pasada más centrada en las manos, para que sujeten bien (unos 1,5 minutos más por imagen; las demás siguen saliendo en unos 20 s).

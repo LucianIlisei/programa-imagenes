@@ -171,6 +171,18 @@ class PruebaBanco(unittest.TestCase):
         Image.new("RGB", (1344, 768), (230, 230, 230)).save(bib)
         self.assertEqual(ce.imagenes_del_banco(self.cfg, self.estilo, "Pushups", 0, "lateral")[0], ("biblioteca", bib))
 
+    def test_coleccion_cualquiera(self):
+        """0.16.6 (el creador: «siempre busca en la colección si hay algo que haga el ejercicio»): con
+        coleccion_cualquiera, si no hay una en la misma vista y fase sin rojo, vale otra del ejercicio (la más parecida
+        primero; la de técnica mal, nunca)."""
+        self.assertEqual(ce.imagenes_del_banco(self.cfg, self.estilo, "Pushups", 0, "frontal"), [])  # estricta: nada
+        sueltas = ce.imagenes_del_banco(self.cfg, self.estilo, "Pushups", 0, "frontal", suelta=True)
+        nombres = [r.name.split("__")[1] for _, r in sueltas]
+        self.assertEqual(nombres[:2], ["BG 01_push_a.png", "BG 02_push_b.png"])  # el mismo momento, antes que la vista
+        self.assertEqual(nombres[2], "BG 03_push_red.png")  # el mismo momento con rojo, después
+        self.assertIn("BG 05_push_front.png", nombres)  # la misma vista en otro momento, también vale
+        self.assertNotIn("BG 04_push_bad.png", nombres)  # técnica mal, nunca
+
     def test_poner_del_banco_y_simply_fitness(self):
         hechas = ce.poner_del_banco(self.ep, self.cfg)
         self.assertEqual([h["id"] for h in hechas], ["E09-001", "E09-002", "E09-003"])

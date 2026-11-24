@@ -225,6 +225,19 @@ class PruebaPrimerPlano(unittest.TestCase):
             self.assertTrue(azul(r.getpixel((672, 700))))  # abajo, las piernas
             self.assertFalse(azul(r.getpixel((672, 30))))  # arriba ya no está el pecho
 
+    def test_siempre_cuerpo_entero(self):
+        """0.16.6 (el creador: «todos de cuerpo entero, no los hagas de mitad de cintura»): con Qwen, un primer plano de
+        los brazos o la cara se dibuja entero y no se recorta; el de una parte del cuerpo (gemelos), sí."""
+        tmp, cfg, ep = entorno_fondo()
+        estilo = ce.cargar_estilo(ep.carpeta)
+        estilo.modelo = "qwen"
+        c = "tight close-up crop (the rest of his body is outside the picture) of "
+        brazo = dataclasses.replace(ep.fila("E09-001"), escena_en=c + "his flexed upper arm")
+        piernas = dataclasses.replace(ep.fila("E09-001"), escena_en=c + "his lower legs on a step")
+        self.assertTrue(ce.dibuja_entero(brazo, estilo))
+        self.assertFalse(ce.recorta_despues(brazo, estilo))
+        self.assertTrue(ce.recorta_despues(piernas, estilo))
+
     def test_no_copiar_la_ropa(self):
         self.assertIn("only the pose", ce.NO_COPIAR_CUERPO)
         self.assertIn("shirtless", ce.NO_COPIAR_CUERPO)

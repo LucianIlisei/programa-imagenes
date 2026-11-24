@@ -238,6 +238,10 @@ class Estilo:
     # coleccion_igual = true (0.16.3, el creador: «busca también en la colección de Blue Gains»): aunque la colección no
     # guíe el dibujo (usar_coleccion = false), una imagen suya que muestra lo mismo se pone tal cual, sin dibujar
     coleccion_igual: bool = True
+    # coleccion_cualquiera = true (0.16.6, el creador: «siempre busca en la colección si hay algo que haga el
+    # ejercicio; si no es así, se genera»): si no hay una imagen de la colección en la misma vista y fase, sin rojo,
+    # vale cualquiera del ejercicio (la más parecida primero) antes de dibujar
+    coleccion_cualquiera: bool = False
     # rojo_solo_cerca = true (0.16.4, el creador, 24/11/2026: «sí, en rojo», como en el vídeo de gemelos): con
     # pintar_musculo, el músculo va en rojo solo en los primeros planos; si el CSV no trae zona_roja, sale del texto
     # (musculo_de_texto). En los planos enteros, todo azul.
@@ -295,6 +299,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         afinar_pesas=max(0.0, min(1.0, float(gen.get("afinar_pesas", 0.0)))),
         afinar_mancuernas=max(0.0, min(1.0, float(gen.get("afinar_mancuernas", 0.0)))),
         coleccion_igual=bool(gen.get("coleccion_igual", True)),
+        coleccion_cualquiera=bool(gen.get("coleccion_cualquiera", False)),
         rojo_solo_cerca=bool(gen.get("rojo_solo_cerca", False)),
         pasos_afinado=max(1, int(gen.get("pasos_afinado", 40))),
         posicion=str(d.get("posicion", "") or "").strip().lower(),
@@ -432,7 +437,7 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
         vista = "frontal"
     ref = estilo.referencias[vista]
     if (estilo.simple and ref.is_file() and reutilizar.encuadre_de_texto(fila.escena_en) == "cerca"
-            and not recorta_despues(fila, estilo)):
+            and not dibuja_entero(fila, estilo)):
         ref = ref_de_cerca(ref)  # 0.15.1: un primer plano, con el personaje de medio cuerpo
     if not ref.is_file():
         avisos.append(f"falta la referencia del personaje para la vista {vista}: {ref.name}")
@@ -704,10 +709,17 @@ def vista_del_prompt(esc: Escena, estilo: Estilo) -> str:
     return vista
 
 
-def recorta_despues(fila: Fila, estilo: Estilo) -> bool:
-    """0.15.7: con Qwen, un primer plano se dibuja de cuerpo entero en el gimnasio de siempre y luego se recorta de la
-    cintura para arriba (recortar_cerca). Pedírselo de cerca no salía: de cuerpo entero, pequeño, o en otro gimnasio."""
+def dibuja_entero(fila: Fila, estilo: Estilo) -> bool:
+    """Con Qwen, un primer plano se dibuja de cuerpo entero (0.15.7). 0.16.6 (el creador, 24/11/2026: «todos los
+    personajes de cuerpo entero, como en el vídeo; no los hagas de mitad de cintura»): y se queda entero, salvo el plano
+    de una parte del cuerpo (recorta_despues)."""
     return bool(estilo.simple and estilo.modelo == "qwen" and reutilizar.encuadre_de_texto(fila.escena_en) == "cerca")
+
+
+def recorta_despues(fila: Fila, estilo: Estilo) -> bool:
+    """Se recorta solo el plano de una parte del cuerpo que tiene franja (gemelos, abdomen…, 0.16.2); los demás
+    primeros planos (brazos, manos, cara) quedan de cuerpo entero (0.16.6)."""
+    return dibuja_entero(fila, estilo) and franja_de(fila.escena_en) is not None
 
 
 _DE_CERCA = re.compile(r"(?:tight |extreme |medium )?close[- ]up(?: crop| shot)?(?: \([^)]*\))?(?: of| from)?\s*", re.IGNORECASE)
@@ -796,7 +808,7 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     Con su personaje en la misma vista y fase, copia la pose («biblioteca»); en otra vista o fase, su aspecto y el
     material, y la pose del texto («coleccion_suelta»); con una ilustración de fuera, la pose («ejercicio»); sin
     imagen 2, solo el texto («personaje» y el material escrito)."""
-    entero = recorta_despues(esc.fila, estilo)  # 0.15.7: el primer plano se dibuja entero y se recorta después
+    entero = dibuja_entero(esc.fila, estilo)  # 0.15.7: el primer plano se dibuja entero (y se recorta si es una parte)
     comunes = dict(vista=estilo.vistas[esc.vista] if entero else vista_del_prompt(esc, estilo),
                    escena=(texto_entero(esc.fila.escena_en) if entero else esc.fila.escena_en.strip()).rstrip("."),
                    personaje=estilo.personaje, estilo=estilo.estilo,
@@ -844,7 +856,7 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
             for viejo, nuevo in FRASES_SOLO_MANOS:
                 pose = pose.replace(viejo, nuevo)
         pose += " " + fondo
-    if estilo.composicion and reutilizar.encuadre_de_texto(esc.fila.escena_en) != "cerca":
+    if estilo.composicion and not recorta_despues(esc.fila, estilo):
         pose += " " + estilo.composicion  # 0.16.0: su tamaño en la imagen
     if "mancuerna" in numero:  # 0.13.6
         dos = cuantas_mancuernas(esc.fila.escena_en).startswith("He holds exactly two")
@@ -852,7 +864,7 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
         if dos and esc.vista == "lateral":
             pose += " " + DOS_DE_PERFIL
     cerca = reutilizar.encuadre_de_texto(esc.fila.escena_en) == "cerca"
-    if "fondo" in numero or (cerca and estilo.modelo == "qwen"):
+    if "fondo" in numero or estilo.modelo == "qwen":  # 0.16.6: con Qwen, siempre (bg12: mancuernas de más y la pose)
         # 0.15.2: con la imagen de la sala, Qwen dejaba al personaje de pie y quieto, y los primeros planos le salían de
         # cuerpo entero (BG11-017); con la acción delante, se mueve y el primer plano queda de medio cuerpo
         accion = comunes["escena"]
@@ -1812,7 +1824,7 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
     if recorta_despues(fila, estilo):
         hecha = replace(hecha, datos=recortar_cerca(hecha.datos, estilo.ancho, estilo.alto,
                                                     0.78 if lleva_pesas(esc) else 0.62, franja_de(fila.escena_en)))
-        recorte = "de la cintura para arriba"
+        recorte = "una parte del cuerpo"
         aviso(f"  {fila.id}: primer plano recortado de la imagen entera")
     usado = rondas[ronda_elegida - 1]["prompts"]
     juez = {"nota": cand_info["nota"], "veredicto": cand_info["veredicto"], "pasa": cand_info["pasa"],
@@ -2614,7 +2626,7 @@ def _fase_de(fila: Fila) -> int:
 
 
 def imagenes_del_banco(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, vista: str,
-                       texto: str = "") -> list[tuple[str, Path]]:
+                       texto: str = "", suelta: bool = False) -> list[tuple[str, Path]]:
     """Las imágenes del banco que ya muestran el ejercicio en esa vista y fase, de mejor a peor: [(origen, ruta)], con
     origen «biblioteca» o «coleccion». Entre las de la colección van antes las que tienen en el nombre original la
     posición que pide el texto (abajo o arriba) y las de la fase apuntada (las estáticas, después)."""
@@ -2640,6 +2652,19 @@ def imagenes_del_banco(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, v
         for carpeta in catalogo.carpetas_de(cfg.raiz, ejercicio):
             for nombre in _archivos_de(col / carpeta):
                 d = datos_de_coleccion(nombre, carpeta)
+                if suelta:
+                    # 0.16.6 (el creador: «siempre busca en la colección si hay algo que haga el ejercicio; si no, se
+                    # genera»): cualquier imagen del ejercicio (sin técnica mal), la más parecida primero
+                    if d["tecnica_mal"]:
+                        continue
+                    # el momento del movimiento pesa más que la vista: para «arriba», mejor un curl arriba de lado que
+                    # uno de frente con los brazos abajo; el rojo resta un poco
+                    fase_pts = 2 if d["fase"] == querida else (1 if d["fase"] in ("medio", "estatica") else 0)
+                    pista = 2 if pedida and posicion_del_nombre(nombre) == pedida else 0
+                    puntos = fase_pts + pista + (1 if d["vista"] == vista else 0) - (0.5 if d["rojo"] else 0)
+                    clave_orden = (-puntos, nombre)
+                    candidatas.append((clave_orden, col / carpeta / nombre))
+                    continue
                 if d["rojo"] or d["tecnica_mal"] or d["vista"] != vista:
                     continue
                 if estatico:
@@ -2685,7 +2710,7 @@ def poner_del_banco(ep, cfg: Config, ids: list[str] | None = None) -> list[dict]
             continue
         if pedidos is not None and fila.id.upper() not in pedidos:
             continue
-        if ep.versiones(fila.id):
+        if ep.versiones(fila.id) and pedidos is None:  # 0.16.6: pedida a mano, aunque ya tenga imagen (una versión más)
             continue
         ejercicio = (fila.ejercicio or "").strip() if fila.modo == "ejercicio" else ""
         fase, vista = _fase_de(fila), _vista_de(fila)
@@ -2699,6 +2724,8 @@ def poner_del_banco(ep, cfg: Config, ids: list[str] | None = None) -> list[dict]
             opciones.append(("aprobada", igual.ruta))
         if ejercicio and fondo == "crema" and not rojo:
             opciones += imagenes_del_banco(cfg, estilo, ejercicio, fase, vista, fila.escena_en)
+            if not opciones and estilo.coleccion_cualquiera:  # 0.16.6: algo de la colección que haga el ejercicio
+                opciones += imagenes_del_banco(cfg, estilo, ejercicio, fase, vista, fila.escena_en, suelta=True)
         if not ejercicio and not opciones and (estilo.usar_coleccion or estilo.coleccion_igual):
             h = reutilizar.de_la_coleccion(cfg.raiz, fila.escena_en, vista, fondo, rojo)
             if h and h.modo == "tal_cual":
