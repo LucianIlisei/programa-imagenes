@@ -145,6 +145,8 @@ Para añadir un ejercicio o corregir uno, cambia `catalogo-ejercicios.csv` (se a
 
 **Siempre de cuerpo entero y primero la colección (0.16.6):** Blue sale siempre de cuerpo entero (solo se recortan los planos de una parte del cuerpo con el músculo en rojo). Antes de dibujar un ejercicio, el programa busca en tu colección algo que lo haga y, si lo hay, lo pone tal cual. Todo se dibuja a 8 pasos.
 
+**La colección sin el rojo (0.16.7):** si una imagen de tu colección lleva el músculo en rojo y el plano no es un primer plano, al ponerla el rojo se pinta del azul de Blue (el fondo y las líneas no cambian). Y para no repetir la misma imagen en varias escenas, en `checks-<ep>.json` se puede poner una imagen de la colección como guía de la pose («referencia»), y esa escena se dibuja con Qwen copiando la pose.
+
 **El músculo en rojo (0.16.4):** solo en los primeros planos, como en el vídeo de gemelos; en los planos enteros Blue va todo azul. El músculo sale del texto del plano si el CSV no lo dice.
 
 **Colección y manos (0.16.3):** al preparar un episodio de Blue Gains, además de tus aprobadas, el programa busca en tu colección del canal: si una imagen muestra lo mismo, la pone tal cual, sin dibujar. Y en las escenas con mancuernas hace una pasada más centrada en las manos, para que sujeten bien (unos 1,5 minutos más por imagen; las demás siguen saliendo en unos 20 s).

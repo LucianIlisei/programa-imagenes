@@ -183,6 +183,30 @@ class PruebaBanco(unittest.TestCase):
         self.assertIn("BG 05_push_front.png", nombres)  # la misma vista en otro momento, también vale
         self.assertNotIn("BG 04_push_bad.png", nombres)  # técnica mal, nunca
 
+    def test_rojo_a_azul(self):
+        """0.16.7: una imagen de la colección con el músculo en rojo, puesta en un plano sin rojo: el rojo pasa al azul
+        del personaje (el oscuro, a azul oscuro) y lo demás no cambia."""
+        import io
+        im = Image.new("RGB", (200, 120), (245, 232, 214))  # crema
+        im.paste((71, 180, 247), (20, 10, 180, 110))  # el cuerpo azul
+        im.paste((230, 79, 65), (60, 30, 120, 90))  # el bíceps rojo
+        im.paste((190, 50, 45), (60, 80, 120, 90))  # su sombra
+        im.paste((20, 20, 20), (120, 30, 124, 90))  # la línea negra
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        with Image.open(io.BytesIO(ce.rojo_a_azul(buf.getvalue()))) as sal:
+            sal = sal.convert("RGB")
+            self.assertEqual(sal.getpixel((90, 50)), (71, 180, 247))  # el rojo, del azul del cuerpo
+            r, g, b = sal.getpixel((90, 85))
+            self.assertTrue(b > r and b < 247 and g < 180)  # la sombra roja, azul más oscuro
+            self.assertEqual(sal.getpixel((5, 5)), (245, 232, 214))  # el fondo, igual
+            self.assertEqual(sal.getpixel((122, 50)), (20, 20, 20))  # la línea, igual
+            px = sal.tobytes()
+            self.assertFalse(any(px[i] - max(px[i + 1], px[i + 2]) > 35 for i in range(0, len(px), 3)))
+        sin = io.BytesIO()
+        Image.new("RGB", (50, 50), (71, 180, 247)).save(sin, "PNG")
+        self.assertEqual(ce.rojo_a_azul(sin.getvalue()), sin.getvalue())  # sin rojo, la misma imagen
+
     def test_poner_del_banco_y_simply_fitness(self):
         hechas = ce.poner_del_banco(self.ep, self.cfg)
         self.assertEqual([h["id"] for h in hechas], ["E09-001", "E09-002", "E09-003"])

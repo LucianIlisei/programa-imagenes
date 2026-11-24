@@ -2694,6 +2694,42 @@ def _encajar(ruta: Path, ancho: int, alto: int) -> bytes:
         return buf.getvalue()
 
 
+def rojo_a_azul(datos: bytes) -> bytes:
+    """0.16.7: el músculo rojo de una imagen de la colección, pintado del azul del personaje (para ponerla en un plano
+    sin rojo). Cada píxel se mueve lo rojo que es (t) desde el rojo más común hacia el azul más común: los bordes con
+    la línea negra quedan mezclados con el azul igual que lo estaban con el rojo."""
+    with Image.open(io.BytesIO(datos)) as im:
+        im = im.convert("RGB")
+    px = im.tobytes()
+    rojos: dict[tuple, int] = {}
+    azules: dict[tuple, int] = {}
+    for i in range(0, len(px), 3):
+        r, g, b = px[i], px[i + 1], px[i + 2]
+        if r - max(g, b) > 80:
+            rojos[(r, g, b)] = rojos.get((r, g, b), 0) + 1
+        elif b - r > 80 and g > 120:
+            azules[(r, g, b)] = azules.get((r, g, b), 0) + 1
+    if sum(rojos.values()) < 50:
+        return datos
+    r0 = max(rojos, key=rojos.get)
+    b0 = max(azules, key=azules.get) if azules else (71, 180, 247)
+    base = 24  # el crema y la piel tienen algo de rojo (r - max(g, b) hasta ~15): eso no se toca
+    fuerza = r0[0] - max(r0[1], r0[2]) - base
+    salto = [b0[k] - r0[k] for k in range(3)]
+    sal = bytearray(px)
+    for i in range(0, len(px), 3):
+        r, g, b = px[i], px[i + 1], px[i + 2]
+        t = (r - max(g, b) - base) / fuerza
+        if t <= 0:
+            continue
+        t = min(t, 1.0)
+        for k in range(3):
+            sal[i + k] = max(0, min(255, round(px[i + k] + t * salto[k])))
+    buf = io.BytesIO()
+    Image.frombytes("RGB", im.size, bytes(sal)).save(buf, "PNG")
+    return buf.getvalue()
+
+
 def poner_del_banco(ep, cfg: Config, ids: list[str] | None = None) -> list[dict]:
     """Pone en cada escena de ejercicio sin imagen (o solo en las de «ids») la imagen del banco que muestra lo mismo,
     como versión nueva sin aprobar (tipo «banco»). Dentro del episodio no repite una imagen mientras haya otra.
@@ -2735,12 +2771,16 @@ def poner_del_banco(ep, cfg: Config, ids: list[str] | None = None) -> list[dict]
             continue
         origen, ruta = libres[0]
         usadas.add(ruta)
-        hecha = Hecha(_encajar(ruta, estilo.ancho, estilo.alto), None, "", 0, None)
+        datos = _encajar(ruta, estilo.ancho, estilo.alto)
+        sin_rojo = bool(not rojo and "rojo" in ruta.name.lower())
+        if sin_rojo:  # 0.16.7: el plano no lleva rojo y la imagen de la colección sí: se pinta de azul
+            datos = rojo_a_azul(datos)
+        hecha = Hecha(datos, None, "", 0, None)
         relativa = ruta.relative_to(cfg.raiz).as_posix() if ruta.is_relative_to(cfg.raiz) else str(ruta)
         meta = {"tipo": "banco", "origen": f"banco:{relativa}", "motor": "banco",
                 "modelo": "Banco de imágenes del canal (sin generar)", "prompt": "",
                 "banco": {"origen": origen, "archivo": relativa, "ejercicio": ejercicio, "fase": fase, "vista": vista,
-                          "fondo": fondo, "zona_roja": rojo}}
+                          "fondo": fondo, "zona_roja": rojo, "rojo_quitado": sin_rojo}}
         destino = _guardar_version(ep, cfg, fila, estilo, hecha, meta)
         ep.usar(fila.id, destino.name)
         hechas.append({"id": fila.id, "archivo": destino.name, "origen": origen, "banco": ruta.name})
