@@ -291,6 +291,42 @@ class PruebaFeedbackBg11(unittest.TestCase):
         ce.generar_escena_ejercicio(ep, cfg, c2, "E09-002", aviso=lambda *_: None)  # «standing and waving»: sin pesas
         self.assertNotIn("denoise", c2.pedidos[-1])
 
+    def test_afinado_solo_con_mancuernas(self):
+        """0.16.3 (el creador: «si hay mancuernas, más pasos, solo por las manos»): afinar_mancuernas afina solo las
+        escenas con mancuernas, con la frase de las manos; una barra, no."""
+        tmp, cfg, ep = entorno_fondo()
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        texto = archivo.read_text(encoding="utf-8").replace(
+            "[generacion]", '[generacion]' + chr(10) + 'modelo = "qwen"' + chr(10) + 'afinar_mancuernas = 0.5' + chr(10)
+            + 'pasos_afinado = 20', 1)
+        archivo.write_text(texto, encoding="utf-8")
+        c = ComfyFalso(rojo="")
+        ce.generar_escena_ejercicio(ep, cfg, c, "E09-001", aviso=lambda *_: None)  # «curling two black dumbbells»
+        self.assertEqual(c.pedidos[-1]["denoise"], 0.5)
+        self.assertIn(ce.MANOS_AFINADO, c.pedidos[-1]["prompt"])
+        esc, estilo = escena(cfg, abrir_episodio(cfg, "ep09"), "E09-001")
+        esc.fila = dataclasses.replace(esc.fila, escena_en="curling a barbell")
+        self.assertEqual(ce.nivel_afinado(esc, estilo), 0.0)  # con barra, no (afinar_pesas = 0)
+        c2 = ComfyFalso(rojo="")
+        ce.generar_escena_ejercicio(ep, cfg, c2, "E09-002", aviso=lambda *_: None)  # sin pesas
+        self.assertNotIn("denoise", c2.pedidos[-1])
+
+    def test_coleccion_tal_cual_aunque_no_guie(self):
+        """0.16.3 (el creador: «busca también en la colección»): con usar_coleccion = false, una imagen de la colección
+        igual se pone tal cual (coleccion_igual, por defecto sí); con coleccion_igual = false, no."""
+        for igual, esperado in ((True, True), (False, False)):
+            tmp, cfg, ep = entorno_fondo()
+            coleccion_de_prueba(tmp)
+            csv_ = ep.carpeta / "escenas-ep09.csv"
+            csv_.write_text(csv_.read_text(encoding="utf-8").replace('"standing and waving"',
+                                                                    '"standing and waving with one hand"'), encoding="utf-8")
+            archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+            linea = "usar_coleccion = false" + chr(10) + f"coleccion_igual = {'true' if igual else 'false'}"
+            archivo.write_text(archivo.read_text(encoding="utf-8").replace("[generacion]", "[generacion]" + chr(10) + linea, 1),
+                               encoding="utf-8")
+            puestas = ce.poner_del_banco(abrir_episodio(cfg, "ep09"), cfg, ["E09-002"])
+            self.assertEqual(("E09-002", "coleccion") in [(x["id"], x["origen"]) for x in puestas], esperado)
+
     def test_la_coleccion_no_guia_si_lleva_material(self):
         """Una silla de la colección como guía de un banco Scott (BG11-032): no."""
         tmp, cfg, ep = entorno_fondo()

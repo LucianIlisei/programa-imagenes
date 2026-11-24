@@ -231,6 +231,13 @@ class Estilo:
     # acelerador que redibuja la mitad (denoise): la pose y el fondo se quedan y las manos se cierran sobre el mango
     # (BG11-020). 0 = sin pasada. A 40 pasos, los planos enteros perdían la composición (020, 022, 030, 033).
     afinar_pesas: float = 0.0
+    # afinar_mancuernas = 0.5 (0.16.3, el creador, 24/11/2026: «si hay mancuernas, más pasos, solo por las manos, que
+    # sujete bien las mancuernas»): la misma pasada de afinado, solo en las escenas con mancuernas, con una frase más
+    # sobre las manos (MANOS_AFINADO)
+    afinar_mancuernas: float = 0.0
+    # coleccion_igual = true (0.16.3, el creador: «busca también en la colección de Blue Gains»): aunque la colección no
+    # guíe el dibujo (usar_coleccion = false), una imagen suya que muestra lo mismo se pone tal cual, sin dibujar
+    coleccion_igual: bool = True
     pasos_afinado: int = 40
     # 0.16.0 (el creador, 24/11/2026: el estilo del vídeo de gemelos de Blue Gains, «sin fondo, que no ocupe toda la
     # pantalla»): posicion = dónde va el personaje si el CSV no lo dice (left, center o right); composicion = una frase
@@ -282,6 +289,8 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         pasos_manos=max(0, int(gen.get("pasos_manos", 0))),
         ilustraciones=bool(gen.get("ilustraciones", True)),
         afinar_pesas=max(0.0, min(1.0, float(gen.get("afinar_pesas", 0.0)))),
+        afinar_mancuernas=max(0.0, min(1.0, float(gen.get("afinar_mancuernas", 0.0)))),
+        coleccion_igual=bool(gen.get("coleccion_igual", True)),
         pasos_afinado=max(1, int(gen.get("pasos_afinado", 40))),
         posicion=str(d.get("posicion", "") or "").strip().lower(),
         composicion=" ".join(str(d.get("composicion", "") or "").split()),
@@ -959,9 +968,29 @@ def lleva_pesas(esc: Escena) -> bool:
                                                                           "kettlebells"))
 
 
+MANOS_AFINADO = ("Focus on his hands: each hand that holds a dumbbell wraps all four fingers and the thumb firmly around "
+                 "the middle of its short handle, with the knuckles and fingers clearly drawn, and the dumbbell sits "
+                 "straight in his closed fist.")
+
+
+def lleva_mancuernas(esc: Escena) -> bool:
+    return bool(esc.equipo == "dumbbell" or re.search(r"dumbbell", esc.fila.escena_en or "", re.IGNORECASE))
+
+
+def nivel_afinado(esc: Escena, estilo: Estilo) -> float:
+    """Cuánto redibuja la pasada de afinado (denoise) en esta escena, o 0: con pesas (afinar_pesas, 0.15.11) o solo con
+    mancuernas (afinar_mancuernas, 0.16.3). Solo con Qwen."""
+    if estilo.modelo != "qwen":
+        return 0.0
+    nivel = estilo.afinar_pesas if lleva_pesas(esc) else 0.0
+    if lleva_mancuernas(esc):
+        nivel = max(nivel, estilo.afinar_mancuernas)
+    return nivel
+
+
 def necesita_afinado(esc: Escena, estilo: Estilo) -> bool:
-    """¿Lleva la pasada de afinado (0.15.11)? Con Qwen, afinar_pesas y pesas en las manos."""
-    return bool(estilo.modelo == "qwen" and estilo.afinar_pesas > 0 and lleva_pesas(esc))
+    """¿Lleva la pasada de afinado?"""
+    return nivel_afinado(esc, estilo) > 0
 
 
 def pasos_de(esc: Escena, estilo: Estilo) -> tuple[int, bool]:
@@ -1695,13 +1724,15 @@ def generar_escena_ejercicio(ep, cfg: Config, comfy: ClienteComfy, id_: str, ext
                                      sub)
                 with Image.open(io.BytesIO(hecha.datos)) as im_hecha:
                     aw, ah = im_hecha.size
-                aviso(f"  {fila.id}: lleva pesas: pasada de afinado ({estilo.pasos_afinado} pasos al "
-                      f"{int(estilo.afinar_pesas * 100)} %)")
+                nivel = nivel_afinado(esc, estilo)
+                aviso(f"  {fila.id}: lleva pesas: pasada de afinado de las manos ({estilo.pasos_afinado} pasos al "
+                      f"{int(nivel * 100)} %)")
+                texto_fino = prompts["pose"] + (" " + MANOS_AFINADO if lleva_mancuernas(esc) else "")
                 fina = comfy.generar_varias([dict(
-                    prompt=prompts["pose"], referencias=refs, semilla=hecha.semilla or 1, ancho=aw, alto=ah,
+                    prompt=texto_fino, referencias=refs, semilla=hecha.semilla or 1, ancho=aw, alto=ah,
                     prefijo=f"{sub}/{fila.id}_afinado", pasos=estilo.pasos_afinado, motor=estilo.modelo,
-                    acelerador=False, inicio=inicio, denoise=estilo.afinar_pesas)])[0]
-                afinado = {"antes": antes, "denoise": estilo.afinar_pesas, "pasos": estilo.pasos_afinado,
+                    acelerador=False, inicio=inicio, denoise=nivel)])[0]
+                afinado = {"antes": antes, "denoise": nivel, "pasos": estilo.pasos_afinado,
                            "segundos": fina.segundos}
                 hecha = replace(fina, semilla=hecha.semilla)
             except ErrorComfy as exc:
@@ -2523,7 +2554,7 @@ def imagenes_del_banco(cfg: Config, estilo: Estilo, ejercicio: str, fase: int, v
     bib = pose_de_biblioteca(cfg, estilo, ejercicio, fase, vista)
     if bib:
         salida.append(("biblioteca", bib))
-    if not estilo.usar_coleccion:
+    if not (estilo.usar_coleccion or estilo.coleccion_igual):  # 0.16.3: tal cual, aunque no guíe el dibujo
         return salida
     try:
         colecciones = sorted(p / "ordenadas" / "ejercicios" for p in (cfg.raiz / CARPETA_COLECCION).iterdir()
@@ -2598,7 +2629,7 @@ def poner_del_banco(ep, cfg: Config, ids: list[str] | None = None) -> list[dict]
             opciones.append(("aprobada", igual.ruta))
         if ejercicio and fondo == "crema" and not rojo:
             opciones += imagenes_del_banco(cfg, estilo, ejercicio, fase, vista, fila.escena_en)
-        if not ejercicio and not opciones and estilo.usar_coleccion:
+        if not ejercicio and not opciones and (estilo.usar_coleccion or estilo.coleccion_igual):
             h = reutilizar.de_la_coleccion(cfg.raiz, fila.escena_en, vista, fondo, rojo)
             if h and h.modo == "tal_cual":
                 opciones.append(("coleccion", h.ruta))
