@@ -747,6 +747,9 @@ _PARTES = (
 )
 
 
+FRANJA_CABEZA = (-0.07, 0.42)  # desde un poco por encima de la cabeza hasta el pecho
+
+
 def franja_de(texto: str) -> tuple[float, float] | None:
     """La franja de la figura que enseña un primer plano según la parte del cuerpo que nombra (0.16.2), o None (medio
     cuerpo). Solo mira lo que va detrás de «close-up … of»."""
@@ -756,6 +759,8 @@ def franja_de(texto: str) -> tuple[float, float] | None:
     if re.match(r"\s*(?:his\s+)?(?:(?:left|right|flexed|raised|two|both)\s+)*(?:arms?|biceps|triceps|forearms?|hands?|"
                 r"elbows?|wrists?|fingers?|upper arms?)\b", resto, re.I):
         return None  # los brazos: medio cuerpo
+    if re.match(r"\s*(?:his\s+)?(?:head|face)\b", resto, re.I):
+        return FRANJA_CABEZA  # 0.16.8: la cabeza entera, con aire por encima (BG12-004 salía cortada)
     for patron, franja in _PARTES:
         if patron.search(resto):
             return franja
@@ -782,7 +787,7 @@ def recortar_cerca(datos: bytes, ancho: int, alto: int, parte: float = 0.62,
             cx, arriba = (x0 + x1) // 2, 0
         elif franja:
             fig = y1 - y0
-            sup, inf = y0 + int(fig * franja[0]), min(h, y0 + int(fig * franja[1]))
+            sup, inf = max(0, y0 + int(fig * franja[0])), min(h, y0 + int(fig * franja[1]))
             en_franja = [x * 4 for x, y in azul if sup <= y * 4 <= inf] or [x0, x1]
             bx0, bx1 = min(en_franja), max(en_franja) + 4
             alto_c = max(inf - sup, h // 4)
@@ -868,6 +873,10 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
         # 0.15.2: con la imagen de la sala, Qwen dejaba al personaje de pie y quieto, y los primeros planos le salían de
         # cuerpo entero (BG11-017); con la acción delante, se mueve y el primer plano queda de medio cuerpo
         accion = comunes["escena"]
+        if "fondo" not in numero and fondo in (FONDO_CREMA_EN, FONDO_CREMA_OBJETOS):
+            # 0.16.8: el fondo crema, en la primera frase: con «seen from a low camera angle» Qwen dibujaba el techo y
+            # las máquinas de un gimnasio aunque la frase del fondo, más abajo, pidiera crema (BG12-025, 027)
+            accion = f"On a plain flat light cream background with nothing else on it, {accion}"
         if "fondo" in numero and not accion.lower().startswith("in the gym"):
             # 0.15.12: y el gimnasio, lo primero: con las referencias sobre crema (el personaje, una pose de la
             # biblioteca) Qwen dibujaba a veces el fondo crema (BG11-006, 013, 030, 042)

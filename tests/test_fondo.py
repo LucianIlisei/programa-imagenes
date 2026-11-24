@@ -221,7 +221,7 @@ class PruebaFondo(unittest.TestCase):
         self.assertTrue(estilo.pintar_musculo and not estilo.dos_pasadas)
         p = ce.prompts_de(esc, estilo)
         self.assertRegex(p["pose"], r"is painted (flat solid|bright) red")
-        self.assertIn("upper arms", p["pose"])  # la zona del bíceps de musculos.toml
+        self.assertIn("upper arm", p["pose"])  # la zona del bíceps de musculos.toml
         self.assertNotIn("pintado", p)  # sin DWPose
         self.assertFalse(ce.necesita_puntos(esc, estilo, cfg))
         esc, estilo = escena(cfg, ep, "E09-002")  # sin zona_roja: sin rojo

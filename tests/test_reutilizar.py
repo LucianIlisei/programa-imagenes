@@ -238,6 +238,33 @@ class PruebaPrimerPlano(unittest.TestCase):
         self.assertFalse(ce.recorta_despues(brazo, estilo))
         self.assertTrue(ce.recorta_despues(piernas, estilo))
 
+    def test_feedback_bg12(self):
+        """0.16.8 (el creador, con BG12-004, 005 y 027): la cabeza entera en el primer plano de la cara; con Qwen y fondo
+        crema, el crema en la primera frase (con «low camera angle» salía un gimnasio); el bíceps, solo el bíceps."""
+        import io
+        c = "tight close-up crop (the rest of his body is outside the picture) of "
+        self.assertEqual(ce.franja_de(c + "his head and neck as he turns his head"), ce.FRANJA_CABEZA)
+        self.assertLess(ce.FRANJA_CABEZA[0], 0)
+        im = Image.new("RGB", (1344, 768), (243, 231, 209))
+        im.paste((50, 160, 240), (640, 20, 700, 90))  # la cabeza, arriba del todo
+        im.paste((50, 160, 240), (600, 90, 740, 740))  # el cuerpo
+        b_ = io.BytesIO(); im.save(b_, "PNG")
+        with Image.open(io.BytesIO(ce.recortar_cerca(b_.getvalue(), 1344, 768, franja=ce.FRANJA_CABEZA))) as r:
+            r = r.convert("RGB")
+            fila_de_arriba = [r.getpixel((x, 2)) for x in range(0, 1344, 8)]
+            self.assertFalse(any(p[2] > 200 and p[0] < 120 for p in fila_de_arriba))  # la cabeza no toca el borde
+        tmp, cfg, ep = entorno_fondo()
+        esc, estilo = escena(cfg, ep, "E09-001")
+        estilo.modelo, estilo.fondo = "qwen", "crema"
+        self.assertTrue(ce.prompts_de(esc, estilo)["pose"].startswith("On a plain flat light cream background"))
+        estilo.fondo = "a gym with dumbbell racks"
+        self.assertFalse(ce.prompts_de(esc, estilo)["pose"].startswith("On a plain flat light cream background"))
+        biceps = ce.cargar_musculos(Path(__file__).resolve().parent.parent / "musculos.toml")["biceps"]
+        for vista in ("frontal", "lateral", "tres_cuartos"):
+            texto = biceps.zonas[vista]
+            self.assertIn("forearm", texto)
+            self.assertIn("shoulder", texto)
+
     def test_no_copiar_la_ropa(self):
         self.assertIn("only the pose", ce.NO_COPIAR_CUERPO)
         self.assertIn("shirtless", ce.NO_COPIAR_CUERPO)

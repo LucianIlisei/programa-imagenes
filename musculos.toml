@@ -81,9 +81,10 @@ rojo_max = 0.12
 
 [biceps]
 nombre = "bíceps"
-frontal = "the front of both upper arms, between the shoulder and the elbow. The shoulders, forearms and chest stay blue"
-lateral = "the front of the upper arm that faces the viewer, between the shoulder and the elbow. The shoulder and forearm stay blue"
-tres_cuartos = "the front of both upper arms, between the shoulder and the elbow. The shoulders, forearms and chest stay blue"
+# 24/11/2026 (el creador, BG12-005: «que sea solo el bíceps»): Qwen pintaba los brazos enteros, los hombros y la espalda
+frontal = "the biceps of each arm (just the round bulge on the front of each upper arm, between the shoulder and the elbow). His shoulders, armpits, back, triceps, forearms, hands, neck and chest stay blue"
+lateral = "the biceps of the arm that faces the viewer (just the round bulge on the front of the upper arm, between the shoulder and the elbow). His shoulder, armpit, back, triceps, forearm, hand and chest stay blue"
+tres_cuartos = "the biceps of each arm (just the round bulge on the front of each upper arm, between the shoulder and the elbow). His shoulders, armpits, back, triceps, forearms, hands, neck and chest stay blue"
 manchas = { frontal = 2, lateral = 1, tres_cuartos = 2 }
 rojo_max = 0.10
 fuentes = ["Marcolin et al. 2018, PeerJ 6:e5165: curl con mancuernas y con barra, bíceps braquial", "Parpa et al. 2025, Muscles 4(4):45"]
