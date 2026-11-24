@@ -238,6 +238,10 @@ class Estilo:
     # coleccion_igual = true (0.16.3, el creador: «busca también en la colección de Blue Gains»): aunque la colección no
     # guíe el dibujo (usar_coleccion = false), una imagen suya que muestra lo mismo se pone tal cual, sin dibujar
     coleccion_igual: bool = True
+    # rojo_solo_cerca = true (0.16.4, el creador, 24/11/2026: «sí, en rojo», como en el vídeo de gemelos): con
+    # pintar_musculo, el músculo va en rojo solo en los primeros planos; si el CSV no trae zona_roja, sale del texto
+    # (musculo_de_texto). En los planos enteros, todo azul.
+    rojo_solo_cerca: bool = False
     pasos_afinado: int = 40
     # 0.16.0 (el creador, 24/11/2026: el estilo del vídeo de gemelos de Blue Gains, «sin fondo, que no ocupe toda la
     # pantalla»): posicion = dónde va el personaje si el CSV no lo dice (left, center o right); composicion = una frase
@@ -291,6 +295,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         afinar_pesas=max(0.0, min(1.0, float(gen.get("afinar_pesas", 0.0)))),
         afinar_mancuernas=max(0.0, min(1.0, float(gen.get("afinar_mancuernas", 0.0)))),
         coleccion_igual=bool(gen.get("coleccion_igual", True)),
+        rojo_solo_cerca=bool(gen.get("rojo_solo_cerca", False)),
         pasos_afinado=max(1, int(gen.get("pasos_afinado", 40))),
         posicion=str(d.get("posicion", "") or "").strip().lower(),
         composicion=" ".join(str(d.get("composicion", "") or "").split()),
@@ -469,11 +474,14 @@ def escena_de(ep, cfg: Config, estilo: Estilo, musculos: dict[str, Musculo], fil
     elif fila.modo == "ejercicio":
         avisos.append("modo ejercicio sin columna ejercicio: la pose sale solo del texto")
     musculo, zona = None, ""
-    clave = (fila.zona_roja or "").strip() if estilo.pintar_musculo else ""
+    clave = clave_roja(fila, estilo)
     if clave:
         if clave in musculos:
             musculo = musculos[clave]
             zona = musculo.zonas.get(vista, "")
+            if not zona and estilo.rojo_solo_cerca and musculo.zonas:
+                # en un primer plano vale la descripción de otra vista (los gemelos no tienen la de frente)
+                zona = musculo.zonas.get("lateral") or next(iter(musculo.zonas.values()))
             if not zona:
                 avisos.append(f"{musculo.nombre} no tiene zona para la vista {vista} en musculos.toml: sin rojo")
         elif " " in clave:  # el CSV trae la zona escrita (en inglés)
@@ -592,8 +600,49 @@ def fondo_clave(fila: Fila, estilo: Estilo) -> str:
     return reutilizar.clave_fondo(getattr(fila, "fondo", ""), estilo.fondo)
 
 
+# 0.16.4: el músculo que nombra el texto de un primer plano (lo que va detrás de «close-up … of»), con la clave de
+# musculos.toml. El orden importa: lo concreto antes que lo general (isquios antes que muslos, tríceps antes que brazo).
+_MUSCULO_DEL_TEXTO = (
+    (r"\b(?:calf|calves|lower legs?)\b", "gemelos"),
+    (r"\b(?:hamstrings?|back of (?:his )?thighs?)\b", "isquiotibiales"),
+    (r"\b(?:quads?|quadriceps|thighs?)\b", "cuadriceps"),
+    (r"\b(?:glutes?|buttocks?|butt)\b", "gluteos"),
+    (r"\b(?:abs|abdominals?|core|stomach|obliques?|six[- ]pack)\b", "abdominales"),
+    (r"\b(?:chest|pecs?|pectorals?)\b", "pectoral"),
+    (r"\b(?:traps?|trapezius)\b", "trapecio_superior"),
+    (r"\b(?:rear delts?|rear deltoids?|back of (?:his )?shoulders?)\b", "deltoides_posterior"),
+    (r"\b(?:front delts?|front deltoids?|front of (?:his )?shoulders?)\b", "deltoides_anterior"),
+    (r"\b(?:shoulders?|delts?|deltoids?)\b", "deltoides_lateral"),
+    (r"\b(?:lats|upper back|back muscles)\b", "dorsal"),
+    (r"\b(?:triceps|back of (?:his )?(?:upper )?arm)\b", "triceps"),
+    (r"\b(?:biceps|upper arm)\b", "biceps"),
+)
+
+
+def musculo_de_texto(texto: str) -> str:
+    m = re.search(r"close[- ]up[^,;:]*?\bof\b", texto or "", re.I)
+    resto = (texto or "")[m.end():] if m else ""
+    for patron, clave in _MUSCULO_DEL_TEXTO:
+        if re.search(patron, resto, re.I):
+            return clave
+    return ""
+
+
+def clave_roja(fila: Fila, estilo: Estilo) -> str:
+    """La zona roja de la escena: la del CSV (o la del texto) si el estilo pinta el músculo; con rojo_solo_cerca, solo
+    en los primeros planos (0.16.4)."""
+    if not estilo.pintar_musculo:
+        return ""
+    clave = (fila.zona_roja or "").strip()
+    if estilo.rojo_solo_cerca:
+        if reutilizar.encuadre_de_texto(fila.escena_en) != "cerca":
+            return ""
+        clave = clave or musculo_de_texto(fila.escena_en)
+    return clave
+
+
 def rojo_clave(fila: Fila, estilo: Estilo) -> str:
-    return (fila.zona_roja or "").strip() if estilo.pintar_musculo else ""
+    return clave_roja(fila, estilo)
 
 
 def _formatear(plantilla: str, **v) -> str:

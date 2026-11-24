@@ -41,7 +41,7 @@ Sacado del vídeo de gemelos «You're Doing Calf Raises Wrong!» (9:08, mirado f
 - **Primeros planos del ejercicio:** solo la parte que importa (las piernas con el escalón), cortada por el borde de la imagen, también sobre crema.
 - **Gestos de Blue** entre explicaciones: pulgar arriba, dedo arriba, mano en la barbilla pensando, brazos cruzados, saludo, sacando bíceps.
 - **Otros personajes** (el científico de «A STUDY») y las **ilustraciones de anatomía** (huesos y músculo) los pone la edición o se hacen aparte.
-- En el vídeo, en los primeros planos del ejercicio, el músculo va en rojo. **En el programa sigue sin pintarse** (`pintar_musculo = false`, el creador, 23/11/2026) salvo que el creador diga otra cosa.
+- **El músculo en rojo, solo en los primeros planos** (como en el vídeo; el creador, 24/11/2026). En los planos enteros, Blue todo azul. Si el CSV no dice qué músculo (`zona_roja`), el programa lo saca del texto del primer plano (calves → gemelos, abs → abdominales, chest → pectoral, quads/thighs → cuádriceps, hamstrings → isquiotibiales, glutes → glúteos, shoulders/delts → deltoides, traps → trapecio, lats → dorsal, biceps/upper arm → bíceps, triceps → tríceps). Los antebrazos no tienen zona: salen sin rojo.
 
 **Para el CSV de escenas:** deja vacía la columna `fondo` (sale crema) y la columna `posicion` (sale centrado; el lado lo elige la edición). Escribe en `escena_en` solo lo que Blue toca o usa («standing on a small black step», «sitting on a seated calf raise machine», «looking at himself in a tall standing mirror»); nada de decorado. Si un plano necesita de verdad un sitio, escríbelo en `fondo` en inglés.
 

@@ -183,6 +183,27 @@ class PruebaFondo(unittest.TestCase):
         esc, estilo = escena(cfg, ep, "E09-003")
         self.assertIn("fills the whole picture from edge to edge", ce.prompts_de(esc, estilo)["pose"])
 
+    def test_rojo_solo_en_los_primeros_planos(self):
+        """0.16.4 (el creador: «sí, en rojo», como en el vídeo): con rojo_solo_cerca, el músculo en rojo solo en los
+        primeros planos, y si el CSV no dice cuál, del texto; en un plano entero, nada de rojo."""
+        tmp, cfg, ep = entorno_fondo(pintar=True)
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        archivo.write_text(archivo.read_text(encoding="utf-8").replace("[generacion]", "[generacion]" + chr(10)
+                                                                      + "rojo_solo_cerca = true", 1), encoding="utf-8")
+        csv_ = ep.carpeta / "escenas-ep09.csv"
+        csv_.write_text(csv_.read_text(encoding="utf-8").replace(
+            '"flexing in front of a mirror"', '"tight close-up crop (the rest of his body is outside the picture) of his '
+            'lower legs on a small step, heels raised"'), encoding="utf-8")
+        ep = abrir_episodio(cfg, "ep09")
+        esc, estilo = escena(cfg, ep, "E09-001")  # plano entero con zona_roja = biceps: sin rojo
+        self.assertTrue(estilo.rojo_solo_cerca)
+        self.assertEqual(esc.zona, "")
+        self.assertNotRegex(ce.prompts_de(esc, estilo)["pose"], r"is painted (flat solid|bright) red")
+        esc, estilo = escena(cfg, ep, "E09-003")  # primer plano de los gemelos, de lado, sin zona_roja en el CSV
+        self.assertEqual(esc.musculo.clave, "gemelos")
+        self.assertRegex(ce.prompts_de(esc, estilo)["pose"], r"is painted (flat solid|bright) red")
+        self.assertEqual(ce.rojo_clave(esc.fila, estilo), "gemelos")
+
     def test_rojo_en_la_misma_pasada(self):
         tmp, cfg, ep = entorno_fondo(pintar=True)
         esc, estilo = escena(cfg, ep, "E09-001")
