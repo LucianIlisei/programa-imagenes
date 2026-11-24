@@ -21,7 +21,28 @@ def _cerca(a, b, tolerancia):
     return max(abs(x - y) for x, y in zip(a, b)) <= tolerancia
 
 
-def quitar_fondo(origen: Path, destino: Path | None = None, tolerancia: int = 40) -> Path:
+def _rellenar_huecos(rgb, fondo, tolerancia: int, area_minima: int) -> None:
+    """Pinta de MARCA los trozos del color del fondo que no tocan el borde, si miden al menos area_minima píxeles."""
+    from PIL import Image, ImageChops, ImageDraw
+
+    ancho, alto = rgb.size
+    prueba_color = (2, 253, 4)
+    for y in range(2, alto - 2, 6):
+        for x in range(2, ancho - 2, 6):
+            color = rgb.getpixel((x, y))
+            if color == MARCA or not _cerca(color, fondo, tolerancia):
+                continue
+            copia = rgb.copy()
+            ImageDraw.floodfill(copia, (x, y), prueba_color, thresh=tolerancia)
+            dif = ImageChops.difference(copia, Image.new("RGB", copia.size, prueba_color)).convert("L")
+            area = dif.point(lambda v: 255 if v == 0 else 0).histogram()[255]
+            if area >= area_minima:
+                ImageDraw.floodfill(rgb, (x, y), MARCA, thresh=tolerancia)
+
+
+def quitar_fondo(origen: Path, destino: Path | None = None, tolerancia: int = 40, huecos: bool = False) -> Path:
+    """Con huecos=True (0.16.1), también los trozos de fondo encerrados (entre el brazo y el cuerpo, entre las piernas)
+    si son más grandes que un ojo: quedaban de color crema en el recorte."""
     from PIL import Image, ImageChops, ImageDraw
 
     destino = destino or origen.with_name(f"{origen.stem}_sinfondo.png")
@@ -41,6 +62,8 @@ def quitar_fondo(origen: Path, destino: Path | None = None, tolerancia: int = 40
         color = rgb.getpixel(punto)
         if color != MARCA and _cerca(color, fondo, tolerancia):
             ImageDraw.floodfill(rgb, punto, MARCA, thresh=tolerancia)
+    if huecos:
+        _rellenar_huecos(rgb, fondo, tolerancia, max(400, ancho * alto // 1500))
     r, g, b = ImageChops.difference(rgb, Image.new("RGB", rgb.size, MARCA)).split()
     diferencia = ImageChops.lighter(ImageChops.lighter(r, g), b)
     mascara = diferencia.point(lambda v: 0 if v == 0 else 255)

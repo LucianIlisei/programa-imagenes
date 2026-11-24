@@ -30,9 +30,11 @@ estilo = "thick clean black outlines, flat colors, simple cel shading"
 # necesite un sitio lo escribe en la columna «fondo» del CSV. La edición (textos, gráficos) va aparte.
 # Antes: fondo = el gimnasio del canal (las imágenes del gimnasio siguen en refs/).
 fondo = "crema"
-# El personaje, a un lado (si el CSV no dice otra cosa en «posicion») y de un tamaño que deja sitio a los textos.
-posicion = "left"
-composicion = "He is drawn full body and not too big: from the top of his head to his feet he takes about four fifths of the picture height and only about a quarter of its width, with plenty of empty cream space beside him."
+# 24/11/2026 (0.16.1), el creador: «solo el personaje sobre el fondo crema, que no recorte». Blue y lo que toca,
+# centrado y con margen, sin sombra; la edición pone lo demás. recortar = true sacaría también el PNG sin fondo.
+posicion = "center"
+composicion = "He is drawn full body and centered, with a clear margin of empty cream all around him: no part of him or of what he holds touches the edges of the picture."
+recortar = false
 
 # Correcciones habituales (botones del diálogo Corregir). [lo que falle] queda seleccionado.
 correcciones = [

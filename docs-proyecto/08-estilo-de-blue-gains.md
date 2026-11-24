@@ -31,6 +31,8 @@
 
 ## El estilo de las ilustraciones desde el 24/11/2026 (manda sobre lo de abajo)
 
+**Lo que genera el programa (decidido por el creador el 24/11/2026):** solo Blue, **centrado y con margen**, sobre **crema liso sin sombra**, con lo que toca (las pesas, el banco donde se sienta, el escalón donde se apoya, el móvil que sujeta, el espejo en el que se mira). **Todo lo demás lo pone la edición:** el fondo, la sombra, el tamaño y el lado de la pantalla, los textos y los gráficos. Lo de abajo describe cómo queda el vídeo ya montado.
+
 Sacado del vídeo de gemelos «You're Doing Calf Raises Wrong!» (9:08, mirado fotograma a fotograma). El creador: «sin fondo, que no ocupe toda la pantalla; la edición va aparte».
 
 - **Fondo crema liso** en todos los planos: sin gimnasio, sin paredes, sin suelo ni línea del horizonte. Solo una **sombra ovalada gris suave** bajo los pies.
@@ -41,7 +43,7 @@ Sacado del vídeo de gemelos «You're Doing Calf Raises Wrong!» (9:08, mirado f
 - **Otros personajes** (el científico de «A STUDY») y las **ilustraciones de anatomía** (huesos y músculo) los pone la edición o se hacen aparte.
 - En el vídeo, en los primeros planos del ejercicio, el músculo va en rojo. **En el programa sigue sin pintarse** (`pintar_musculo = false`, el creador, 23/11/2026) salvo que el creador diga otra cosa.
 
-**Para el CSV de escenas:** deja vacía la columna `fondo` (sale crema). Escribe en `escena_en` los objetos que tienen que salir («standing on a small black step», «sitting on a seated calf raise machine», «looking at himself in a tall standing mirror»). Usa `posicion` (`left`, `center`, `right`) solo si el personaje no va a la izquierda. Si un plano necesita de verdad un sitio, escríbelo en `fondo` en inglés.
+**Para el CSV de escenas:** deja vacía la columna `fondo` (sale crema) y la columna `posicion` (sale centrado; el lado lo elige la edición). Escribe en `escena_en` solo lo que Blue toca o usa («standing on a small black step», «sitting on a seated calf raise machine», «looking at himself in a tall standing mirror»); nada de decorado. Si un plano necesita de verdad un sitio, escríbelo en `fondo` en inglés.
 
 ## Lo que se ve (el lenguaje visual)
 

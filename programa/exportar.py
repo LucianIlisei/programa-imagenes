@@ -64,6 +64,13 @@ def exportar(ep: Episodio) -> dict:
         shutil.copyfile(origen, destino)
         return destino.name
 
+    recortar = False
+    if getattr(ep, "es_ejercicios", False):  # 0.16.1: el estilo pide el PNG sin fondo de cada imagen
+        try:
+            from .canal_ejercicios import cargar_estilo
+            recortar = cargar_estilo(ep.carpeta).recortar
+        except Exception:  # noqa: BLE001 — sin estilo legible, se exporta como siempre
+            recortar = False
     for fila in ep.filas:
         if not fila.es_generable or fila.es_referencia:  # entornos y elementos son referencias, no planos
             continue
@@ -71,7 +78,11 @@ def exportar(ep: Episodio) -> dict:
         archivo_de[fila.id] = copiar(fila.id, p)
         tamano = tamano or _tamano(p)
         transparente = sin_fondo_de(p)
-        if transparente.exists():
+        if recortar:
+            from .fondo import quitar_fondo
+            quitar_fondo(p, carpeta / f"{fila.id}_sinfondo.png", huecos=True)
+            sin_fondo += 1
+        elif transparente.exists():
             shutil.copyfile(transparente, carpeta / f"{fila.id}_sinfondo.png")
             sin_fondo += 1
 

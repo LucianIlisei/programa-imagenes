@@ -136,6 +136,47 @@ class PruebaFondo(unittest.TestCase):
         esc, estilo = escena(cfg, ep, "E09-003")  # un sitio escrito sigue mandando
         self.assertIn("a small bathroom with a mirror", ce.prompts_de(esc, estilo)["pose"])
 
+    def test_recorte_con_huecos(self):
+        """0.16.1: el recorte también quita el crema encerrado (entre el brazo y el cuerpo), no lo pequeño."""
+        import tempfile
+        from PIL import ImageDraw
+        from programa.fondo import quitar_fondo
+        tmp = Path(tempfile.mkdtemp())
+        im = Image.new("RGB", (400, 300), (243, 231, 209))
+        d = ImageDraw.Draw(im)
+        d.rectangle((100, 50, 300, 250), fill=(50, 160, 240), outline=(0, 0, 0), width=4)  # el cuerpo
+        d.rectangle((150, 100, 250, 200), fill=(243, 231, 209), outline=(0, 0, 0), width=3)  # un hueco grande
+        d.rectangle((120, 70, 124, 74), fill=(243, 231, 209))  # un punto pequeño
+        im.save(tmp / "a.png")
+        sin = quitar_fondo(tmp / "a.png", tmp / "sin.png")
+        con = quitar_fondo(tmp / "a.png", tmp / "con.png", huecos=True)
+        with Image.open(sin) as a, Image.open(con) as b:
+            self.assertEqual(a.getpixel((5, 5))[3], 0)  # el fondo de fuera, siempre
+            self.assertEqual(a.getpixel((200, 150))[3], 255)  # sin huecos: el hueco se queda
+            self.assertEqual(b.getpixel((200, 150))[3], 0)  # con huecos: fuera
+            self.assertEqual(b.getpixel((122, 72))[3], 255)  # lo pequeño se queda
+            self.assertEqual(b.getpixel((110, 150))[3], 255)  # el cuerpo, entero
+
+    def test_exportar_sin_fondo(self):
+        """0.16.1: con recortar = true en el estilo, la exportación saca el PNG sin fondo de cada imagen."""
+        from programa.exportar import exportar
+        tmp, cfg, ep = entorno_fondo()
+        archivo = ep.carpeta / ce.ARCHIVO_ESTILO
+        nuevo = 'fondo = "crema"' + chr(10) + 'recortar = true'
+        archivo.write_text(archivo.read_text(encoding="utf-8").replace(f'fondo = "{GIMNASIO}"', nuevo, 1),
+                           encoding="utf-8")
+        ep = abrir_episodio(cfg, "ep09")
+        self.assertTrue(ce.cargar_estilo(ep.carpeta).recortar)
+        for i in ("E09-001", "E09-002", "E09-003"):
+            ce.generar_escena_ejercicio(ep, cfg, ComfyFalso(rojo=""), i, aviso=lambda *_: None)
+            ep.aprobar(i)
+        r = exportar(ep)
+        self.assertEqual(r["sin_fondo"], 3)
+        with Image.open(ep.exportadas / "E09-001_sinfondo.png") as im:
+            self.assertEqual(im.mode, "RGBA")
+            self.assertEqual(im.getpixel((2, 2))[3], 0)
+        self.assertTrue((ep.exportadas / "E09-001.png").is_file() or (ep.exportadas / "E09-001.jpg").is_file())
+
     def test_el_sitio_escrito_llena_la_imagen(self):
         """0.15.5: el baño salía como una franja en medio, con crema a los lados (BG11-001)."""
         tmp, cfg, ep = entorno_fondo()

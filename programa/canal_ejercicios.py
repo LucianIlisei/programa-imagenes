@@ -237,6 +237,9 @@ class Estilo:
     # en inglés con su tamaño en la imagen (no en los primeros planos)
     posicion: str = ""
     composicion: str = ""
+    # recortar = true (0.16.1): al exportar, cada imagen sale también sin el fondo crema (<id>_sinfondo.png, PNG
+    # transparente) para que la edición ponga el fondo
+    recortar: bool = False
 
 
 def es_de_ejercicios(carpeta: Path) -> bool:
@@ -282,6 +285,7 @@ def cargar_estilo(carpeta: Path) -> Estilo:
         pasos_afinado=max(1, int(gen.get("pasos_afinado", 40))),
         posicion=str(d.get("posicion", "") or "").strip().lower(),
         composicion=" ".join(str(d.get("composicion", "") or "").split()),
+        recortar=bool(d.get("recortar", False)),
         ref_fondo=(Path(carpeta) / str(refs["fondo"])) if refs.get("fondo") else None,
         plantilla_ejercicio=" ".join(str(pl["ejercicio"]).split()),
         plantilla_personaje=" ".join(str(pl["personaje"]).split()),
@@ -941,13 +945,14 @@ FONDO_CREMA_EN = ("Background: plain solid light cream that fills the whole pict
                   "line, no horizon line, no floor shadow and no shadow under the feet.")
 
 
-# 0.16.0: el fondo del estilo de Blue Gains (vídeo de gemelos, 24/11/2026): crema liso, sin sala, con solo los objetos que
-# nombra la escena, sueltos, y una sombra suave bajo los pies (en el vídeo la hay; la línea del suelo, no)
-FONDO_CREMA_OBJETOS = ("Background: plain flat light cream color that fills the whole picture, with no walls, no floor line, "
-                       "no horizon and no room. The only other things in the picture are the objects this description "
-                       "names (equipment, a bench, a step, a mirror, a phone...), each drawn whole and alone on the cream "
-                       "in the same flat style, like stickers. Under his feet, and under any object that stands on the "
-                       "ground, there is only a soft light gray oval shadow.")
+# 0.16.0: el fondo del estilo de Blue Gains (vídeo de gemelos, 24/11/2026). 0.16.1 (el creador: «solo el personaje,
+# sin fondo, y el fondo lo pone la edición»): crema liso para recortarlo al exportar (recortar = true): solo Blue y lo que
+# toca, sin sombra (la pone la edición)
+FONDO_CREMA_OBJETOS = ("Background: plain flat light cream color that fills the whole picture, with nothing else on it: no "
+                       "walls, no floor, no ground line, no shadow under his feet and no other objects. Only he appears, "
+                       "together with what this description says he holds, sits on, lies on, stands on or looks into "
+                       "(dumbbells, a bar, a bench, a step, a machine, a mirror, a phone), drawn whole in the same flat "
+                       "style and casting no shadow.")
 _CREMA = ("crema", "cream", "plain")
 
 
