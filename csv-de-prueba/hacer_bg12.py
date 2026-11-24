@@ -38,6 +38,18 @@ PLANOS = [
     ("026", "cierre", "frontal", 1, f"seen from a low camera angle below him, standing tall in the middle of a dumbbell curl: both elbows pinned to his sides, both forearms horizontal, {DOS}, palms facing up", "Secuencia 025-027", "Dumbbell_Bicep_Curl", "1"),
     ("027", "cierre", "frontal", 1, f"seen from a low camera angle below him, standing tall at the top of a dumbbell curl: both elbows pinned to his sides, the dumbbells up in front of his shoulders, {DOS}, palms facing his shoulders and his little fingers turned up", "Secuencia 025-027", "Dumbbell_Bicep_Curl", "1"),
     ("028", "cierre", "frontal", 3, "standing tall and facing the viewer, waving goodbye with his right hand raised, his left arm relaxed at his side", "Pantalla final con dos vídeos", "", ""),
+    # Symmetry, dinámico y con la colección (el creador, 24/11/2026): un cambio cada 2-3 s; las pantallas verdes del
+    # móvil son para meter en edición la grabación real de la app (colección: coleccion/bg_coleccion_1131/ordenadas/otras/)
+    ("029", "symmetry", "frontal", 2, "standing in front of a tall standing mirror, looking at his reflection, his arms relaxed at his sides", "El reflejo, igual semana tras semana (colección: stands-before-mirror)", "", ""),
+    ("030", "symmetry", "lateral", 2, "standing in front of a tall wooden mirror, scratching his head with one hand as he stares at his unchanged reflection", "Duda delante del espejo (colección: stares-at-mirror)", "", ""),
+    ("031", "symmetry", "frontal", 2, "standing and facing the viewer, holding a smartphone with a plain green screen out toward the viewer in one hand and giving a thumbs up with the other", "Pantalla verde: Symmetry con los números (registro de series). Rótulo «YOUR NUMBERS»", "", ""),
+    ("032", "symmetry", "frontal", 3, "first-person view of his two blue hands holding a smartphone with a plain green screen, one thumb tapping the screen", "Subjetiva. Pantalla verde: grabación real de Symmetry apuntando una serie", "", ""),
+    ("033", "symmetry", "frontal", 2, "close view of him from the chest up, holding a smartphone with a plain green screen beside his head and pointing at it with his other hand", "Pantalla verde: la app. Rótulo «NOT A CHEAP AI APP» hecho a mano", "", ""),
+    ("034", "symmetry", "frontal", 3, "two scientists in white lab coats with round glasses, standing apart and writing in notebooks", "El equipo detrás de la app: «50+ PEOPLE» (colección: two-scientists)", "", ""),
+    ("035", "symmetry", "frontal", 2, "standing and facing the viewer, holding up a smartphone with a plain green screen in one hand and pointing at it with the other", "Pantalla verde: la ficha de la app. Rótulos «3M+» y cinco estrellas «4.9»", "", ""),
+    ("036", "symmetry", "frontal", 2, "first-person view of his two blue hands holding a smartphone with a plain green screen, both thumbs resting at its sides", "Subjetiva. Pantalla verde: la app (valoración, estrellas)", "", ""),
+    ("037", "symmetry", "frontal", 3, "first-person view of his two blue hands holding a smartphone with a plain green screen, one thumb hovering over it", "Subjetiva. Pantalla verde: gráfico real de la app, la línea de repeticiones sube", "", ""),
+    ("038", "symmetry", "frontal", 3, "close view of him from the waist up, holding a smartphone with a plain green screen out toward the viewer and pointing at it with his other hand", "Pantalla verde: la app. «FREE · LINK BELOW» y el código QR", "", ""),
 ]
 # frase de la voz → planos (vacío = gráfico de edición)
 GUION = [
@@ -61,11 +73,11 @@ GUION = [
     ("Your biceps has a second job: it turns your palm up.", ["013"], 3),
     ("Curl with your palms facing each other, or your wrists bent back, and your forearms take over.", ["014", "015"], 5),
     ("So turn your palm up as you lift, and at the top, point your little finger at the ceiling.", ["016"], 5),
-    ("Now, here's the problem. A few percent of growth is invisible in the mirror from one week to the next.", ["004", "017"], 7),
-    ("Your numbers aren't. That's why I log every set in Symmetry, the free app we made.", ["018"], 5),
-    ("And no, it's not some cheap AI app. A team of over 50 people builds it.", [], 5),
-    ("Over 3 million people use it, and it's rated 4.9 stars.", [], 4),
-    ("If your reps or your weight go up week after week, your arms are growing, even when the mirror says nothing. The link is in the description.", ["017"], 8),
+    ("Now, here's the problem. A few percent of growth is invisible in the mirror from one week to the next.", ["004", "029", "030"], 7),
+    ("Your numbers aren't. That's why I log every set in Symmetry, the free app we made.", ["031", "032"], 5),
+    ("And no, it's not some cheap AI app. A team of over 50 people builds it.", ["033", "034"], 5),
+    ("Over 3 million people use it, and it's rated 4.9 stars.", ["035", "036"], 4),
+    ("If your reps or your weight go up week after week, your arms are growing, even when the mirror says nothing. The link is in the description.", ["037", "017", "018", "038"], 8),
     ("Mistake four. Your elbows.", [], 2),
     ("Watch anyone curl, and their elbows drift forward as the weight comes up. That's your front delts joining in.", ["019"], 6),
     ("And the long head of your biceps starts above your shoulder. When your elbows come forward, it does less.", ["005"], 6),
