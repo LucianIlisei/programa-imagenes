@@ -698,6 +698,10 @@ def prompts_simples(esc: Escena, estilo: Estilo, extra: str = "") -> dict:
     base = len(referencias_de(esc))
     numero = {tipo: base + i + 1 for i, (tipo, _) in enumerate(extras_de(esc, estilo))}
     fondo = frase_fondo(esc, estilo, numero.get("fondo"))  # 0.14.0
+    if "fondo" in numero and (esc.biblioteca or esc.coleccion or esc.gesto):
+        # 0.15.13: la pose de «image 2» está sobre crema y Qwen a veces se llevaba ese fondo (BG11-032)
+        fondo += (" Image 2 only gives his pose and what he holds: its plain cream background is never used; the whole "
+                  f"room around him is the gym of image {numero['fondo']}.")
     if fondo:
         if fondo != FONDO_CREMA_EN:
             # 0.14.1: con un fondo con cosas (el gimnasio), el material habla solo de lo que tiene en las manos: «no
