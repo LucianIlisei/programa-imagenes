@@ -1,4 +1,4 @@
-# Ajustes del programa de imágenes de 21 Days In.
+# Ajustes de Imágenes-Lucian (el estilo de cada episodio va en su carpeta).
 # Se cambian desde la página Ajustes de la web (o aquí, con el Bloc de notas).
 
 # Modelo de Gemini (comprobado el 21/10/2026 en https://ai.google.dev/gemini-api/docs/image-generation).
@@ -28,3 +28,9 @@ max_referencias_estilo = 2
 tiempo_max_s = 300
 reintentos = 5
 puerto = 8765
+
+# Moneda de los precios en la web: "EUR" (cambio diario del BCE) o "USD".
+moneda = "EUR"
+
+# ComfyUI (canales de ejercicios, gratis): Comfy Desktop suele usar el 8188 o el 8000.
+comfy_url = "http://127.0.0.1:8189"

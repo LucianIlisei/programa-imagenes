@@ -1,0 +1,244 @@
+id,seccion,modo,fondo_hex,seg,escena_en,en_edicion,entorno,elementos
+E02-L01,entornos,entorno,#9AA7B0,,"the crew sleeping area of a submarine, seen from the front: on the left, a stack of three narrow bunks built into the light grey steel wall, one above the other, each one a low enclosed box with only about 50 cm of space above its thin light blue mattress, a light wood rail along its front edge, a small white reading light inside and a navy-blue curtain pulled open; the bottom bunk is 40 cm above the dark grey floor; against the back wall, right next to the bunks, a small grey steel locker, 75 cm tall, with a flat empty top, and the rest of the back wall plain and empty; on the right, an open doorway at floor level, 2 m tall, with a rounded light grey steel frame; light grey steel walls and a white ceiling with grey pipes running along it",Literas de la tripulación,,
+E02-L02,entornos,entorno,#9AA7B0,,"the crew's mess of a submarine, seen from the front: a small, crowded room with a low white ceiling covered in grey pipes, black cable bundles and long white strip lights; two long tables, 75 cm tall, with light grey tops and blue padded bench seats fixed to the floor on both sides; on the back wall, a steel serving counter with a small kitchen hatch; on the right wall, a white projector screen; on the left, an open doorway at floor level, 2 m tall, with a rounded light grey steel frame; light grey steel walls and a dark grey floor",Comedor del submarino,,
+E02-L03,entornos,entorno,#9AA7B0,,"a narrow passageway inside a submarine, seen from the front: on the left, a vertical steel ladder with yellow rails going up to a round light grey hatch in the ceiling, 70 cm wide; light grey steel walls close on both sides, covered in grey pipes, valves with red handwheels and black cable bundles; at the far end, an open doorway at floor level, 2 m tall, with a rounded light grey steel frame; a dark grey floor",Pasillo con escalera y escotilla,,
+E02-L04,entornos,entorno,#9AA7B0,,"a small washroom on a submarine, seen from the front: on the far left, an open doorway at floor level, 2 m tall, with a rounded light grey steel frame; next to it, a narrow shower stall with a white plastic curtain pulled to one side and a small round shower head; in the middle, a small stainless steel sink, 75 cm tall, with a round mirror above it; on the right, a stainless steel toilet bowl with no lid and no water tank, with a row of three valves and levers with red handles on the wall behind it; in the right corner, a stacked white washer and dryer, 1.7 m tall; light grey steel walls and a white tiled floor",Aseo y lavadora,,
+E02-L05,entornos,entorno,#D6E8F2,,"the top of a black submarine at the surface of a calm blue sea, under a clear light blue sky, seen from the side at deck level: on the left, the tall black sail of the submarine, about 6 m tall, with a short black fin on each side; in the middle of the long flat black deck, an open round hatch, 70 cm wide, with its round black lid standing up; calm blue sea all around and a flat horizon",Cubierta en la superficie,,
+E02-O01,elementos,elemento,#F4EBCF,,"the submarine alone, side view: a very long, slim black ballistic missile submarine, about ten times longer than it is tall, with a rounded nose; a small black sail with a rounded front and a flat top, placed about a fifth of the way back from the nose, with a long thin flat fin sticking straight out on each side and no windows; behind the sail, a long flat deck, slightly raised, that runs along more than half of the hull; then the hull narrows to a pointed tail with a small cross-shaped set of fins and one propeller",El submarino,,
+E02-O02,elementos,elemento,#F4EBCF,,"the window poster alone, front view: a rectangular paper poster of a window with a thick white frame and four panes showing a bright blue sky and a round yellow sun, with a strip of tape on each corner",El póster de la ventana,,
+E02-O03,elementos,elemento,#F4EBCF,,"the bunkmate alone, standing, front view: a faceless dark grey silhouette of an adult sailor, 1.7 m tall, with no hat, wearing navy-blue coveralls and bright red and white striped socks, with no shoes",El compañero de cama (calcetines de rayas),,
+E02-O04,elementos,elemento,#F4EBCF,,"the small boat alone, side view: a small grey navy boat with a low grey hull, a thick black rubber bumper along its sides, a small open cabin with a windshield in the middle and an outboard motor at the back",La barca,,
+E02-O05,elementos,elemento,#F4EBCF,,"the familygram alone, front view: a small sheet of white paper with a navy-blue stripe at the top and a few short grey lines instead of words",El mensaje de casa (familygram),,
+E02-O06,elementos,elemento,#F4EBCF,,"the delivery person alone, standing, front view: a faceless dark grey silhouette of an adult, 1.7 m tall, wearing a red cap, a red polo shirt and dark blue trousers, and holding a brown clipboard",El repartidor,,
+E02-O07,elementos,elemento,#F4EBCF,,"the captain alone, standing, front view: a faceless dark grey silhouette of an adult naval officer, 1.7 m tall, wearing a short-sleeved khaki shirt, khaki trousers, black shoes and a plain navy-blue ball cap",El capitán,,
+E02-O08,elementos,elemento,#F4EBCF,,"the cook alone, standing, front view: a faceless dark grey silhouette of an adult cook, 1.7 m tall, wearing a white chef's jacket, a tall white chef's hat, a white apron and dark blue trousers",El cocinero,,
+E02-001,gancho,objeto,#7D90A3,3,"a huge, empty dark blue ocean seen from the side, with the surface at the top and the black submarine very small and alone deep below",,,E02-O01
+E02-002,gancho,objeto,#7D90A3,2,"the black submarine underwater seen from the side, cut open like a dollhouse to show many tiny faceless silhouettes of sailors inside its rooms, packed together",,,E02-O01
+E02-003,gancho,objeto,#7D90A3,2,"same shot as E02-002, but the submarine is closed again and slides silently through the dark water",,,E02-O01
+E02-004,gancho,escena,#9AA7B0,2,"a faceless silhouette of a sailor in navy-blue coveralls, 1.7 m tall, standing in the narrow passageway, lit by a plain ceiling light; there are no windows anywhere",,E02-L03,
+E02-005,gancho,objeto,#9AA7B0,3,"a plain round clock with no numbers on a grey steel wall full of pipes, its hands spinning in a blur",,,
+E02-006,gancho,escena,#9AA7B0,3,"a faceless silhouette of a sailor in a grey T-shirt lying in a narrow bunk behind a half-open navy-blue curtain, reading the familygram, a small sheet of paper",,,E02-O05
+E02-007,gancho,objeto,#7D90A3,2,"the black submarine deep underwater seen from the side, almost invisible in the dark blue, with a few small fish swimming past without noticing it",,,E02-O01
+E02-008,gancho,escena,#9AA7B0,2,"closer view of the bottom bunk, 40 cm above the floor: Gus lying on his side on it, hugging Fernando, almost dead, tightly against his chest; Gus looks exhausted and miserable, with dark bags under his eyes; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks above him",Contador DAY 14; solo zumbido del submarino,E02-L01,E02-O02
+E02-009,gancho,primer_plano,#9AA7B0,3,"Gus's exhausted face, with dark bags under his eyes, his eyes glassy, looking up at the ceiling",,,
+E02-010,gancho,primer_plano,#D5E8C8,2,Gus facing the viewer with his deadpan worried face,Rótulo GUS,,
+E02-011,gancho,escena,#D5E8C8,3,Gus standing next to a tiny guinea pig that barely reaches his ankle; they look at each other awkwardly,Flecha rotulada COUSINS,,
+E02-012,gancho,escena,#D5E8C8,3,"Gus standing very still on a white bathroom scale while a faceless silhouette in a white lab coat, 1.7 m tall, writes on a clipboard next to him",,,
+E02-013,gancho,escena,#D5E8C8,2,"Gus sitting on the orange couch of his living room, whose seat is 45 cm high, looking at his phone as it lights up with a new message; the 2 m door on the left",,salon,
+E02-014,gancho,escena,#D5E8C8,2,"same shot as E02-013, but Gus is sweating and staring at the phone with tiny pupils",,salon,
+E02-015,gancho,escena,#D5E8C8,2,"same shot as E02-014, but Gus gives a small, defeated nod",,salon,
+E02-016,gancho,primer_plano,#D5E8C8,3,"Gus's phone held in his paw, its light blue screen showing one big empty message bubble",En el globo: «21 days aboard a nuclear submarine?»,,
+E02-017,gancho,escena,#D5E8C8,2,"Gus on the orange couch, whose seat is 45 cm high, typing on his phone with one claw, unsure, one eyebrow up; the 2 m door on the left",,salon,
+E02-018,gancho,primer_plano,#D5E8C8,2,Gus's phone screen with one small reply bubble,"En el globo: «…Sure?», con un «?» enorme marcado en rojo",,
+E02-019,gancho,escena,#D5E8C8,2,"two faceless silhouettes, 1.7 m tall, one in a light blue shirt and one in a green sweater, in an office high-fiving in front of a laptop, very pleased",,,
+E02-020,gancho,escena,#D5E8C8,3,"Gus standing on the orange couch, whose seat is 45 cm high, holding his phone up in the air and shouting, outraged; the 2 m door on the left",,salon,
+E02-021,llegada,escena,#D6E8F2,3,"the black submarine moored at a concrete pier on a sunny day: a line of faceless sailor silhouettes in navy-blue coveralls, 1.7 m tall, walks off the submarine while another line walks on, and two of them high-five",,,E02-O01
+E02-022,llegada,objeto,#7D90A3,2,"the black submarine deep underwater, seen from the side in the dark blue sea",,,E02-O01
+E02-023,llegada,objeto,#7D90A3,2,"same shot as E02-022, but the submarine is just a faint dark shape that is hard to see",,,E02-O01
+E02-024,llegada,objeto,#7D90A3,2,"the calm blue sea surface with two small fishing boats on it, and far below them, deep in the dark water, the black submarine that nobody can see",,,E02-O01
+E02-025,llegada,objeto,#D6E8F2,3,"a lonely fuel pump floating on a small platform in the middle of the sea, covered in cobwebs, with nobody around",,,
+E02-026,llegada,escena,#9AA7B0,2,"a huge stack of food boxes and cans next to a long line of faceless sailor silhouettes in navy-blue coveralls, 1.7 m tall, squeezed shoulder to shoulder in the narrow passageway",,E02-L03,
+E02-027,llegada,escena,#D6E8F2,3,"Gus with his backpack standing on a concrete pier next to the black submarine on a sunny day, looking up at it nervously, next to a faceless sailor silhouette in navy-blue coveralls, 1.7 m tall",,,E02-O01
+E02-028,llegada,primer_plano,#D6E8F2,3,"Gus hugging a big armful of colorful snack bags and Fernando, healthy, with his backpack on, his cheeks puffed with effort",,,
+E02-029,llegada,primer_plano,#D6E8F2,3,"Fernando, healthy, alone",Rótulo FERNANDO,,
+E02-030,llegada,primer_plano,#D6E8F2,2,"Gus smiling with Fernando, healthy, sticking out of the top of his backpack",,,
+E02-031,llegada,escena,#9AA7B0,3,"Gus with his backpack climbing down the yellow ladder from the 70 cm round hatch in the ceiling, holding Fernando, healthy, under one arm, his legs reaching for the next step",,E02-L03,
+E02-032,llegada,escena,#9AA7B0,2,"closer view of the 70 cm round hatch in the ceiling: Gus's legs and his red backpack squeezing down through it, stuck for a moment",,E02-L03,
+E02-033,llegada,escena,#9AA7B0,2,"Gus with his backpack standing at the bottom of the ladder, holding Fernando, healthy, looking down the narrow passageway towards the 2 m doorway at the far end, worried",,E02-L03,
+E02-034,llegada,escena,#9AA7B0,3,"Gus with his backpack shuffling sideways down the narrow passageway with his back to the pipes, holding Fernando, healthy, high above his head, halfway to the 2 m doorway",,E02-L03,
+E02-035,llegada,escena,#9AA7B0,3,"Gus sitting on the floor next to the bottom bunk, 40 cm above the floor, pointing at a big pile of colorful snack bags on its mattress, counting; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",Medidor de snacks: 40,E02-L01,
+E02-036,llegada,escena,#9AA7B0,2,"same shot as E02-035, but Gus counts on his claws with his eyes narrowed",,E02-L01,
+E02-037,llegada,escena,#9AA7B0,2,"same shot as E02-036, but Gus nods to himself, satisfied, with his arms crossed",,E02-L01,
+E02-038,llegada,escena,#9AA7B0,2,"Gus standing in the narrow passageway shaking paws with the captain, a faceless silhouette, 1.7 m tall; the 2 m doorway behind them",,E02-L03,E02-O07
+E02-039,llegada,primer_plano,#9AA7B0,2,"Gus smiling with relief, both thumbs up",,,
+E02-040,llegada,objeto,#7D90A3,3,"the black submarine deep underwater, seen from the side, silent and serious",,,E02-O01
+E02-041,llegada,primer_plano,#9AA7B0,3,Gus shrugging and looking straight at the viewer,,,
+E02-042,llegada,escena,#9AA7B0,3,"Gus standing next to the bottom bunk, 40 cm above the floor, pulling a rolled-up paper out of his backpack; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-043,llegada,primer_plano,#9AA7B0,3,"Gus holding up the window poster with both paws, beaming",,,E02-O02
+E02-044,llegada,primer_plano,#9AA7B0,3,"same shot as E02-043, but Gus nods proudly, with his eyes closed",,,E02-O02
+E02-045,llegada,escena,#9AA7B0,3,"Gus standing on his tiptoes next to the 75 cm locker, pressing a strip of tape onto the corner of the window poster on the back wall, right next to the bunks; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O02
+E02-046,llegada,objeto,#9AA7B0,2,"closer view of the back wall next to the bunks: the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks, and Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O02
+E02-047,llegada,escena,#9AA7B0,2,"Gus sitting on the edge of the bottom bunk, 40 cm above the floor, his fists clenched, trying to look brave; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",Contador DAY 1,E02-L01,E02-O02
+E02-048,llegada,escena,#9AA7B0,3,"same shot as E02-047, but Gus looks up at the pipes on the ceiling, much less sure",,E02-L01,E02-O02
+E02-049,d01-03,escena,#9AA7B0,3,"Gus with his backpack standing next to the bottom bunk, 40 cm above the floor, patting its blue mattress with one paw; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",Contador DAY 1,E02-L01,E02-O02
+E02-050,d01-03,escena,#9AA7B0,2,"same shot as E02-049, but Gus pulls his paw back in surprise, with three wavy lines rising from the mattress",,E02-L01,E02-O02
+E02-051,d01-03,escena,#9AA7B0,3,"the bunkmate climbing out of the bottom bunk, 40 cm above the floor, and stretching, while Gus waits next to it with his backpack on, holding his pillow; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O03|E02-O02
+E02-052,d01-03,escena,#9AA7B0,2,"Gus climbing into the bottom bunk, 40 cm above the floor, as the bunkmate walks away towards the 2 m doorway; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O03|E02-O02
+E02-053,d01-03,escena,#9AA7B0,3,"closer view of the bottom bunk, 40 cm above the floor: Gus lying stiffly on his back on it, eyes wide open, with his arms tight against his body; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-054,d01-03,primer_plano,#9AA7B0,2,"Gus's disturbed face, staring at the viewer",,,
+E02-055,d01-03,escena,#9AA7B0,3,"closer view of the bottom bunk, 40 cm above the floor: Gus lying inside it with the navy-blue curtain half closed, his nose almost touching the bunk above; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-056,d01-03,escena,#9AA7B0,2,"same shot as E02-055, but Gus pulls the navy-blue curtain shut in front of himself, leaving only his snout poking out",,E02-L01,
+E02-057,d01-03,escena,#9AA7B0,2,"same shot as E02-056, but Gus turns his head to look at Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-058,d01-03,escena,#9AA7B0,3,"closer view of the bottom bunk, 40 cm above the floor: Gus squeezed between his backpack and the wall, his elbows poking out of the curtain; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-059,d01-03,escena,#9AA7B0,3,"Gus walking down the narrow passageway with his paws on the grey steel wall, looking for a window between the pipes; the 2 m doorway behind him",,E02-L03,
+E02-060,d01-03,fondo,#9AA7B0,3,"the same plain ceiling light shining on the narrow grey steel passageway, with nobody in it",,E02-L03,
+E02-061,d01-03,escena,#9AA7B0,2,"the sleeping area with the navy-blue curtains of the two upper bunks closed and a pair of bare feet sticking out of the middle bunk; the bottom bunk, 40 cm above the floor, is open and empty; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O02
+E02-062,d01-03,escena,#9AA7B0,2,"a faceless sailor silhouette in navy-blue coveralls, 1.7 m tall, closing a door very slowly and carefully with one finger",,,
+E02-063,d01-03,escena,#9AA7B0,2,"a faceless sailor silhouette in navy-blue coveralls, 1.7 m tall, tiptoeing down the narrow passageway with a finger on where its mouth would be",,E02-L03,
+E02-064,d01-03,escena,#9AA7B0,2,"two faceless sailor silhouettes in navy-blue coveralls, 1.7 m tall, sitting at the 75 cm table of the crew's mess, one opening its mouth to speak and the other quickly covering it with its hand",,E02-L02,
+E02-065,d01-03,escena,#9AA7B0,2,"Gus hunched inside the bottom bunk, 40 cm above the floor, his head touching the bunk above, hugging a big crinkly bag of chips; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",Medidor de snacks: 40,E02-L01,
+E02-066,d01-03,escena,#9AA7B0,2,"closer view of the bottom bunk, 40 cm above the floor: Gus's paws squeezing the bag of chips, with sharp jagged lines bursting out of it; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-067,d01-03,escena,#9AA7B0,3,"the sleeping area: faceless silhouettes in grey T-shirts sticking their heads out of the two upper bunks, glaring down at Gus, who freezes on the bottom bunk, 40 cm above the floor, with the bag of chips in his paws; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-068,d01-03,escena,#9AA7B0,3,"Gus lying on his belly inside the bottom bunk, 40 cm above the floor, propped on his elbows, holding the bag of chips like a bomb, very focused; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",Contador DAY 2,E02-L01,
+E02-069,d01-03,escena,#9AA7B0,2,"same shot as E02-068, but Gus slowly pulls out a single chip with two claws, holding his breath",Rótulo: MISSION,E02-L01,
+E02-070,d01-03,escena,#9AA7B0,2,"same shot as E02-069, but Gus glances nervously up at the bunk above him",,E02-L01,
+E02-071,d01-03,escena,#9AA7B0,2,"same shot as E02-070, but Gus has dark bags under his eyes, and a little pile of crumbs has grown on the blanket",Rótulo: 4 HOURS,E02-L01,
+E02-072,d01-03,escena,#9AA7B0,2,"closer view of the bottom bunk, 40 cm above the floor: Gus lifting one single chip to his mouth with enormous care; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-073,d01-03,escena,#9AA7B0,3,"Gus sitting at the 75 cm table of the crew's mess, his snout just above the table top, in front of a tray full of hot food, eyes shining",,E02-L02,
+E02-075,d01-03,escena,#9AA7B0,3,Gus at the 75 cm table of the crew's mess with a slice of cake in one paw and a pudding in the other,,E02-L02,
+E02-076,d01-03,escena,#9AA7B0,2,"same shot as E02-075, but the cook, a faceless silhouette, 1.7 m tall, puts a bowl of ice cream in front of Gus",,E02-L02,E02-O08
+E02-077,d01-03,primer_plano,#9AA7B0,2,"Gus holding a spoonful of ice cream, completely amazed, with sparkling eyes",,,
+E02-078,d04-07,escena,#9AA7B0,3,"Gus sitting on the edge of the bottom bunk, 40 cm above the floor, sniffing the air with a thoughtful face, one paw on his chin; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",Contador DAY 4,E02-L01,E02-O02
+E02-079,d04-07,primer_plano,#9AA7B0,3,"Gus looking up at a grey air vent in the ceiling, puzzled, with a big question mark shape made of air swirls above him",,,
+E02-080,d04-07,primer_plano,#9AA7B0,2,"Gus taking a deep, happy breath with his eyes closed, his chest puffed out",,,
+E02-081,d04-07,primer_plano,#9AA7B0,2,"same shot as E02-080, but Gus's eyes snap open and his cheeks puff out in shock, as if he had swallowed the sea",,,
+E02-082,d04-07,escena,#9AA7B0,2,"Gus pressing his ear against a big grey machine full of pipes and dials, to check that it is still humming, worried",,,
+E02-083,d04-07,escena,#9AA7B0,3,"same shot as E02-082, but Gus hugs the machine with both arms, his eyes wide",,,
+E02-084,d04-07,primer_plano,#9AA7B0,3,Gus holding his breath with his cheeks puffed and his eyes watering,,,
+E02-085,d04-07,escena,#9AA7B0,2,"Gus standing in the 2 m doorway of the small washroom holding a towel and a bottle of shampoo, looking at the narrow shower stall; Fernando, healthy, in his pot on the edge of the 75 cm sink",,E02-L04,
+E02-086,d04-07,escena,#9AA7B0,3,"Gus standing in the narrow shower stall still wearing his beanie, a stopwatch in one paw; Fernando, healthy, in his pot on the edge of the 75 cm sink next to him",Contador DAY 5,E02-L04,
+E02-087,d04-07,escena,#9AA7B0,3,"same shot as E02-086, but Gus presses the stopwatch with a determined face as water starts to fall on him",Rótulo: UNDER 3 MIN,E02-L04,
+E02-088,d04-07,escena,#9AA7B0,2,"Gus in the narrow shower stall covered in a huge mountain of white shampoo foam, only his eyes and his beanie showing; Fernando, healthy, in his pot on the edge of the 75 cm sink",,E02-L04,
+E02-089,d04-07,escena,#9AA7B0,3,"same shot as E02-088, but the water has stopped and Gus stands still, dripping foam, staring at the dry shower head",,E02-L04,
+E02-090,d04-07,objeto,#9AA7B0,3,"Fernando, healthy, in his pot on the edge of the 75 cm sink, with a small blob of foam on top of his fronds",,E02-L04,
+E02-091,d04-07,escena,#9AA7B0,3,"the stacked white washer and dryer, 1.7 m tall, in the small washroom, with a long line of faceless sailor silhouettes in navy-blue coveralls waiting next to it holding laundry bags",,E02-L04,
+E02-092,d04-07,escena,#9AA7B0,2,"same shot as E02-091, but Gus stands at the very end of the line with a tiny laundry bag",,E02-L04,
+E02-093,d04-07,primer_plano,#9AA7B0,2,"Gus holding up a clean folded jacket like a trophy, with sparkles around it",,,
+E02-094,d04-07,primer_plano,#9AA7B0,2,"Fernando, healthy, alone",,,
+E02-095,d04-07,primer_plano,#9AA7B0,2,"Gus glaring sideways with narrowed, jealous eyes",,,
+E02-096,d04-07,objeto,#9AA7B0,2,the steel toilet of the small washroom with its row of three valves and levers with red handles on the wall behind it,,E02-L04,
+E02-097,d04-07,escena,#9AA7B0,2,"Gus standing next to the steel toilet, next to the 75 cm sink, staring at the valves and levers, scratching his head under his beanie",,E02-L04,
+E02-098,d04-07,objeto,#7D90A3,2,"an old-style submarine toilet with a long chart of steps next to it full of arrows, with no words",,,
+E02-099,d04-07,objeto,#7D90A3,3,an old-style submarine toilet with water spraying out of it in every direction,,,
+E02-100,d04-07,objeto,#7D90A3,2,seawater pouring into a cramped old submarine compartment and rising fast,,,
+E02-101,d04-07,objeto,#7D90A3,3,"an old grey World War II submarine surfacing in a rough grey sea, white water pouring off it",,,
+E02-102,d04-07,objeto,#7D90A3,3,a faceless diver silhouette in a black wetsuit with a yellow air tank and a flashlight swimming next to the old grey submarine wreck lying on the sea floor,,,
+E02-103,d04-07,objeto,#7D90A3,2,an old-style submarine toilet on a museum stand with a golden spotlight on it,,,
+E02-104,d04-07,escena,#9AA7B0,2,"Gus standing in front of the steel toilet next to the 75 cm sink, backing away slowly with his paws up",,E02-L04,
+E02-105,d04-07,primer_plano,#9AA7B0,2,Gus crossing his legs tightly with a strained smile,,,
+E02-106,d08-11,escena,#9AA7B0,3,"Gus standing next to the bottom bunk, 40 cm above the floor, looking around, confused, with his paws open; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",Contador DAY 8,E02-L01,E02-O02
+E02-107,d08-11,escena,#9AA7B0,2,"same shot as E02-106, but Gus stares at the window poster, which is the only sun in the room",,E02-L01,E02-O02
+E02-108,d08-11,fondo,#9AA7B0,3,"the same plain ceiling light shining on the empty narrow passageway, with nobody in it",,E02-L03,
+E02-109,d08-11,escena,#9AA7B0,2,"a faceless submarine commander silhouette, 1.7 m tall, wearing a short-sleeved khaki shirt and a plain navy-blue ball cap, rubbing where his eyes would be, very tired",,,
+E02-110,d08-11,escena,#9AA7B0,2,"Gus curled up asleep on the bottom bunk, 40 cm above the floor, with the curtain open; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O02
+E02-111,d08-11,escena,#9AA7B0,2,"same shot as E02-110, but Gus is lying on his back, snoring, with a little bubble coming out of his nose",,E02-L01,E02-O02
+E02-112,d08-11,escena,#9AA7B0,3,"closer view of the bottom bunk, 40 cm above the floor: Gus drawing tally marks on the wall of his bunk with a crayon, one for each nap, half asleep; Fernando, healthy, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-113,d08-11,escena,#9AA7B0,2,"same shot as E02-112, but there are many more tally marks, and Gus yawns",,E02-L01,
+E02-114,d08-11,escena,#9AA7B0,2,"same shot as E02-113, but the wall is covered in far too many tally marks, and Gus stares at them, lost, with half-closed eyes",,E02-L01,
+E02-115,d08-11,escena,#9AA7B0,2,"Gus at the 75 cm table of the crew's mess waving a cheerful good morning to the cook, a faceless silhouette, 1.7 m tall, who is serving dinner",,E02-L02,E02-O08
+E02-116,d08-11,escena,#9AA7B0,2,"same shot as E02-115, but the cook is putting a plate of steak and potatoes on Gus's tray",,E02-L02,E02-O08
+E02-117,d08-11,escena,#9AA7B0,2,"same shot as E02-116, but Gus yawns and waves good night while the cook serves fried eggs",,E02-L02,E02-O08
+E02-118,d08-11,primer_plano,#9AA7B0,2,"Gus counting on his claws, completely lost, with half-closed eyes",,,
+E02-119,d08-11,primer_plano,#9AA7B0,2,"same shot as E02-118, but Gus holds up his paws with a hopeful face",,,
+E02-120,d08-11,objeto,#9AA7B0,2,"closer view of the 75 cm locker next to the bunks: Fernando, healthy, in his pot on top of it, under the plain white ceiling light",,E02-L01,
+E02-121,d08-11,objeto,#9AA7B0,3,"closer view of the 75 cm locker next to the bunks: Fernando, healthy, in his pot on top of it, its fronds turned up towards the plain white ceiling light",,E02-L01,
+E02-122,d08-11,fondo,#9AA7B0,2,"the same plain ceiling light shining on the empty narrow passageway, with nobody in it",,E02-L03,
+E02-123,d08-11,objeto,#9AA7B0,3,"closer view of the 75 cm locker next to the bunks: Fernando, wilting, in his pot on top of it, with one frond falling off onto the top of it",Contador DAY 10; medidor de Fernando: amarillo,E02-L01,
+E02-124,d08-11,escena,#9AA7B0,3,"Gus sitting on the edge of the bottom bunk, 40 cm above the floor, carefully putting tiny orange goggles on Fernando, wilting, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-125,d08-11,primer_plano,#9AA7B0,2,"Gus smiling gently at Fernando, wilting, in his pot, with tiny orange goggles resting on his fronds",,,
+E02-126,d08-11,primer_plano,#9AA7B0,2,"Fernando, wilting, in his pot, with tiny orange goggles resting on his fronds, alone",,,
+E02-127,d08-11,primer_plano,#9AA7B0,3,"same shot as E02-126, but bathed in a flat orange light from the goggles",,,
+E02-128,d12-15,escena,#9AA7B0,3,"a faceless sailor silhouette in navy-blue coveralls, 1.7 m tall, walking through the sleeping area handing out familygrams to the bunks, while Gus watches from the bottom bunk, 40 cm above the floor, with dark bags under his eyes; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, wilting, in his pot on top of the 75 cm locker next to the bunks",Contador DAY 12,E02-L01,E02-O05|E02-O02
+E02-129,d12-15,escena,#9AA7B0,3,"the captain, a faceless silhouette, 1.7 m tall, standing in the narrow passageway with a sheet of paper; the 2 m doorway behind him",,E02-L03,E02-O05|E02-O07
+E02-130,d12-15,escena,#9AA7B0,2,"same shot as E02-129, but the captain gently puts a hand on the shoulder of a sailor silhouette in navy-blue coveralls, 1.7 m tall",,E02-L03,E02-O05|E02-O07
+E02-131,d12-15,escena,#9AA7B0,3,"same shot as E02-130, but the sailor lowers his head while the captain talks to him quietly",,E02-L03,E02-O05|E02-O07
+E02-132,d12-15,escena,#9AA7B0,2,"three faceless silhouettes in grey T-shirts in the other bunks reading their familygrams, while Gus sits on the edge of the bottom bunk, 40 cm above the floor, with his paws open and nothing in them, with dark bags under his eyes; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, wilting, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O05|E02-O02
+E02-133,d12-15,primer_plano,#9AA7B0,2,"Gus's empty paws, open",,,
+E02-134,d12-15,escena,#9AA7B0,2,"Gus on his knees on the floor, looking under the bottom bunk, 40 cm above the floor, for a message, with dark bags under his eyes; Fernando, wilting, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-135,d12-15,escena,#9AA7B0,2,"the sleeping area with the navy-blue curtains of the other bunks half closed and the soft glow of reading lights behind them, with the shapes of silhouettes reading inside; Gus standing next to the 40 cm bottom bunk, with dark bags under his eyes; Fernando, wilting, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O05
+E02-136,d12-15,escena,#9AA7B0,3,"same shot as E02-135, but Gus tiptoes past the bunks, looking at the reading lights",,E02-L01,E02-O05
+E02-137,d12-15,escena,#9AA7B0,3,closer view of the middle bunk: a sailor silhouette in a grey T-shirt behind the half-open curtain holding a familygram close to where its face would be,,E02-L01,E02-O05
+E02-138,d12-15,escena,#9AA7B0,3,"closer view of the bottom bunk, 40 cm above the floor: Gus holding a blank white sheet of paper with both paws, with dark bags under his eyes; Fernando, wilting, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,
+E02-139,d12-15,escena,#9AA7B0,2,"same shot as E02-138, but Gus moves his eyes along the blank page, nodding",,E02-L01,
+E02-140,d12-15,objeto,#9AA7B0,2,"closer view of the 75 cm locker next to the bunks: Fernando, wilting, in his pot on top of it, turned slightly towards Gus",,E02-L01,
+E02-141,d12-15,repetir:E02-008,#9AA7B0,2,,Misma imagen que la del gancho; contador DAY 14,,
+E02-142,d12-15,repetir:E02-009,#9AA7B0,3,,Misma imagen que la del gancho,,
+E02-143,d12-15,objeto,#9AA7B0,3,"closer view of the 75 cm locker next to the bunks: Fernando, almost dead, in his pot on top of it",Medidor de Fernando: rojo,E02-L01,
+E02-144,d12-15,objeto,#9AA7B0,3,"an empty fruit basket on the serving counter of the crew's mess, with only one banana peel inside",,E02-L02,
+E02-145,d12-15,objeto,#9AA7B0,3,a walk-in fridge with shelves full of fresh fruit and vegetables,,,
+E02-146,d12-15,objeto,#9AA7B0,3,"same shot as E02-145, but the shelves are empty except for one lonely carrot",,,
+E02-147,d12-15,objeto,#9AA7B0,3,a freezer full of frosty boxes next to tall shelves packed with cans and dried food,,,
+E02-148,d12-15,escena,#D6E8F2,2,"a chain of faceless sailor silhouettes in navy-blue coveralls, 1.7 m tall, passing food boxes from a concrete pier down into the open round hatch of the black submarine",,,E02-O01
+E02-149,d12-15,escena,#D5E8C8,3,"Gus at home, next to the 2 m door of the living room, throwing snack bags into his open backpack as fast as he can, a blur of paws",,salon,
+E02-150,d12-15,escena,#9AA7B0,3,"Gus at the 75 cm table of the crew's mess holding the last banana with both paws, with dark bags under his eyes",,E02-L02,
+E02-151,d12-15,escena,#9AA7B0,2,"closer view of the 75 cm table: Gus taking a tiny bite of the banana with his eyes closed, with dark bags under his eyes",,E02-L02,
+E02-152,d12-15,escena,#9AA7B0,3,"Gus sitting on the edge of the bottom bunk, 40 cm above the floor, with three snack bags next to him on the mattress, with dark bags under his eyes; Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks",Medidor de snacks: 3,E02-L01,
+E02-153,d12-15,escena,#9AA7B0,3,"closer view of the bottom bunk, 40 cm above the floor: three snack bags lined up on the blanket with little paper name tags taped to them, and Gus pointing at them one by one; Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks","Etiquetas rotuladas: «KEVIN», «LINDA», «STEVE»",E02-L01,
+E02-154,d12-15,escena,#9AA7B0,2,"Gus sitting alone on the edge of the bottom bunk, 40 cm above the floor, in the quiet sleeping area, with dark bags under his eyes; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O02
+E02-155,d12-15,escena,#9AA7B0,3,"closer view of the bottom bunk, 40 cm above the floor: Gus writing on a familygram with a short pencil, his tongue sticking out in concentration, with dark bags under his eyes; Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O05
+E02-156,d12-15,escena,#9AA7B0,2,"closer view of the bottom bunk, 40 cm above the floor: Gus sitting on the edge of it, holding the familygram up towards Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks, reading it to him in a whisper, with dark bags under his eyes",,E02-L01,E02-O05
+E02-157,d12-15,escena,#9AA7B0,2,"same shot as E02-156, but Gus gives Fernando a small, shaky thumbs up",,E02-L01,E02-O05
+E02-158,d12-15,escena,#9AA7B0,2,"same shot as E02-157, but Gus's eyes are full of tears",,E02-L01,E02-O05
+E02-159,d12-15,escena,#9AA7B0,3,"Gus lying on the bottom bunk, 40 cm above the floor, holding the familygram, reading it again to Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks",,E02-L01,E02-O05|E02-O02
+E02-160,d12-15,escena,#9AA7B0,3,"same shot as E02-159, but a pair of bare feet hangs from the middle bunk above, and Gus whispers with a paw next to his mouth",,E02-L01,E02-O05|E02-O02
+E02-161,d16-20,escena,#9AA7B0,2,"Gus sitting on the edge of the bottom bunk, 40 cm above the floor, stretching calmly with a small smile, without bags under his eyes; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks",Contador DAY 16,E02-L01,E02-O02
+E02-162,d16-20,escena,#9AA7B0,2,"same shot as E02-161, but Gus makes his bed neatly, humming",,E02-L01,E02-O02
+E02-163,d16-20,escena,#9AA7B0,2,"Gus standing at a grey control panel full of dials, wearing a small headset, very serious",,,
+E02-164,d16-20,escena,#9AA7B0,3,"the crew's mess in the dark, with faceless sailor silhouettes in navy-blue coveralls and Gus at the 75 cm tables watching the white projector screen glowing with a flat blue light",,E02-L02,
+E02-165,d16-20,escena,#9AA7B0,3,"Gus at the 75 cm table of the crew's mess playing cards with a faceless sailor silhouette in navy-blue coveralls, a long wooden cribbage board with pegs between them",,E02-L02,
+E02-166,d16-20,escena,#9AA7B0,2,"same shot as E02-165, but the silhouette moves the last peg to the end and Gus drops his cards",,E02-L02,
+E02-167,d16-20,escena,#9AA7B0,2,"Gus at the 75 cm table of the crew's mess staring at a checkers board, across from a faceless sailor silhouette in navy-blue coveralls whose pieces are the only ones left",,E02-L02,
+E02-168,d16-20,escena,#9AA7B0,3,"Gus at the 75 cm table of the crew's mess, with a strange board he drew himself full of spirals, while a faceless sailor silhouette in navy-blue coveralls celebrates with both arms up",,E02-L02,
+E02-170,d16-20,escena,#9AA7B0,3,"a faceless silhouette with glasses and a clipboard, 1.7 m tall, watching a group of 1960s sailor silhouettes in a cramped submarine, in greys",,,
+E02-171,d16-20,primer_plano,#9AA7B0,3,a cigarette in an ashtray with a big red cross over it,,,
+E02-172,d16-20,escena,#9AA7B0,3,"a 1960s sailor silhouette tossing and turning in a bunk, with jagged angry lines around it, in greys",,,
+E02-173,d16-20,escena,#9AA7B0,2,"a 1960s sailor silhouette at a control panel pressing the wrong buttons, with jagged angry lines around it, in greys",,,
+E02-174,d16-20,escena,#9AA7B0,2,"a group of 1960s sailor silhouettes in a cramped submarine, one with jagged angry lines around it and the others looking at it nervously, in greys",,,
+E02-175,d16-20,escena,#9AA7B0,2,"same shot as E02-174, but now all of them have jagged angry lines around them",,,
+E02-176,d16-20,escena,#9AA7B0,2,"Gus sitting on the edge of the bottom bunk, 40 cm above the floor, looking at the tally marks on the wall with his head tilted; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks",Contador DAY 18,E02-L01,E02-O02
+E02-177,d16-20,primer_plano,#9AA7B0,3,"Gus shrugging with a calm, relaxed smile",,,
+E02-178,d16-20,escena,#9AA7B0,3,"Gus lying on the bottom bunk, 40 cm above the floor, with his paws behind his head, looking peacefully at the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks",,E02-L01,E02-O02
+E02-179,d16-20,escena,#9AA7B0,2,"a faceless sailor silhouette in navy-blue coveralls, 1.7 m tall, walking through the sleeping area handing out familygrams, and stopping in front of Gus on the bottom bunk, 40 cm above the floor; the window poster taped flat on the back wall, just above the 75 cm locker next to the bunks; Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks",Contador DAY 19,E02-L01,E02-O05|E02-O02
+E02-180,d16-20,escena,#9AA7B0,3,"same shot as E02-179, but the silhouette holds a familygram out to Gus, who stares at it with huge eyes",,E02-L01,E02-O05|E02-O02
+E02-181,d16-20,primer_plano,#9AA7B0,2,"Gus holding the familygram with both paws, trembling with emotion",,,E02-O05
+E02-182,d16-20,escena,#9AA7B0,3,"closer view of the bottom bunk, 40 cm above the floor: Gus showing the familygram to Fernando, almost dead, in his pot on top of the 75 cm locker next to the bunks, with a huge happy smile and tears in his eyes",,E02-L01,E02-O05
+E02-183,d21,escena,#9AA7B0,2,"Gus with his backpack on, holding Fernando, almost dead, standing at the bottom of the yellow ladder under the closed 70 cm round hatch, looking up",Contador DAY 21,E02-L03,
+E02-184,d21,objeto,#D6E8F2,3,"the black submarine surfacing in a calm blue sea under a clear sky, white water pouring off its deck",,,E02-O01
+E02-185,d21,objeto,#D6E8F2,3,"the small boat coming alongside the black submarine on a calm blue sea, with a faceless silhouette, 1.7 m tall, at its wheel",,,E02-O01|E02-O04
+E02-186,d21,escena,#9AA7B0,2,"Gus with his backpack climbing up the yellow ladder towards the 70 cm round hatch in the ceiling, holding Fernando, almost dead, under one arm",,E02-L03,
+E02-187,d21,escena,#D6E8F2,2,"Gus with his backpack climbing out of the open 70 cm round hatch onto the flat black deck, holding Fernando, almost dead, his head just above the rim",,E02-L05,
+E02-188,d21,escena,#D6E8F2,2,"same shot as E02-187, but a big flat yellow sun shines on Gus's face and he squints",,E02-L05,
+E02-189,d21,escena,#D6E8F2,3,"Gus standing on the flat black deck next to the open 70 cm round hatch, with his backpack on, holding Fernando, almost dead, up towards the sun",,E02-L05,
+E02-190,d21,primer_plano,#D6E8F2,2,Gus squinting into the sunlight with one paw over his eyes,,,
+E02-191,d21,primer_plano,#D6E8F2,2,"same shot as E02-190, but Gus smiles widely",,,
+E02-192,d21,escena,#D6E8F2,2,"Gus standing on the flat black deck next to the 70 cm round hatch with his backpack on and his eyes closed, holding Fernando, almost dead, against his chest with both paws, the wind pushing against him and bending Fernando's fronds sideways",,E02-L05,
+E02-193,d21,primer_plano,#D6E8F2,3,"Gus's face in the wind, his cheeks flapping, delighted",,,
+E02-194,d21,escena,#D6E8F2,3,"the bunkmate climbing out of the 70 cm round hatch onto the flat black deck, next to Gus with his backpack, who holds Fernando, almost dead, under one arm",,E02-L05,E02-O03
+E02-195,d21,escena,#D6E8F2,2,"same shot as E02-194, but the bunkmate stands on the deck and waves at Gus",,E02-L05,E02-O03
+E02-196,d21,escena,#D6E8F2,2,"Gus and the bunkmate standing face to face on the flat black deck next to the 70 cm round hatch, Gus reaching to the bunkmate's waist and looking up at him, holding Fernando, almost dead, under one arm",,E02-L05,E02-O03
+E02-197,d21,escena,#D6E8F2,3,"same shot as E02-196, but Gus tilts his head, puzzled, studying the bunkmate's blank face",,E02-L05,E02-O03
+E02-198,d21,escena,#D6E8F2,2,"closer view of the deck next to the 70 cm round hatch: the bunkmate's feet in red and white striped socks, next to Gus's feet",,E02-L05,E02-O03
+E02-199,d21,escena,#D6E8F2,3,"Gus shaking hands with the bunkmate on the flat black deck next to the 70 cm round hatch, Gus holding Fernando, almost dead, under his other arm",,E02-L05,E02-O03
+E02-200,d21,objeto,#9AA7B0,3,"closer view of the back wall next to the bunks: the window poster still taped flat on the wall, and the top of the 75 cm locker below it is empty",,E02-L01,E02-O02
+E02-201,d21,escena,#9AA7B0,2,"the bunkmate lying in the bottom bunk, 40 cm above the floor, looking at the window poster on the back wall with a little heart floating above it; the top of the 75 cm locker is empty",,E02-L01,E02-O03|E02-O02
+E02-202,d21,objeto,#D6E8F2,3,"the black submarine on the calm blue sea, its hatch about to close, seen from the small boat",,,E02-O01
+E02-203,d21,objeto,#D6E8F2,2,"closer view of the deck: the round lid of the 70 cm hatch closing, with jagged clang lines around it",,E02-L05,
+E02-204,d21,objeto,#D6E8F2,2,"the black submarine sinking below the calm blue sea surface, only the top of its sail still showing, with the small boat floating nearby",,,E02-O01|E02-O04
+E02-205,d21,objeto,#D6E8F2,2,"the calm blue sea with only a few bubbles and a ring of ripples where the submarine was, and the small boat floating nearby",,,E02-O04
+E02-206,d21,escena,#D6E8F2,2,"Gus with his backpack sitting in the small boat, waving at the ripples where the submarine went down, holding Fernando, almost dead",,,E02-O04
+E02-207,d21,escena,#D6E8F2,3,"same shot as E02-206, but the sea is completely flat and empty, and Gus is still waving",,,E02-O04
+E02-208,d21,escena,#D6E8F2,2,"closer view of the boat: Fernando, almost dead, on Gus's lap, one of his fronds lifted by the wind like a little wave",,,E02-O04
+E02-209,d21,escena,#D6E8F2,3,"same shot as E02-208, but the frond flops back down",,,E02-O04
+E02-210,salto,escena,#D6E8F2,2,"Gus with his backpack in the small boat on the calm sea, wrapped in a blanket, holding Fernando, almost dead",,,E02-O04
+E02-211,salto,escena,#D6E8F2,3,"the black submarine arriving at a grey harbor on a cloudy day, with faceless silhouettes in colorful everyday clothes, 1.7 m tall, waving on the pier",,,E02-O01
+E02-212,salto,objeto,#9AA7B0,3,"almost empty pantry shelves in a grey steel storeroom, with one can left",,,
+E02-213,salto,escena,#9AA7B0,3,"a group of faceless sailor silhouettes in navy-blue coveralls, 1.7 m tall, at the 75 cm table of the crew's mess, sharing a small pile of sweets, one sweet each",,E02-L02,
+E02-214,salto,primer_plano,#D6E8F2,2,Gus staring at the viewer with his mouth open,,,
+E02-215,salto,primer_plano,#D6E8F2,2,"same shot as E02-214, but Gus's pupils have shrunk to tiny dots",,,
+E02-218,cierre,escena,#D6E8F2,3,"Gus sitting in the small boat with his backpack, holding Fernando, almost dead, looking at the horizon with a tired, happy smile",,,E02-O04
+E02-219,cierre,escena,#D5E8C8,2,"Gus with his backpack walking in through the 2 m door of his living room, holding Fernando, almost dead",,salon,
+E02-220,cierre,escena,#D5E8C8,2,"Gus sitting on the floor in front of the window of his living room, next to the orange couch, whose seat is 45 cm high, in a big flat yellow triangle of sunlight, eyes closed",,salon,
+E02-221,cierre,escena,#D5E8C8,2,"same shot as E02-220, but the triangle of sunlight is longer and more golden, and Gus has not moved at all",,salon,
+E02-222,cierre,escena,#D5E8C8,2,"same shot as E02-221, but Fernando, wilting with one new green frond, sits in his pot in the sunlight next to Gus",Medidor de Fernando: verde,salon,
+E02-223,cierre,escena,#D5E8C8,2,"Gus sitting on the orange couch, whose seat is 45 cm high, eating a big bowl of green salad with a fork",,salon,
+E02-224,cierre,escena,#D5E8C8,3,"same shot as E02-223, but Gus holds up the familygram next to the salad, proud",,salon,E02-O05
+E02-225,cierre,objeto,#D5E8C8,2,"Fernando, healthier, with a few new green fronds, in his pot on the floor of the living room, turned away from the salad",,salon,
+E02-226,cierre,escena,#D5E8C8,3,"Gus pulling open a pair of simple curtains at the window of his living room, next to the orange couch, whose seat is 45 cm high",,salon,
+E02-227,cierre,escena,#1F2838,2,"same shot as E02-226, but it is night and the moon shines through the window",,salon,
+E02-228,cierre,escena,#D5E8C8,3,"Gus on the orange couch, whose seat is 45 cm high, turning his head towards the 2 m door with a startled face, with Fernando, healthier, with a few new green fronds, on the floor next to him",,salon,
+E02-229,cierre,escena,#D5E8C8,2,"the delivery person standing at the open 2 m door of the living room holding a clipboard, and Gus standing in front of it, reaching to its waist",,salon,E02-O06
+E02-230,cierre,escena,#D5E8C8,2,closer view of the 2 m door: the delivery person holding the clipboard and a pen down towards Gus,,salon,E02-O06
+E02-231,cierre,escena,#D5E8C8,3,"Gus at the 2 m door signing the clipboard with a big happy scribble, his eyes closed, while the delivery person holds it",,salon,E02-O06
+E02-232,cierre,escena,#D5E8C8,2,"the delivery person walking away from the open 2 m door, and Gus waving goodbye with a smile",,salon,E02-O06
+E02-233,cierre,primer_plano,#5B5048,3,"Gus holding his copy of the paper with both paws, his pupils shrinking, a drop of sweat on his forehead",,,
+E02-234,cierre,primer_plano,#5B5048,2,"a sheet of paper on a clipboard seen from the front, with an empty title area at the top, a few grey lines and a signature scribble at the bottom",Rótulo: 21 DAYS IN TOTAL DARKNESS — CONSENT FORM,,

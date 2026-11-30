@@ -1,0 +1,342 @@
+plano,id,tipo,imagen,audio,seg
+1,E02-001,Ilustración,"Océano inmenso y oscuro; el submarino, diminuto, muy abajo.","NARRATOR: Right now, somewhere in the ocean,",3
+2,E02-002,Ilustración,"El submarino abierto como una casa de muñecas: dentro, muchas siluetas diminutas.",NARRATOR: more than a hundred people,2
+3,E02-003,Ilustración,"Mismo plano, cerrado: el submarino se desliza en silencio.",NARRATOR: are hiding inside a submarine.,2
+4,E02-004,Ilustración,"Una silueta en el pasillo de acero lleno de tuberías, sin ventanas, con luz de techo.",NARRATOR: No windows. No sunlight.,2
+5,E02-005,Ilustración,"Un reloj sin números en la pared de acero, con las agujas girando borrosas.",NARRATOR: No way to tell day from night.,3
+6,E02-006,Ilustración,Una silueta en su litera lee un mensaje en papel.,NARRATOR: Their families can send them messages.,3
+7,,Motion,Un sobre baja del cielo al submarino; una flecha de respuesta intenta subir y se tacha en rojo.,NARRATOR: They can't answer.,2
+8,E02-007,Ilustración,"El submarino, casi invisible en lo oscuro; unos peces pasan sin verlo.",NARRATOR: And their whole job is,2
+9,,Motion,Mapa del océano: un punto rojo parpadea y se convierte en un signo de interrogación.,NARRATOR: to make sure nobody knows where they are.,4
+10,E02-008,Ilustración,"Corte seco: Gus tumbado en su litera abrazado a Fernando casi muerto, con ojeras; el póster encima. [Contador DAY 14; solo zumbido del submarino]",GUS: Fernando…,2
+11,E02-009,Ilustración,"Primer plano de la cara de Gus, agotado y con ojeras.",GUS: …how did we get here?,3
+12,E02-010,Ilustración,"Fondo verde. Gus de frente, cara inexpresiva. Rótulo: «GUS». [Rótulo GUS]",NARRATOR: This is Gus.,2
+13,E02-011,Ilustración,Gus junto a una cobaya diminuta que le llega al tobillo; se miran raro. [Flecha rotulada COUSINS],NARRATOR: Capybaras are the giant cousins of guinea pigs.,3
+14,E02-012,Ilustración,Gus quieto sobre una báscula; una silueta con bata toma notas a su lado.,NARRATOR: So we use him as one.,3
+15,E02-013,Ilustración,"Gus en el sofá de su salón mira el móvil, que se enciende con un mensaje.","NARRATOR: Every episode, we ask Gus",2
+16,,Motion,"Iconos de sitios terribles que van apareciendo: hielo, un submarino, una cueva, Marte. Rótulo: «21 DAYS».",NARRATOR: to spend 21 days somewhere terrible.,3
+17,E02-014,Ilustración,Mismo plano: Gus suda mirando el móvil.,NARRATOR: And every single time…,2
+18,E02-015,Ilustración,"Mismo plano: Gus asiente, derrotado.",NARRATOR: he can't say no.,2
+19,E02-016,Ilustración,Primer plano del móvil de Gus con un globo de mensaje vacío. [En el globo: «21 days aboard a nuclear submarine?»],"NARRATOR: Last time, a message asked him:",3
+20,,Motion,"El mensaje se escribe solo dentro del globo, letra a letra: «21 days aboard a nuclear submarine?».","NARRATOR: ""21 days aboard a nuclear submarine?""",3
+21,E02-017,Ilustración,"Gus escribe en el móvil con una uña, dudando.","NARRATOR: Gus replied: ""…Sure?""",2
+22,E02-018,Ilustración,"Primer plano: la respuesta de Gus en el móvil. [En el globo: «…Sure?», con un «?» enorme marcado en rojo]",NARRATOR: With a question mark.,2
+23,E02-019,Ilustración,Dos siluetas en una oficina chocan las manos delante de un portátil.,NARRATOR: Nobody read the question mark.,2
+24,E02-020,Ilustración,"Gus de pie en el sofá, móvil en alto, gritando indignado.",GUS: That was a question!,3
+25,,Motion,Sintonía con el título rotulado: «21 DAYS IN · A NUCLEAR SUBMARINE».,"Sin narración, solo música.",3
+26,,Vídeo real,"Vídeo real (DVIDS, dominio público): el USS Pennsylvania (SSBN 735) navega en la superficie cerca de Hawái, 2021. B-roll de Matthew Hilborn, https://www.dvidshub.net/video/780040 , tramo 0:40–0:58: el submarino entero de lado. Sin sonido.","NARRATOR: This is a ballistic missile submarine,",3
+27,,Motion,Silueta lateral de un submarino clase Ohio. Rótulo: «OHIO CLASS · US NAVY».,NARRATOR: like the US Navy's Ohio class.,3
+28,,Motion,"El submarino tumbado sobre un campo y medio de fútbol americano, con la cota «170 m».",NARRATOR: It's 170 meters long. About one and a half football fields.,5
+29,,Motion,Cuadrícula de iconos de personas: 15 con gorra de oficial y 144 marineros. Rótulos «15» y «144».,"NARRATOR: Inside, there are about 160 people: 15 officers and 144 sailors.",5
+30,,Motion,"Dos grupos de iconos, uno azul y otro dorado, con los rótulos «BLUE» y «GOLD».","NARRATOR: Each boat has two complete crews, called Blue and Gold,",5
+31,E02-021,Ilustración,"En el muelle, una fila de siluetas baja del submarino y otra sube; dos chocan las manos.",NARRATOR: and they take turns at sea.,3
+32,,Motion,Calendario que pasa hojas hasta «77 DAYS».,"NARRATOR: On average, a patrol lasts 77 days.",3
+33,E02-022,Ilustración,"El submarino bajo el agua, en el azul oscuro.","NARRATOR: And the whole time,",2
+34,E02-023,Ilustración,Mismo plano: el submarino casi no se ve.,NARRATOR: the submarine stays hidden underwater.,2
+35,E02-024,Ilustración,"Superficie del mar con dos barcos de pesca; muy abajo, el submarino que nadie ve.",NARRATOR: That's the whole point.,2
+36,,Vídeo real,"Vídeo real (DVIDS, dominio público): el mismo USS Pennsylvania se sumerge y la vela desaparece bajo el agua, 2021. https://www.dvidshub.net/video/780040 , tramo 2:02–2:18 (el final, de 2:20 a 2:34, va en el plano 321). Sin sonido.",NARRATOR: A submarine nobody can find.,3
+37,,Motion,"Corte del submarino con el reactor iluminado en el centro, con un icono de átomo.",NARRATOR: Its nuclear reactor means,2
+38,E02-025,Ilustración,"Un surtidor de gasolina flotando solo en el mar, lleno de telarañas.",NARRATOR: it doesn't need to stop for fuel.,3
+39,,Motion,Signo de interrogación grande sobre el submarino.,NARRATOR: So what limits a patrol?,3
+40,E02-026,Ilustración,Una montaña de cajas de comida junto a una fila de marineros apretados en el pasillo.,NARRATOR: Food. And people.,2
+41,E02-027,Ilustración,"Gus con su mochila en el muelle, junto al submarino y a un marinero.","NARRATOR: Gus came aboard with his backpack,",3
+42,E02-028,Ilustración,Gus cargado con bolsas de snacks y con Fernando sano en brazos.,"NARRATOR: a lot of snacks, and Fernando.",3
+43,E02-029,Ilustración,"Fernando sano, solo. Rótulo: «FERNANDO». [Rótulo FERNANDO]",NARRATOR: Fernando is his fern. In a pot.,3
+44,E02-030,Ilustración,Gus sonriendo con Fernando asomando por la mochila.,NARRATOR: He goes everywhere with Gus.,2
+45,E02-031,Ilustración,"Gus baja por la escalera desde la escotilla, con Fernando bajo el brazo.","NARRATOR: To get inside, Gus climbed down a ladder",3
+46,E02-032,Ilustración,Plano más cerrado: la mochila de Gus se atasca un momento en la escotilla.,"NARRATOR: through a round hatch,",2
+47,E02-033,Ilustración,"Gus al pie de la escalera mira el pasillo estrecho, preocupado.",NARRATOR: into a hallway so narrow,2
+48,E02-034,Ilustración,"Gus avanza de lado por el pasillo, con Fernando en alto.",NARRATOR: that he had to go sideways.,3
+49,E02-035,Ilustración,"Gus en el suelo, junto a la litera, cuenta la pila de snacks. [Medidor de snacks: 40]",NARRATOR: He counted his snacks: forty bags.,3
+50,E02-036,Ilustración,"Mismo plano: Gus vuelve a contar con las uñas, entornando los ojos.","NARRATOR: He counted them again,",2
+51,E02-037,Ilustración,"Mismo plano: Gus asiente, satisfecho, de brazos cruzados.",NARRATOR: just to be sure.,2
+52,E02-038,Ilustración,"En el pasillo, Gus le da la mano al capitán (silueta con gorra blanca).",NARRATOR: He got one promise:,2
+53,,Motion,"Calendario en «DAY 21»; al lado, el submarino en la superficie y una barca pequeña que se acerca.","NARRATOR: on day 21, the submarine would meet a small boat,",5
+54,E02-039,Ilustración,"Gus sonríe aliviado, con los pulgares arriba.",NARRATOR: and Gus could go home.,2
+55,E02-040,Ilustración,"El submarino bajo el agua, serio y en silencio.","NARRATOR: In real life, a missile submarine on patrol",3
+56,,Motion,Esquema: el submarino sube con una flecha punteada y un icono de capibara; se tacha en rojo.,NARRATOR: wouldn't come up just to drop off a capybara.,4
+57,E02-041,Ilustración,Gus se encoge de hombros y mira a cámara.,NARRATOR: Let's just say Gus is a cartoon.,3
+58,E02-042,Ilustración,Gus saca un rollo de papel de la mochila junto a la litera.,NARRATOR: He also brought one more thing:,3
+59,E02-043,Ilustración,"Gus enseña el póster de la ventana con sol, radiante.",NARRATOR: a poster of a window. With sunshine.,3
+60,E02-044,Ilustración,"Mismo plano: Gus asiente, orgulloso.",GUS: Every room needs a window.,3
+61,E02-045,Ilustración,"Gus, de rodillas en la litera, pega el póster en la pared encima de la almohada.",NARRATOR: He taped it above his bunk.,3
+62,E02-046,Ilustración,Plano más cerrado: el póster pegado encima de la litera y Fernando en su estante.,NARRATOR: Remember that poster.,2
+63,,Motion,Aparecen los medidores: snacks (40 bolsas) y Fernando (verde).,"NARRATOR: We'll track three things: Gus's snacks, Fernando's health,",4
+64,,Motion,Aparece el marcador «GUS THINKS / REALITY».,NARRATOR: and whether Gus still knows what day it is.,4
+65,E02-047,Ilustración,"Gus sentado en el borde de la litera, puños apretados, intentando parecer valiente. [Contador DAY 1]",GUS: Okay. Day one.,2
+66,E02-048,Ilustración,"Mismo plano: Gus mira las tuberías del techo, ya no tan seguro.",GUS: I can do this… underwater.,3
+67,E02-049,Ilustración,Gus da unas palmaditas al colchón de su litera. [Contador DAY 1],"NARRATOR: On day one, Gus found his bed.",3
+68,E02-050,Ilustración,"Mismo plano: Gus retira la pata, sorprendido; el colchón echa vapor.",NARRATOR: It was warm.,2
+69,,Motion,Iconos: una fila de camas y una fila más larga de marineros; sobran marineros.,"NARRATOR: On some submarines, there are fewer beds than sailors.",4
+70,,Vídeo real,"Vídeo real (DVIDS, dominio público): el USS Missouri (SSN 780) en el mar, a vista de dron, 2018. Vídeo de Shaun Griffin, https://www.dvidshub.net/video/603906 , tramo 0:30–0:56. Sin sonido.","NARRATOR: In 2016, the USS Missouri",2
+71,,Artículo,"Artículo de CNN (Jim Sciutto, 6/5/2016). Se subraya «about 94 for the 135 crew».",NARRATOR: had about 94 beds for 135 people.,3
+72,,Vídeo real,"Vídeo real (DVIDS, dominio público): literas reales de tres alturas en el submarino de misiles USS Maine (SSBN 741), 2021. Visita virtual de Matthew Hilborn, https://www.dvidshub.net/video/780005 , tramo 10:28–10:38, antes del rótulo de 10:40. Sin sonido.",NARRATOR: So sailors take turns.,2
+73,E02-051,Ilustración,El compañero de cama sale de la litera estirándose; Gus espera al lado con su almohada.,"NARRATOR: When one gets up for his shift,",3
+74,E02-052,Ilustración,Gus se mete en la litera mientras el compañero se va.,NARRATOR: another one climbs in.,2
+75,,Motion,"Rótulo: «HOT RACKING», con una llamita dibujada sobre la cama.",NARRATOR: It's called hot racking.,2
+76,E02-053,Ilustración,"Plano más cerrado: Gus tumbado rígido en la litera, con los ojos como platos.",GUS: Someone was in my bed…,3
+77,E02-054,Ilustración,"Primer plano de la cara de Gus, perturbado.",GUS: …one minute ago.,2
+78,E02-055,Ilustración,"Plano más cerrado: Gus en la litera, con la nariz casi tocando la de arriba.",NARRATOR: The bunk was a narrow shelf,3
+79,E02-056,Ilustración,Mismo plano: Gus corre la cortina y solo asoma el hocico.,NARRATOR: with a curtain.,2
+80,E02-057,Ilustración,Mismo plano: Gus mira a Fernando en su estante.,"NARRATOR: Gus shared it with Fernando,",2
+81,E02-058,Ilustración,"Plano más cerrado: Gus apretujado entre la mochila y la pared, con los codos fuera.","NARRATOR: a backpack, and a lot of elbows.",3
+82,E02-059,Ilustración,"Gus recorre el pasillo palpando la pared, buscando una ventana.",NARRATOR: And there are no windows anywhere.,3
+83,E02-060,Ilustración,La misma luz de techo en el pasillo vacío.,NARRATOR: Day and night look exactly the same.,3
+84,,Motion,Rótulo «USS MISSOURI»; barra de 181 días que se llena de azul hasta 163.,"NARRATOR: On one deployment, the USS Missouri spent 163 of its 181 days underwater.",6
+85,E02-061,Ilustración,"Las cortinas de las literas de arriba cerradas, con unos pies asomando; la de Gus, abierta.","NARRATOR: Because someone is always asleep,",2
+86,,Motion,Una hoja de normas en blanco que se tacha y desaparece.,NARRATOR: crews have rules nobody writes down.,3
+87,E02-062,Ilustración,"Una silueta cierra una puerta despacito, con un dedo.",NARRATOR: Don't slam doors.,2
+88,E02-063,Ilustración,Una silueta camina de puntillas por el pasillo con el dedo en los labios.,NARRATOR: Don't make loud noises.,2
+89,E02-064,Ilustración,Dos siluetas en la mesa del comedor: una va a hablar y la otra le tapa la boca.,NARRATOR: And don't talk politics.,2
+90,E02-065,Ilustración,"Gus en la litera, abrazado a una bolsa de patatas. [Medidor de snacks: 40]",NARRATOR: Gus had brought snacks.,2
+91,E02-066,Ilustración,"Plano más cerrado: la bolsa cruje, con rayas de ruido saliendo de ella.",NARRATOR: In very crinkly bags.,2
+92,E02-067,Ilustración,"Las siluetas sacan la cabeza de las literas y miran mal a Gus, que se congela.",NARRATOR: They were the loudest thing on board.,3
+93,E02-068,Ilustración,"Gus sujeta la bolsa como si fuera una bomba, muy concentrado. [Contador DAY 2]","NARRATOR: So on day two, Gus set a goal:",3
+94,E02-069,Ilustración,"Mismo plano: Gus saca una patata con dos uñas, sin respirar. [Rótulo: MISSION]",NARRATOR: eat one bag of chips,2
+95,E02-070,Ilustración,"Mismo plano: Gus mira de reojo, nervioso, la litera de arriba.",NARRATOR: without waking anybody up.,2
+96,E02-071,Ilustración,Mismo plano: Gus con ojeras y un montoncito de migas. [Rótulo: 4 HOURS],NARRATOR: It took him four hours.,2
+97,E02-072,Ilustración,"Plano más cerrado: Gus se lleva una sola patata a la boca, con mucho cuidado.",NARRATOR: One chip at a time.,2
+98,E02-073,Ilustración,"Gus en el comedor, con la nariz justo por encima de la mesa, ante una bandeja llena.","NARRATOR: The food, at least, was great.",3
+99,,Vídeo real,"Vídeo real (DVIDS, dominio público): la cola de la comida del USS Maine (SSBN 741), con las bandejas y los postres, 2021. Visita virtual de Matthew Hilborn, https://www.dvidshub.net/video/780005 , tramo 6:03–6:13. Sin sonido.",NARRATOR: Submarines are famous for it.,2
+100,E02-075,Ilustración,Gus en la mesa con un trozo de tarta en una pata y un flan en la otra.,"NARRATOR: Every meal ends with dessert, sometimes two.",3
+101,E02-076,Ilustración,Mismo plano: una silueta le pone delante un cuenco de helado.,NARRATOR: Including ice cream.,2
+102,E02-077,Ilustración,"Gus con una cucharada de helado, maravillado.",GUS: Ice cream. Underwater.,2
+103,,Motion,"Marcador: GUS THINKS «DAY 3» / REALITY «DAY 3» ✔. Medidores: snacks casi llenos, Fernando verde.","NARRATOR: Day three. Gus thinks it's day three. He's right. So far, so good.",6
+104,E02-078,Ilustración,"Gus en el borde de la litera olfatea el aire, pensativo. [Contador DAY 4]","NARRATOR: On day four, Gus asked the obvious question.",3
+105,E02-079,Ilustración,"Gus mira una rejilla de ventilación del techo, extrañado.",GUS: Where does the air come from?,3
+106,,Motion,Esquema: el agua del mar entra en el submarino y pasa por un filtro que saca la sal.,"NARRATOR: From the ocean. The submarine takes in seawater, cleans out the salt,",5
+107,,Motion,Una gota de agua con un rayo que se parte en dos burbujas: «H₂» y «O₂».,NARRATOR: and uses electricity to split the water into hydrogen and oxygen.,5
+108,,Motion,Las burbujas de oxígeno salen por una rejilla al pasillo.,NARRATOR: The oxygen goes into the air.,3
+109,E02-080,Ilustración,"Gus respira hondo, feliz, con los ojos cerrados.",NARRATOR: The air Gus was breathing,2
+110,E02-081,Ilustración,"Mismo plano: Gus abre los ojos de golpe, con los mofletes hinchados.",NARRATOR: had been seawater that morning.,2
+111,,Motion,Del hocico de Gus salen burbujas grises de «CO₂».,NARRATOR: But every breath also adds carbon dioxide.,3
+112,,Motion,Las burbujas de CO₂ entran en la máquina y salen limpias; un reloj da vueltas y vueltas.,"NARRATOR: Machines called scrubbers pull it back out of the air, all day, every day.",6
+113,E02-082,Ilustración,Gus pega la oreja a la máquina para comprobar que sigue funcionando.,"NARRATOR: If they stopped,",2
+114,E02-083,Ilustración,Mismo plano: Gus abraza la máquina con los ojos muy abiertos.,NARRATOR: the air would slowly turn dangerous.,3
+115,,Motion,Un medidor de CO₂ con una zona roja a partir del «8 %».,"NARRATOR: Above about eight percent, carbon dioxide can kill you.",4
+116,E02-084,Ilustración,"Gus aguanta la respiración, con los mofletes hinchados.",GUS: Breathe less. Got it.,3
+117,E02-085,Ilustración,"Gus en el aseo con una toalla y un champú, mirando la ducha estrecha.",NARRATOR: Showers are short.,2
+118,,Motion,Rótulo «USS MISSOURI».,"NARRATOR: On the USS Missouri,",2
+119,,Artículo,Artículo de CNN (2016). Se subraya «three to five minutes».,NARRATOR: sailors kept them to about three to five minutes.,4
+120,E02-086,Ilustración,"Gus en la ducha, con el gorro puesto y un cronómetro en la mano. [Contador DAY 5]","NARRATOR: On day five, Gus set a goal:",3
+121,E02-087,Ilustración,"Mismo plano: Gus pulsa el cronómetro, decidido, y empieza a caer agua. [Rótulo: UNDER 3 MIN]",NARRATOR: a shower in under three minutes.,3
+122,E02-088,Ilustración,"Gus en la ducha, cubierto de una montaña de espuma.",NARRATOR: He got the shampoo on.,2
+123,E02-089,Ilustración,"Mismo plano: el agua se ha cortado; Gus, quieto y lleno de espuma.",NARRATOR: That was as far as he got.,3
+124,E02-090,Ilustración,"Fernando sano en el borde del lavabo, con un poco de espuma en las hojas.",NARRATOR: Fernando got a little shampoo too.,3
+125,,Motion,Rótulo «USS MISSOURI».,"NARRATOR: On the USS Missouri,",2
+126,E02-091,Ilustración,La lavadora y la secadora con una cola de siluetas esperando con bolsas de ropa.,NARRATOR: there was one washer and dryer.,3
+127,E02-092,Ilustración,"Mismo plano: Gus, el último de la cola, con una bolsa diminuta.",NARRATOR: For the whole crew.,2
+128,E02-093,Ilustración,Gus levanta una chaqueta limpia como si fuera un trofeo.,NARRATOR: Clean clothes were a luxury.,2
+129,E02-094,Ilustración,"Fernando sano, solo, tan tranquilo.",NARRATOR: Fernando didn't wear clothes.,2
+130,E02-095,Ilustración,"Gus mira de reojo, celoso.",NARRATOR: Gus was jealous.,2
+131,E02-096,Ilustración,El váter de acero con su fila de válvulas y palancas rojas.,NARRATOR: And then there's the toilet.,2
+132,E02-097,Ilustración,"Gus mira las palancas del váter, rascándose la cabeza.",NARRATOR: Submarine toilets are complicated.,2
+133,,Motion,"Mapa del mar del Norte: un punto frente a la costa de Escocia, cerca de Peterhead. Rótulo «U-1206 · APRIL 1945».","NARRATOR: In April 1945, the German submarine U-1206",3
+134,,Motion,Esquema de un váter de alta presión con flechas de agua y la cota de profundidad.,NARRATOR: had a new kind of toilet that worked deep underwater.,5
+135,E02-098,Ilustración,Un váter antiguo junto a un esquema de pasos lleno de flechas.,NARRATOR: Flushing it was very complicated.,2
+136,,Motion,Un informe antiguo con un sello que dice «1945».,"NARRATOR: According to the official story,",3
+137,E02-099,Ilustración,El váter antiguo echando agua por todas partes.,"NARRATOR: something went wrong with the toilet,",3
+138,E02-100,Ilustración,El agua de mar inunda un compartimento antiguo.,NARRATOR: and seawater flooded in.,2
+139,,Motion,Esquema: el agua llega a las baterías y sale una nube verde con calavera.,"NARRATOR: It reached the batteries, which gave off a toxic gas.",5
+140,E02-101,Ilustración,Un submarino antiguo gris sale a la superficie en un mar agitado.,NARRATOR: The submarine had to come up.,3
+141,,Motion,Mapa: iconos de patrullas británicas sobre el punto; el submarino se hunde.,"NARRATOR: British patrols attacked it, and the captain had to sink his own submarine.",6
+142,E02-102,Ilustración,Un buzo con linterna junto al pecio del submarino en el fondo del mar.,NARRATOR: A later survey of the wreck,3
+143,,Artículo,"Página del U-1206 (Wikipedia, que cita a Historic Environment Scotland). Se subraya que la vía de agua pudo deberse a otra causa.",NARRATOR: suggests the leak may have had another cause.,4
+144,E02-103,Ilustración,"El váter antiguo en un pedestal de museo, con un foco.",NARRATOR: But the toilet story stuck.,2
+145,E02-104,Ilustración,"Gus se aleja del váter despacio, con las patas en alto.",GUS: I'll just…,2
+146,E02-105,Ilustración,"Gus cruza las piernas, con una sonrisa forzada.",GUS: …hold it.,2
+147,,Motion,Marcador: GUS THINKS «DAY 6» / REALITY «DAY 6» ✔. Snacks a la mitad.,NARRATOR: Day six. Gus thinks it's day six. Correct again. Gus is feeling confident.,6
+148,E02-106,Ilustración,"Gus junto a la litera, mirando alrededor, confundido. [Contador DAY 8]","NARRATOR: By day eight, Gus had a new problem.",3
+149,E02-107,Ilustración,"Mismo plano: Gus mira el póster, el único sol de la habitación.",NARRATOR: No sunrise. No sunset.,2
+150,E02-108,Ilustración,La misma luz de techo en el pasillo vacío.,"NARRATOR: Just the same lights, all the time.",3
+151,,Motion,Un reloj de 24 horas que se tacha.,"NARRATOR: For decades, US submarines didn't even use 24-hour days.",4
+152,,Motion,Un reloj de 18 horas.,"NARRATOR: Until 2015, crews lived on an 18-hour cycle:",4
+153,,Motion,"El reloj de 18 horas se parte en dos colores, «6 h WATCH» y «12 h OFF», y vuelve a empezar.","NARRATOR: six hours on watch, twelve hours off. Then again.",4
+154,,Motion,Calendario de dos días: una cama a las 00:00 y otra a las 06:00.,NARRATOR: Your bedtime could be midnight one day and six in the morning the next.,6
+155,E02-109,Ilustración,"Un comandante (silueta con gorra blanca) se frota los ojos, agotado.",NARRATOR: One submarine commander said,2
+156,,Motion,Mapamundi con seis husos horarios; un icono de cama salta hacia el este. Rótulo de la cita.,NARRATOR: it was like shifting your sleep six time zones with every watch.,5
+157,,Artículo,"Artículo de The Day (Julia Bergman, 25/10/2015). Se subraya el laboratorio de Groton.","NARRATOR: Navy researchers in Groton, Connecticut, compared the two schedules.",4
+158,,Motion,El reloj de 18 horas se convierte en uno de 24.,"NARRATOR: And in 2015, the whole submarine force started switching to 24-hour days,",5
+159,,Motion,"Un corazón con un reloj dentro, que late al ritmo del de 24 horas.",NARRATOR: to match the body's natural clock.,3
+160,E02-110,Ilustración,"Gus dormido, hecho un ovillo en la litera.",NARRATOR: Gus didn't have a schedule.,2
+161,E02-111,Ilustración,Mismo plano: Gus ronca bocarriba.,NARRATOR: He had naps.,2
+162,E02-112,Ilustración,"Plano más cerrado: Gus marca palitos en la pared de la litera, medio dormido.",NARRATOR: And he counted days by naps.,3
+163,E02-113,Ilustración,Mismo plano: muchos más palitos; Gus bosteza.,NARRATOR: His naps got longer.,2
+164,E02-114,Ilustración,"Mismo plano: la pared llena de palitos; Gus los mira, perdido.",NARRATOR: Then shorter. Then longer again.,2
+165,E02-115,Ilustración,"En el comedor, Gus saluda alegre al cocinero.",NARRATOR: He said good morning,2
+166,E02-116,Ilustración,Mismo plano: el cocinero le sirve la cena.,"NARRATOR: to the cook at dinner,",2
+167,E02-117,Ilustración,Mismo plano: Gus bosteza y se despide mientras el cocinero sirve huevos fritos.,NARRATOR: and good night at breakfast.,2
+168,E02-118,Ilustración,"Gus cuenta con las uñas, perdido.",GUS: Day…,2
+169,E02-119,Ilustración,"Mismo plano: Gus enseña las patas, esperanzado.",GUS: …twelve?,2
+170,,Motion,Marcador: GUS THINKS «DAY 12» / REALITY «DAY 9» ✘ (primer fallo).,NARRATOR: It was day nine.,2
+171,E02-120,Ilustración,"Plano más cerrado: Fernando en su estante, bajo la lucecita de la litera.",NARRATOR: And Fernando? Ferns need light.,2
+172,E02-121,Ilustración,Plano más cerrado: Fernando bajo la luz blanca de la litera.,NARRATOR: Fernando was getting the same light,3
+173,E02-122,Ilustración,La misma luz de techo del pasillo vacío.,NARRATOR: as a hallway.,2
+174,E02-123,Ilustración,Plano más cerrado: Fernando mustio pierde su primera hoja. [Contador DAY 10; medidor de Fernando: amarillo],"NARRATOR: On day ten, Fernando lost his first frond.",3
+175,,Motion,Una bombilla con el escudo de la Marina.,NARRATOR: The Navy is working on the light problem too.,4
+176,,Motion,"Unas gafas que brillan, con el rótulo «2020».","NARRATOR: At the end of 2020, it tested light glasses",4
+177,,Foto real,"Foto: el USS Vermont (SSN 792) en el río Thames, en Groton, el 15/10/2020 (Marina de EE. UU.).",NARRATOR: on the submarine USS Vermont.,2
+178,,Artículo,Artículo de USNI News (15/6/2021). Se subraya «42 officer and enlisted submariners who volunteered».,NARRATOR: Forty-two sailors volunteered.,2
+179,,Motion,"Unas gafas que dan luz azul, con un sol.","NARRATOR: Blue light in the morning, to wake up.",4
+180,,Motion,"Unas gafas naranjas, con una luna.","NARRATOR: Orange goggles at night, to fall asleep.",3
+181,,Motion,Gráfico de barras: «SLEEP» sube. Rótulo «EARLY RESULTS».,"NARRATOR: The early results: more sleep, and sailors who felt less sleepy.",5
+182,E02-124,Ilustración,Gus le pone unas gafitas naranjas a Fernando mustio.,NARRATOR: Gus made a tiny pair for Fernando.,3
+183,E02-125,Ilustración,Gus sonríe con ternura a Fernando con gafas naranjas.,"GUS: Good morning, Fernando.",2
+184,E02-126,Ilustración,"Fernando mustio con gafas naranjas, solo.",NARRATOR: Fernando didn't say anything.,2
+185,E02-127,Ilustración,"Mismo plano, todo teñido de naranja.",NARRATOR: But he looked very serious. And very orange.,3
+186,,Motion,Marcador: GUS THINKS «DAY 19» / REALITY «DAY 12» ✘.,NARRATOR: Day twelve. Gus thinks it's day nineteen.,3
+187,E02-128,Ilustración,"Una silueta reparte mensajes por las literas; Gus mira desde la suya, con ojeras. [Contador DAY 12]",NARRATOR: Day twelve was also mail day.,3
+188,,Artículo,Artículo de Forces News sobre los «familygrams». Se subraya «one message a week of up to 120 words».,NARRATOR: Submarines on patrol can receive short messages from home.,4
+189,,Motion,Un mensaje en papel con un contador de palabras que se para en «120». Rótulo «FAMILYGRAM · 1 A WEEK».,"NARRATOR: On Britain's missile submarines, they're called familygrams: up to 120 words, once a week.",6
+190,,Motion,Una flecha de respuesta que sale del submarino y se tacha en rojo.,NARRATOR: The sailors can't reply. Not one word.,3
+191,,Motion,El submarino emite una onda y en el mapa aparece un punto rojo: «FOUND».,NARRATOR: Sending a signal could give away where the submarine is.,5
+192,,Motion,Un mensaje pasa por un filtro: las frases tristes se tachan con rotulador negro.,"NARRATOR: And the messages are checked first, so very little bad news gets through.",6
+193,E02-129,Ilustración,"El capitán (silueta con gorra blanca) en el pasillo, con un papel.","NARRATOR: Near the end of the patrol,",3
+194,E02-130,Ilustración,Mismo plano: el capitán pone la mano en el hombro de un marinero.,NARRATOR: the captain takes sailors aside,2
+195,E02-131,Ilustración,Mismo plano: el marinero baja la cabeza mientras el capitán le habla.,NARRATOR: and tells them any bad news in person.,3
+196,E02-132,Ilustración,"Todos leen su mensaje en sus literas; Gus, en la suya, con las manos vacías.",NARRATOR: Everyone got a familygram.,2
+197,E02-133,Ilustración,Primer plano: las patas vacías de Gus.,NARRATOR: Gus didn't.,2
+198,E02-134,Ilustración,"Gus, de rodillas, busca un mensaje debajo de la litera.",NARRATOR: He checked again. Still nothing.,2
+199,E02-135,Ilustración,"Las cortinas medio cerradas, con la sombra de los marineros leyendo dentro; Gus al lado.","NARRATOR: All around him,",2
+200,E02-136,Ilustración,Mismo plano: Gus pasa de puntillas junto a las literas.,"NARRATOR: sailors were reading their messages quietly,",3
+201,E02-137,Ilustración,Plano más cerrado: un marinero relee su mensaje tras la cortina.,NARRATOR: behind their bunk curtains. Some read them twice.,3
+202,E02-138,Ilustración,Plano más cerrado: Gus sujeta un papel en blanco.,NARRATOR: Gus held a blank piece of paper,3
+203,E02-139,Ilustración,"Mismo plano: Gus hace como que lee, asintiendo.",NARRATOR: and pretended to read it.,2
+204,E02-140,Ilustración,"Plano más cerrado: Fernando, mustio, vuelto un poco hacia Gus.",NARRATOR: Fernando knew.,2
+205,,Motion,Contador: DAY 14.,NARRATOR: Day fourteen.,2
+206,E02-141,Ilustración,La misma imagen del gancho: Gus abrazado a Fernando casi muerto en la litera. [Misma imagen que la del gancho; contador DAY 14],GUS: Fernando…,2
+207,E02-142,Ilustración,"La misma imagen del gancho: la cara de Gus, agotado. [Misma imagen que la del gancho]",GUS: …how did we get here?,3
+208,E02-143,Ilustración,"Plano más cerrado: Fernando casi muerto, con tres hojas. [Medidor de Fernando: rojo]",NARRATOR: Fernando was down to three fronds.,3
+209,E02-144,Ilustración,"Un frutero vacío en el mostrador del comedor, con solo una cáscara de plátano.",NARRATOR: And the fresh food was gone.,3
+210,E02-145,Ilustración,Una cámara frigorífica llena de fruta y verdura.,"NARRATOR: On submarines, the fresh fruit and vegetables",3
+211,E02-146,Ilustración,Mismo plano: las baldas vacías y una zanahoria sola.,NARRATOR: run out long before the patrol ends.,3
+212,E02-147,Ilustración,Un congelador lleno junto a estanterías de latas y comida seca.,"NARRATOR: After that, it's frozen food and dry stores.",3
+213,E02-148,Ilustración,"Una cadena de marineros pasa cajas de comida por la escotilla, desde el muelle.",NARRATOR: Loading all the food,2
+214,,Artículo,"Página de la Royal Navy (15/4/2019, HMS Vengeance). Se subraya «around three-days to store a submarine».",NARRATOR: onto a British missile submarine takes about three days.,4
+215,E02-149,Ilustración,"En casa, Gus mete snacks en la mochila a toda prisa.",NARRATOR: Gus had packed his snacks in five minutes.,3
+216,E02-150,Ilustración,"Gus en la mesa del comedor sujeta el último plátano, con ojeras.",NARRATOR: Gus ate the last banana on board.,3
+217,E02-151,Ilustración,Plano más cerrado: Gus da un mordisco diminuto al plátano.,NARRATOR: He ate it very slowly.,2
+218,E02-152,Ilustración,Gus en la litera con solo tres bolsas de snacks. [Medidor de snacks: 3],NARRATOR: And his snacks were almost gone.,3
+219,E02-153,Ilustración,"Plano más cerrado: tres bolsas en fila con etiquetas de nombre; Gus las señala. [Etiquetas rotuladas: «KEVIN», «LINDA», «STEVE»]",NARRATOR: Three bags left. He gave them names.,3
+220,E02-154,Ilustración,"Gus solo en su litera, en silencio, con ojeras.",NARRATOR: Nobody had written to Gus.,2
+221,E02-155,Ilustración,"Plano más cerrado: Gus escribe un mensaje con un lápiz, sacando la lengua.",NARRATOR: So Gus wrote one himself. To Fernando.,3
+222,,Motion,"Contador de palabras: «120 WORDS» y, debajo, se para en «8».",NARRATOR: The limit was 120 words. Gus needed eight.,4
+223,E02-156,Ilustración,"Plano más cerrado: Gus le lee el mensaje a Fernando casi muerto, en susurros.",GUS: Dear Fernando.,2
+224,E02-157,Ilustración,Mismo plano: Gus le levanta el pulgar a Fernando.,GUS: You're doing great.,2
+225,E02-158,Ilustración,Mismo plano: Gus con los ojos llenos de lágrimas.,GUS: Please don't die.,2
+226,E02-159,Ilustración,"Gus, tumbado, se lo vuelve a leer a Fernando.",NARRATOR: He read it to Fernando twice. Out loud.,3
+227,E02-160,Ilustración,Mismo plano: arriba asoman unos pies; Gus susurra.,"NARRATOR: Very quietly, because someone was sleeping.",3
+228,,Motion,Marcador: GUS THINKS «DAY 26» / REALITY «DAY 15» ✘.,NARRATOR: Day fifteen. Gus thinks it's day twenty-six.,3
+229,E02-161,Ilustración,"Gus se despereza tranquilo en la litera, con una sonrisa. [Contador DAY 16]","NARRATOR: And then, little by little,",2
+230,E02-162,Ilustración,"Mismo plano: Gus hace la cama, tarareando.",NARRATOR: Gus got used to it.,2
+231,E02-163,Ilustración,"Gus de guardia ante un panel lleno de diales, con unos cascos.",NARRATOR: Watch. Eat. Sleep. Repeat.,2
+232,E02-164,Ilustración,Noche de cine en el comedor: siluetas y Gus mirando la pantalla.,NARRATOR: Movie night on the projector in the mess.,3
+233,E02-165,Ilustración,"Gus juega a las cartas con una silueta, con el tablero de cribbage entre ellos.","NARRATOR: And cribbage, the classic submarine card game.",3
+234,E02-166,Ilustración,Mismo plano: la silueta gana; a Gus se le caen las cartas.,NARRATOR: Gus lost at cribbage.,2
+235,E02-167,Ilustración,Gus ante un tablero de damas donde solo quedan fichas del otro.,NARRATOR: He lost at checkers.,2
+236,E02-168,Ilustración,Gus ante un tablero raro que ha dibujado él; la silueta celebra.,NARRATOR: He lost at a game he invented himself.,3
+237,,Vídeo real,"Vídeo real (DVIDS, dominio público): marineros del USS Maine jugando a las cartas en una mesa azul del comedor, 2021. https://www.dvidshub.net/video/780005 , tramo 11:51–11:55, antes del rótulo final. Sin sonido.",NARRATOR: Submarine crews have been living like this,3
+238,,Motion,Calendario que pasa años hacia atrás hasta 1960.,NARRATOR: for a long time.,2
+239,,Foto real,"Foto: el USS Triton sale a dar la vuelta al mundo, 16/2/1960 (Marina de EE. UU.).","NARRATOR: In 1960, the USS Triton",2
+240,,Motion,Globo terráqueo con una línea que lo rodea entero. Rótulo «FIRST».,NARRATOR: became the first submarine to go all the way around the world underwater.,6
+241,,Motion,"Contadores: «60 DAYS 21 HOURS» y «30,000+ MILES».","NARRATOR: It took 60 days and 21 hours and more than 30,000 miles,",6
+242,,Motion,"Mapamundi: la ruta del Triton y, debajo, en dorado, la de la expedición de Magallanes y Elcano (1519–1522).","NARRATOR: following roughly the same route as Magellan's expedition, more than four centuries earlier.",6
+243,E02-170,Ilustración,"Un psicólogo con gafas y portapapeles observa a los marineros, en grises.",NARRATOR: A Navy psychologist on board studied the crew.,3
+244,E02-171,Ilustración,Un cigarrillo en un cenicero con una gran cruz roja.,"NARRATOR: For three days, smoking was banned,",3
+245,,Motion,Calendario de tres días (15–18 de abril de 1960) con un icono de no fumar.,NARRATOR: to find out whether long submarine missions could do without tobacco.,5
+246,E02-172,Ilustración,"Un marinero de los sesenta da vueltas en la litera, irritado, en grises.","NARRATOR: The smokers got irritable, slept badly,",3
+247,E02-173,Ilustración,"El mismo marinero se equivoca de botones en el panel, en grises.",NARRATOR: and did their jobs worse.,2
+248,E02-174,Ilustración,"Un marinero irritado y los demás mirándolo, en grises.",NARRATOR: And their bad mood spread,2
+249,E02-175,Ilustración,Mismo plano: ahora están todos irritados.,NARRATOR: to the non-smokers too.,2
+250,,Motion,Calendario de 1960 a 2010.,"NARRATOR: Fifty years later, the US Navy went further:",4
+251,,Artículo,Artículo del Christian Science Monitor (8/4/2010). Se subraya «goes into effect Dec. 31».,"NARRATOR: since the end of 2010,",3
+252,,Motion,Icono de no fumar sobre la silueta de un submarino.,NARRATOR: smoking has been banned on its submarines.,3
+253,,Motion,Nueve iconos de submarinos en fila.,NARRATOR: A year of tests on nine of them,4
+254,,Motion,Dentro de cada submarino aparece una nubecita gris.,NARRATOR: had found secondhand smoke in the air.,3
+255,E02-176,Ilustración,Gus mira los palitos de la pared con la cabeza ladeada. [Contador DAY 18],NARRATOR: Day eighteen. Gus thinks it's…,2
+256,E02-177,Ilustración,Gus se encoge de hombros con una sonrisa tranquila.,GUS: Day… I don't know.,3
+257,,Motion,Marcador: GUS THINKS «DAY ???» / REALITY «DAY 18».,"NARRATOR: Eighteen days in, Gus had no idea what day it was.",5
+258,E02-178,Ilustración,"Gus tumbado con las patas tras la cabeza, mirando el póster en paz.","NARRATOR: And for the first time, he didn't mind.",3
+259,E02-179,Ilustración,El reparto del correo se para delante de la litera de Gus. [Contador DAY 19],NARRATOR: Day nineteen. Mail day again.,2
+260,E02-180,Ilustración,"Mismo plano: le tienden un mensaje a Gus, que lo mira con los ojos como platos.","NARRATOR: This time, there was one for Gus.",3
+261,E02-181,Ilustración,"Gus sujeta el mensaje con las dos patas, emocionado.",NARRATOR: It was from us.,2
+262,,Motion,"El mensaje se escribe en pantalla, letra a letra: «Gus. A lot of people are watching.»","NARRATOR: It said: ""Gus. A lot of people are watching.",4
+263,,Motion,Sigue el mensaje: «Fernando has fans now. Eat something green. Come home soon.»,"NARRATOR: Fernando has fans now. Eat something green. Come home soon.""",5
+264,E02-182,Ilustración,"Plano más cerrado: Gus le enseña el mensaje a Fernando, feliz y con lágrimas.",GUS: Fernando… we have fans.,3
+265,E02-183,Ilustración,"Gus, con la mochila y Fernando en brazos, al pie de la escalera, mira la escotilla. [Contador DAY 21]",NARRATOR: Day twenty-one.,2
+266,E02-184,Ilustración,El submarino sale a la superficie en un mar en calma.,NARRATOR: The submarine came up just long enough,3
+267,E02-185,Ilustración,La barca se arrima al submarino.,NARRATOR: for a small boat to come alongside.,3
+268,E02-186,Ilustración,Gus sube la escalera con Fernando bajo el brazo.,"NARRATOR: Gus climbed the ladder,",2
+269,E02-187,Ilustración,Gus asoma la cabeza por la escotilla abierta.,NARRATOR: opened the hatch…,2
+270,E02-188,Ilustración,Mismo plano: el sol le da en la cara y Gus entorna los ojos.,NARRATOR: and saw the sun.,2
+271,E02-189,Ilustración,Gus en la cubierta levanta a Fernando hacia el sol.,NARRATOR: For the first time in three weeks.,3
+272,E02-190,Ilustración,"Gus mira al sol, deslumbrado.",GUS: It's so…,2
+273,E02-191,Ilustración,Mismo plano: Gus sonríe de oreja a oreja.,GUS: …bright.,2
+274,E02-192,Ilustración,"En cubierta, el viento le sopla a Gus y a Fernando, con los ojos cerrados.",NARRATOR: Fresh air. Wind. Real wind.,2
+275,E02-193,Ilustración,Primer plano: los mofletes de Gus al viento.,NARRATOR: Gus had forgotten that wind was a thing.,3
+276,E02-194,Ilustración,El compañero de cama sale por la escotilla.,NARRATOR: The sailor who shared his bed,3
+277,E02-195,Ilustración,"Mismo plano: el compañero, ya en cubierta, saluda a Gus.",NARRATOR: came up to say goodbye.,2
+278,E02-196,Ilustración,"Gus y su compañero, frente a frente; Gus le llega a la cintura y mira hacia arriba.","NARRATOR: In 21 days,",2
+279,E02-197,Ilustración,"Mismo plano: Gus ladea la cabeza, extrañado.",NARRATOR: Gus had never seen his face.,3
+280,E02-198,Ilustración,Plano más cerrado: los calcetines de rayas del compañero junto a los pies de Gus.,NARRATOR: Only his feet.,2
+281,E02-199,Ilustración,Gus y el compañero se dan la mano en cubierta.,GUS: Nice to finally meet you.,3
+282,E02-200,Ilustración,Plano más cerrado: el póster sigue en la pared y el estante de Fernando está vacío.,NARRATOR: He left one thing behind: the window poster.,3
+283,E02-201,Ilustración,"El compañero de cama, tumbado en la litera, mira el póster, con un corazoncito.",NARRATOR: The crew needed it more.,2
+284,E02-202,Ilustración,"El submarino, visto desde la barca, a punto de cerrar la escotilla.","NARRATOR: Because for them, the patrol wasn't over.",3
+285,,Motion,"Calendario: pasa del día 21 y sigue, sigue y sigue.",NARRATOR: Not even close.,2
+286,E02-203,Ilustración,Plano más cerrado: la tapa de la escotilla se cierra con estruendo.,"NARRATOR: Behind him, the hatch closed.",2
+287,E02-204,Ilustración,"El submarino se hunde; solo asoma la vela, con la barca al lado.","NARRATOR: A few minutes later,",2
+288,E02-205,Ilustración,Solo quedan unas burbujas en el mar y la barca al lado.,NARRATOR: the submarine was gone again.,2
+289,E02-206,Ilustración,"Gus, en la barca, dice adiós hacia las burbujas.",NARRATOR: Gus waved until,2
+290,E02-207,Ilustración,Mismo plano: el mar ya está vacío y Gus sigue diciendo adiós.,NARRATOR: there was nothing left to wave at.,3
+291,E02-208,Ilustración,Plano más cerrado: una hoja de Fernando se levanta como si dijera adiós.,NARRATOR: Fernando waved too.,2
+292,E02-209,Ilustración,Mismo plano: la hoja vuelve a caer.,"NARRATOR: Well, the wind moved him a little.",3
+293,E02-210,Ilustración,"Gus, envuelto en una manta, en la barca con Fernando.",NARRATOR: Gus lasted 21 days.,2
+294,,Motion,Barras de patrullas que crecen hacia la derecha.,NARRATOR: Real patrols are getting longer.,3
+295,,Motion,Línea del tiempo de 1969 a 2026 sin un solo hueco. Rótulo «SINCE APRIL 1969».,"NARRATOR: Since April 1969, Britain has always had one missile submarine on patrol.",5
+296,,Motion,Un calendario que pasa hojas a toda velocidad.,NARRATOR: Every single day.,2
+297,,Motion,Barra de «8 WEEKS» marcada como «LONG».,"NARRATOR: In the 1980s, British crews thought anything over eight weeks was a long patrol.",6
+298,,Motion,Una despensa llena en el corte de un submarino británico.,NARRATOR: Their current missile submarines were designed with food stores,4
+299,,Motion,En la despensa aparece la etiqueta «3–4 MONTHS MAX».,NARRATOR: for three or four months at most.,3
+300,E02-211,Ilustración,"El submarino llega a un puerto gris; en el muelle, siluetas saludando.","NARRATOR: In April 2026, one of them came home",3
+301,,Artículo,Artículo de Forces News (20/4/2026). Se subraya «205 days in total».,NARRATOR: after 205 days at sea.,3
+302,,Motion,Barra de «205 DAYS» que deja muy atrás a la de 8 semanas. Rótulo «RECORD».,NARRATOR: A new record.,2
+303,,Motion,"Nueve barras, todas por encima de la línea de «5 MONTHS».",NARRATOR: And the last nine patrols have all lasted more than five months.,5
+304,,Foto real,"Foto: el USS Pennsylvania amarra en Bangor tras su patrulla de 140 días, 14/6/2014 (Marina de EE. UU.).","NARRATOR: In 2014, the American submarine USS Pennsylvania",3
+305,,Motion,Contador: «140 DAYS» y rótulo «OHIO-CLASS RECORD».,NARRATOR: set the record for its class: 140 days.,4
+306,,Artículo,Artículo del Scottish Daily Express (25/10/2024). Se subraya el titular sobre la comida.,"NARRATOR: In 2024, British newspapers reported",3
+307,,Motion,Calendario que pasa de seis meses.,"NARRATOR: that on one patrol of more than six months,",4
+308,E02-212,Ilustración,"Las baldas de la despensa casi vacías, con una sola lata.",NARRATOR: food ran so low that the crew,3
+309,E02-213,Ilustración,"Unos marineros se reparten en el comedor un montoncito de caramelos, uno cada uno.",NARRATOR: had to share out their sweets.,3
+310,,Motion,Plato equilibrado con el escudo de la Royal Navy. Rótulo «ROYAL NAVY: BALANCED DIET».,NARRATOR: The Royal Navy said every submariner gets a balanced diet at all times.,6
+311,,Motion,Un sol que se apaga poco a poco sobre un calendario.,NARRATOR: And months without sunlight leave a mark.,3
+312,,Artículo,Revisión de Occupational and Environmental Medicine (vol. 80). Se subraya «305 male submariners».,NARRATOR: A 2023 review found nine studies on submariners:,4
+313,,Motion,305 iconos de personas y un calendario de uno a tres meses.,"NARRATOR: 305 men, on patrols of one to three months.",4
+314,,Motion,Un medidor de vitamina D que baja.,NARRATOR: They linked the missing sunlight to lower vitamin D.,4
+315,,Motion,Un sol que da en la piel y una «D» que aparece.,"NARRATOR: Your skin makes vitamin D in sunlight,",3
+316,,Motion,Un hueso que se pone fuerte.,NARRATOR: and your body needs it to keep your bones strong.,5
+317,,Motion,Dos barras: «21» muy pequeña y «205» enorme.,NARRATOR: Gus did 21 days. The record is 205.,4
+318,E02-214,Ilustración,Gus mira a cámara con la boca abierta.,GUS: Two hundred and…,2
+319,E02-215,Ilustración,Mismo plano: a Gus se le encogen las pupilas.,GUS: …five?,2
+320,,Vídeo real,"Vídeo real (DVIDS, dominio público): el USS Pennsylvania (SSBN 735), muy pequeño en el horizonte, en un mar azul brillante, 2021. https://www.dvidshub.net/video/780040 , tramo 0:16–0:24. Sin sonido.","NARRATOR: Somewhere, right now,",2
+321,,Vídeo real,"Vídeo real (DVIDS, dominio público): el mismo submarino se hunde y la vela desaparece bajo el agua, 2021. https://www.dvidshub.net/video/780040 , tramo 2:20–2:34. Sin sonido.",NARRATOR: one of those crews is out there.,3
+322,,Vídeo real,"Vídeo real (DVIDS, dominio público): el mar vacío, solo con la estela que ha dejado el submarino, 2021. https://www.dvidshub.net/video/780040 , tramo 2:34–2:42, antes del logo final. Sin sonido.",NARRATOR: And nobody knows where.,2
+323,E02-218,Ilustración,"Gus en la barca con Fernando, mirando el horizonte con una sonrisa cansada.",GUS: Fernando… we're going home.,3
+324,E02-219,Ilustración,Gus entra en su salón con la mochila y Fernando.,NARRATOR: Gus made it home.,2
+325,E02-220,Ilustración,"Gus sentado al sol frente a la ventana, con los ojos cerrados.",NARRATOR: He sat in the sun,2
+326,E02-221,Ilustración,Mismo plano: la luz ya es de tarde y Gus sigue igual.,NARRATOR: for a very long time.,2
+327,E02-222,Ilustración,"Mismo plano: Fernando, con una hoja nueva, al sol junto a Gus. [Medidor de Fernando: verde]",NARRATOR: So did Fernando.,2
+328,E02-223,Ilustración,Gus en el sofá se come un cuenco de ensalada.,NARRATOR: He ate a salad.,2
+329,E02-224,Ilustración,"Mismo plano: Gus enseña el mensaje junto a la ensalada, orgulloso.","NARRATOR: Something green, like the message said.",3
+330,E02-225,Ilustración,"Fernando, más sano, de espaldas a la ensalada.",NARRATOR: Fernando looked away.,2
+331,E02-226,Ilustración,Gus abre las cortinas de la ventana del salón.,NARRATOR: He opened every curtain in the house.,3
+332,E02-227,Ilustración,"Mismo plano, de noche: la luna entra por la ventana.",NARRATOR: Even at night.,2
+333,E02-228,Ilustración,"Gus se gira hacia la puerta, sobresaltado.","NARRATOR: Three days later, the doorbell rang.",3
+334,E02-229,Ilustración,El repartidor en la puerta con un portapapeles; Gus le llega a la cintura.,NARRATOR: A delivery.,2
+335,E02-230,Ilustración,Plano más cerrado: el repartidor le tiende el portapapeles y el boli.,"NARRATOR: ""Sign here, please.""",2
+336,E02-231,Ilustración,"Gus firma con un garabato, con los ojos cerrados.",NARRATOR: Gus signed. He didn't read it.,3
+337,E02-232,Ilustración,El repartidor se va; Gus le dice adiós sonriendo.,NARRATOR: He should have read it.,2
+338,,Motion,La imagen se va oscureciendo hasta casi negro.,NARRATOR: Because the next challenge is darker. Much darker.,4
+339,E02-233,Ilustración,Gus sujeta su copia del papel; se le encogen las pupilas.,GUS: …What did I just sign?,3
+340,E02-234,Ilustración,Corte a negro. Primer plano del papel. Rótulo: «21 DAYS IN TOTAL DARKNESS — CONSENT FORM». [Rótulo: 21 DAYS IN TOTAL DARKNESS — CONSENT FORM],"Sin narración, solo música.",2
+341,,Motion,Pantalla final con los vídeos recomendados.,Sintonía.,10

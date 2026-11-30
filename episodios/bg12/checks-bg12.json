@@ -1,0 +1,38 @@
+{
+  "BG12-002": {
+    "referencia": "guias-sin-rojo/guia-Dumbbell_Curl_lateral_medio__BG 08_strain_curl_arms.png",
+    "referencia_modo": "exacta"
+  },
+  "BG12-023": {
+    "referencia": "guias-sin-rojo/guia-Dumbbell_Curl_lateral_medio__BG 08_strain_curl_arms.png",
+    "referencia_modo": "exacta"
+  },
+  "BG12-024": {
+    "referencia": "Dumbbell_Curl_frontal_inicio__BG 10_a3_tiny_fix_hands.png",
+    "referencia_modo": "exacta"
+  },
+  "BG12-025": {
+    "referencia": "episodios/bg12/imagenes/BG12-024_v2.png",
+    "referencia_modo": "exacta"
+  },
+  "BG12-026": {
+    "referencia": "guias-sin-rojo/guia-Dumbbell_Curl_lateral_medio__BG 08_strain_curl_arms.png",
+    "referencia_modo": "exacta"
+  },
+  "BG12-027": {
+    "referencia": "guias-sin-rojo/guia-Dumbbell_Curl_lateral_medio__BG 09_e2_curl_top_walking.png",
+    "referencia_modo": "exacta"
+  },
+  "BG12-012": {
+    "referencia": "biblioteca-poses/blue-gains/Preacher_Curl_0_tres_cuartos.png",
+    "referencia_modo": "exacta"
+  },
+  "BG12-013": {
+    "referencia": "Dumbbell_Curl_lateral_medio_rojo-biceps__BG 13_d_strain_eyes_grow.png",
+    "referencia_modo": "exacta"
+  },
+  "BG12-016": {
+    "referencia": "guias-sin-rojo/guia-Dumbbell_Curl_lateral_medio__BG 09_e2_curl_top_walking.png",
+    "referencia_modo": "exacta"
+  }
+}

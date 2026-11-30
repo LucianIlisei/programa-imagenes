@@ -1,0 +1,238 @@
+# Bloques de prompt del programa de imágenes de 21 Days In.
+#
+# Es una copia exacta de la Guía visual del proyecto de Claude
+# (claude/03-guia-visual.md, sección "Prompt base para imágenes").
+# Lo mantiene el chat "Programa de imágenes": cuando la Guía cambia, se
+# actualiza este archivo y el programa lo usa al momento, sin reiniciar.
+# Si lo cambias a mano, cambia también la Guía visual.
+
+fecha_guia = "22/10/2026 (Gus más pequeño en el plano general)"
+
+# Bloques que aún no están en la Guía visual (propuestas sin aprobar).
+# Un bloque llamado <personaje>_<modo> (por ejemplo gus_escena) solo se añade
+# en ese modo y cuando sale ese personaje, justo detrás de su bloque.
+propuestas = []
+
+[bloques]
+style = '''
+Draw it in the same crude meme-comic style as the attached reference: very thick, bold black outlines like a felt-tip marker, flat colors only, no shading, no gradients, no textures, no highlights and no lighting effects. Extremely simple shapes with minimal interior lines and a slightly imperfect, hand-drawn look. Not a polished illustration, not a children's book, not 3D. No shadows at all, not even under the feet. No text, letters or numbers anywhere, except the "21" on Gus's chest patch.
+'''
+
+gus = '''
+Gus is the capybara in the attached reference images; keep him identical. Chubby brown blob body with short stubby arms and legs. Big round white eyes with tiny black pupils (one slightly bigger than the other) and worried eyebrows. Large light-tan snout with a flat straight mouth. Orange knitted beanie with a dark grey band and a round headlamp at the front; his ears are hidden under the beanie. Plain navy-blue jacket with a single vertical center line and a round cream patch with "21" on the chest. Do not add new details or accessories unless the scene asks for them. Gus is about 80 cm tall, a bit bigger than a real capybara; an adult human would be about twice his height. The first attached image is the main reference for his face and body; the sheet with five views only shows how he looks from other angles.
+'''
+
+# Solo en el modo escena y cuando sale Gus (va justo detrás de GUS).
+gus_escena = '''
+Unless the scene says otherwise, this is a medium-wide shot, not a close-up: Gus's whole body, from the top of his beanie to his feet, takes up about 40% of the image height and never more than half of it, with plenty of empty space above his head and below his feet. He keeps his real size of about 80 cm, so the furniture and objects around him look big next to him and can be cut off by the edges of the image.
+'''
+
+# Solo en el modo primer_plano y cuando sale Gus (va justo detrás de GUS).
+gus_primer_plano = '''
+Unless the scene says otherwise, show Gus from the chest up, big in the frame.
+'''
+
+fernando = '''
+Fernando is the potted fern in the attached reference image; keep him identical: a simple orange terracotta pot and bright green fronds, thick black outlines, no face. He is about 35 cm tall, pot included. Change only the state of his fronds when the scene asks for it.
+'''
+
+# Cuando salen Gus y Fernando juntos (va justo detrás de FERNANDO).
+gus_fernando = '''
+Fernando is much smaller than Gus: with his pot he is less than half of Gus's height.
+'''
+
+humans = '''
+Humans appear only as simple faceless silhouettes in one flat dark grey color with thick black outlines. Adults are about 1.7 m tall.
+'''
+
+background = '''
+The background is one flat solid color ({bg_hex}) with at most two or three simple shapes that suggest the place, drawn with the same thick black outlines and filled with their own simple flat colors, not just black line drawings. Keep it simple.
+'''
+
+# Fondo cuando se adjunta un entorno: el sitio ya lo da su imagen, aquí solo va el color.
+background_entorno = '''
+The background color is {bg_hex}.
+'''
+
+# Cuando no sale Gus y su imagen (o escenas de refs/estilo) se adjunta solo como ejemplo de estilo.
+solo_estilo = '''
+Any attached image of the capybara or of other scenes is only an example of the drawing style: do not draw the capybara and do not copy anything else from those images.
+'''
+
+# Cuando la escena pasa en un entorno (una fila de modo entorno del episodio,
+# o un elemento fijo de tipo entorno como el salón), se adjunta su imagen y
+# se añade este bloque justo antes de BACKGROUND.
+entorno = '''
+This scene takes place in the place shown in the attached reference image with no characters: keep the same layout and the same objects with the same colors, seen from a similar angle. Move the camera closer or further away if the scene needs it, but never change the size of the furniture compared with the characters. Only the background color can change, as described below.
+'''
+
+# Fondo de los primeros planos (aprobado el 22/10/2026; los objetos van con BACKGROUND desde el 22/10/2026).
+background_sin_objetos = '''
+The background is one flat solid color ({bg_hex}) with no objects or shapes, and lots of empty space.
+'''
+
+# Elementos de cada vídeo (filas de modo «elemento» del CSV). Cuando una escena cita uno
+# en la columna «elementos», se adjunta su imagen aprobada y se añade esta frase, detrás
+# de las de los elementos fijos. {nombre} sale de la descripción del elemento
+# («the small plane alone, side view: …» → «The small plane»).
+elemento_video = '''
+{nombre} is the one in the attached reference image with the cream background: keep the same shape, proportions and colors, drawn at real-life size in this scene. Do not copy the cream background.
+'''
+
+# Si el elemento es ropa o un disfraz de Gus (su descripción dice «Gus»). Se adjunta
+# además su imagen maestra, como siempre.
+ropa_gus = '''
+In this scene Gus wears the outfit shown in the attached reference image of Gus with the cream background: take from that image only what he wears and carries, with the same shapes and colors. His face and body still follow his main reference image. Do not copy the cream background.
+'''
+
+[plantillas]
+escena = '''
+Using the attached images as the exact reference for character and drawing style, draw a 16:9 medium-wide shot that shows the characters and the place around them: {escena_en}. Draw the characters, furniture and objects at their real-life sizes relative to each other.
+'''
+primer_plano = '''
+Using the attached images as the exact reference, draw a 16:9 close-up, centered: {escena_en}.
+'''
+objeto = '''
+Draw the object or objects as the main subject of a 16:9 shot, in the place where they are and at their real-life size: {escena_en}. No characters.
+'''
+fondo = '''
+Draw an empty 16:9 establishing shot with no characters: {escena_en}.
+'''
+# La de escena cuando no sale Gus y su imagen solo va por el estilo: no dice
+# «exact reference for character», que hacía que Gemini lo dibujara igualmente.
+escena_solo_estilo = '''
+Draw a 16:9 medium-wide shot that shows the place: {escena_en}. There is no capybara in this image. Draw the characters, furniture and objects at their real-life sizes relative to each other.
+'''
+entorno = '''
+Draw an empty 16:9 wide shot of this place with no characters, seen from the front at eye level, with open floor space in the middle where the characters will stand: {escena_en}. Draw the furniture and objects at their real-life sizes.
+'''
+# Elemento del vídeo (un objeto, una ropa de Gus o un personaje secundario que se
+# repite), en 1:1 sobre el crema de las hojas de referencia. Esta es cuando sale Gus.
+elemento = '''
+Using the attached images as the exact reference for the character and the drawing style, draw a 1:1 reference image of one element of the story, alone and centered, seen from the front unless the description says otherwise, whole and big in the frame: {escena_en}. Draw only what the description says: no place, no other characters and no other objects.
+'''
+# Y esta, cuando no sale Gus (la imagen maestra va solo por el estilo).
+elemento_solo_estilo = '''
+Using the attached image only as a reference for the drawing style, draw a 1:1 reference image of one element of the story, alone and centered, seen from the front unless the description says otherwise, whole and big in the frame: {escena_en}. There is no capybara in this image. Draw only what the description says: no place, no other characters and no other objects.
+'''
+
+# Qué bloque de fondo usa cada modo.
+[fondo_por_modo]
+escena = "background"
+primer_plano = "background_sin_objetos"
+objeto = "background"
+fondo = "background"
+entorno = "background"
+elemento = "background_sin_objetos"
+
+# Prompts fijos de la biblioteca (no usan escena_en).
+[biblioteca]
+hoja_expresiones = '''
+Using the attached image as the exact reference, draw 8 head-and-shoulders versions of this same character in a 4x2 grid on a flat pale cream background, same crude meme style: very thick black outlines, flat colors, big round white eyes with tiny pupils. Expressions: deadpan worried, full panic with tiny pupils, proud of himself, sad and teary, determined, disgusted, shivering from cold, relieved. No new details, no text.
+'''
+hoja_fernando = '''
+Using the attached image as the exact reference, draw this same potted fern four times side by side, evenly spaced, all the same size and standing on the same ground line, on a flat pale cream background (#F4EBCF): 1) healthy, exactly like the reference; 2) wilting: the fronds drooping over the rim, two of them turning yellow-brown; 3) almost dead: only two limp brown fronds and one small green one left; 4) bushy, with twice as many fronds, in the same pot and at the same size, about 35 cm tall. Same crude meme style: very thick black outlines, flat colors, no shading, no shadow, no face, no text.
+'''
+
+# Elementos fijos del canal. La imagen de cada uno vive en refs/elementos/<id>.png
+# (o .jpg) y se crea en el Estudio con su «prompt» (adjuntando la imagen maestra
+# de Gus para el estilo) y «Guardar como referencia». Cuando existe, se adjunta
+# en las escenas que dicen alguna de sus «palabras» (los entornos, también si la
+# escena lo pide en la columna entorno del CSV) y se añade su «texto».
+[[elemento]]
+id = "mochila"
+nombre = "Mochila de Gus"
+tipo = "objeto"
+palabras = ["backpack"]
+formato = "1:1"
+texto = '''
+Gus's backpack is the red backpack in the attached reference image: keep the same shape and the same red color, drawn to scale with Gus.
+'''
+prompt = '''
+Using the attached image only as a reference for the drawing style, draw Gus's backpack alone and centered, front view, on a flat pale cream background (#F4EBCF): a big, overstuffed red hiking backpack (#C8413B) drawn as one rounded, bulging shape, with one front pocket, two dark grey shoulder straps and a top flap that barely closes. Same crude meme style as the reference: very thick, bold black outlines like a felt-tip marker, flat colors only, minimal interior lines, a slightly imperfect hand-drawn look. No shading, no gradients, no textures, no shadow, no logos, no text. Do not draw the capybara or anything else.
+'''
+
+[[elemento]]
+id = "salon"
+nombre = "Salón de Gus"
+tipo = "entorno"
+palabras = ["living room", "at home"]
+formato = "16:9"
+prompt = '''
+Using the attached image only as a reference for the drawing style, draw an empty 16:9 wide shot of Gus's living room with no characters, seen from the front at eye level like a simple open box: the back wall, part of the two side walls, the ceiling and the floor, with the corners drawn as simple straight lines. The walls and the floor are one flat sage green color (#D5E8C8). A plain brown door (#926B4C) on the left wall, a square window with four light blue panes (#6DACD4) and a thin beige frame on the back wall, an orange two-seat couch (#DF722D) on the right, and a pale beige rug (#C4C19A) on the floor in front of the couch. Lots of empty floor in the middle where a small character will stand. Everything drawn at real-life size, with very thick black outlines like a felt-tip marker, every object filled with its own flat color, minimal interior lines and a slightly imperfect hand-drawn look. No shading, no gradients, no textures, no shadows, no text.
+'''
+
+[[elemento]]
+id = "movil"
+nombre = "Móvil de Gus"
+tipo = "objeto"
+palabras = ["phone", "smartphone"]
+formato = "1:1"
+texto = '''
+Gus's phone is the one in the attached reference image: same shape and colors.
+'''
+prompt = '''
+Using the attached image only as a reference for the drawing style, draw Gus's phone alone and centered, front view, on a flat pale cream background (#F4EBCF): a simple dark grey smartphone with rounded corners and a plain light blue screen with nothing on it. Same crude meme style as the reference: very thick, bold black outlines like a felt-tip marker, flat colors only, no shading, no gradients, no highlights, no reflections, no shadow, no logos, no icons, no text. Do not draw the capybara or anything else.
+'''
+
+# Prompts para crear en el Estudio las referencias que no son elementos.
+[crear]
+fernando = '''
+Using the attached image only as a reference for the drawing style, draw Fernando, a small potted fern, alone and centered, front view, on a flat pale cream background (#F4EBCF). A simple orange terracotta pot (#D9774A) with a thick rim, and six or seven bright green fronds (#3E9B4F) that arch up and out, each one a simple long leaf shape with a few notches along the edges. Healthy and full, but still simple. Same crude meme style as the reference: very thick, bold black outlines like a felt-tip marker, flat colors only, minimal interior lines, a slightly imperfect hand-drawn look. No shading, no gradients, no textures, no highlights, no shadow under the pot. No face, no eyes. No text. Do not draw the capybara or anything else.
+'''
+
+# Palabras de escena_en que activan cada bloque (palabra entera; vale el plural).
+[deteccion]
+gus = ["Gus"]
+fernando = ["Fernando"]
+humans = ["silhouette"]
+
+# Instrucción que se añade cuando regeneras con una indicación extra.
+[extra]
+plantilla = "Additional direction for this image: {extra}."
+
+# Correcciones habituales de la Guía visual (botones en la web).
+[correcciones]
+lista = [
+  "Too detailed. Make the outlines thicker, the shapes simpler and the colors flatter.",
+  "Remove all text, letters and numbers from the image. Keep everything else exactly the same.",
+  "Gus must match the reference exactly: [lo que falle]. Do not change anything else.",
+]
+
+# Paleta de la Guía visual (muestras en el Laboratorio).
+[[paleta]]
+nombre = "Casa"
+hex = "#D5E8C8"
+[[paleta]]
+nombre = "Marca"
+hex = "#7FB77E"
+[[paleta]]
+nombre = "Crema (referencias)"
+hex = "#F4EBCF"
+[[paleta]]
+nombre = "Submarino"
+hex = "#9AA7B0"
+[[paleta]]
+nombre = "Antártida, días 1-7"
+hex = "#B8C7D3"
+[[paleta]]
+nombre = "Antártida, días 8-11"
+hex = "#7D90A3"
+[[paleta]]
+nombre = "Noche polar"
+hex = "#1F2838"
+[[paleta]]
+nombre = "Midwinter"
+hex = "#EBC9A0"
+[[paleta]]
+nombre = "Primer sol"
+hex = "#F2C66D"
+[[paleta]]
+nombre = "Primavera"
+hex = "#D6E8F2"
+[[paleta]]
+nombre = "Cueva"
+hex = "#5B5048"
+[[paleta]]
+nombre = "Espacio"
+hex = "#1B1F3B"

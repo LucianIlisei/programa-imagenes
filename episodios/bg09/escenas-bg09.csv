@@ -1,0 +1,11 @@
+id,seccion,modo,fondo_hex,seg,escena_en,en_edicion,vista,ejercicio,fase,zona_roja,posicion
+BG09-001,espalda,ejercicio,#F3E7D1,4,"a chin-up seen from the front: chin above the bar, underhand grip, elbows bent, feet off the floor",Texto: CHIN-UP,frontal,Chin-Up,1,,center
+BG09-002,core,ejercicio,#F3E7D1,4,"a forearm plank seen from the side: body in a straight line from head to heels, elbows under the shoulders",Texto: PLANK,lateral,Plank,0,,center
+BG09-003,pecho,ejercicio,#F3E7D1,4,"a dumbbell bench press seen from a three-quarter angle: lying on a flat bench, both dumbbells pressed straight up above the chest",Texto: DUMBBELL BENCH PRESS,tres_cuartos,Dumbbell_Bench_Press,1,,center
+BG09-004,espalda,ejercicio,#F3E7D1,4,"a bent-over barbell row seen from the side: hinged forward with a flat back, the barbell pulled up to the belly",Texto: BARBELL ROW,lateral,Bent_Over_Barbell_Row,1,,center
+BG09-005,triceps,ejercicio,#F3E7D1,4,"a triceps pushdown at a cable machine: standing tall, elbows at the sides, the bar pushed down until the arms are straight",Texto: TRICEPS PUSHDOWN,tres_cuartos,Triceps_Pushdown,1,,center
+BG09-006,biceps,ejercicio,#F3E7D1,4,"an alternating hammer curl seen from the front: one dumbbell curled up to the shoulder with a neutral grip, the other arm hanging down holding the other dumbbell",Texto: HAMMER CURL,frontal,Alternate_Hammer_Curl,1,,center
+BG09-007,gemelos,ejercicio,#F3E7D1,4,"a seated calf raise on a machine seen from a three-quarter angle: sitting with the pads on the knees, heels raised high",Texto: SEATED CALF RAISE,tres_cuartos,Seated_Calf_Raise,1,,center
+BG09-008,piernas,ejercicio,#F3E7D1,4,"a leg press seen from a three-quarter angle: lying back in the machine, legs pushing the platform up until they are almost straight",Texto: LEG PRESS,tres_cuartos,Leg_Press,1,,center
+BG09-009,core,ejercicio,#F3E7D1,4,"a crunch seen from the side: lying on the back, knees bent, feet flat, shoulders curled up off the floor, hands behind the head",Texto: CRUNCH,lateral,Crunches,1,,center
+BG09-010,gluteos,ejercicio,#F3E7D1,4,"a single-leg glute bridge seen from the side: lying on the back, one foot flat on the floor, hips pushed up, the other leg straight up in the air",Texto: SINGLE-LEG BRIDGE,lateral,Single_Leg_Glute_Bridge,1,,center
