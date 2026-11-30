@@ -27,3 +27,9 @@ diagnostico.txt
 biblioteca-poses/
 coleccion/
 referencias/
+
+# Datos de los canales de ejercicios y de Vice Visitor: se quedan solo en el ordenador (30/11/2026)
+episodios/bg*/
+episodios/qw*/
+csv-de-prueba/
+vice-visitor/

@@ -1,6 +1,0 @@
-{
- "BG06-006": {"equipo": "pull-up bar", "referencia": "Pullups_1.png", "referencia_modo": "externa"},
- "BG06-008": {"brazos_levantados": 2, "altura_manos": "hombros", "brazos_rectos": true},
- "BG06-014": {"referencia": "Dumbbell_Lunges_1.png", "referencia_modo": "externa"},
- "BG06-018": {"referencia": "foto"}
-}
